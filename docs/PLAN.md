@@ -448,3 +448,10 @@ Questions ajoutées, à trancher pendant les entretiens M0 avant d'écrire la ch
 - [ ] Linceul en pratique : les normes techniques de 2018 (étanchéité, perméabilité) laissent penser qu'une enveloppe certifiée est exigée plutôt qu'un tissu ordinaire. Quelles enveloppes les cimetières acceptent-ils réellement ?
 - [ ] Rapatriement vers le Maroc : quel consulat couvre Bruxelles, quels documents et quels frais (rien n'est publié) ; quel service communal délivre le laissez-passer mortuaire, avec quel délai.
 - [ ] Subsides : aucun appel ouvert entre novembre 2026 et mars 2027 n'accepte clairement une asbl en création ; la langue des statuts (FR, NL ou bilingue) détermine les financeurs accessibles (COCOF, Vlaamse overheid, COCOM). À trancher avec la structure juridique.
+
+### Décisions du fondateur du 2026-10-28 (suite, questions de l'architecte)
+
+- Première annonce (E1) : pendant l'appel de vérification, le nouveau publisher publie avec l'équipe une annonce test fictive, qui compte comme sa première annonce relue. Ses vraies annonces sont ensuite diffusées immédiatement, avec relecture a posteriori.
+- Report de la prière : le publisher peut décaler la date vers plus tard, dans la limite de 10 jours. L'expiration est recalculée et les abonnés reçoivent un seul push « mise à jour ».
+- Partage de checklist (A3, N6) : l'état partagé est chiffré sur le téléphone et ne s'ouvre que dans l'app en V1. Une vue navigateur, avec la clé dans le fragment de l'URL, est reportée.
+- Pas de CDN ni de Cloudflare devant Janaza en V1 : hébergement 100 % UE, rate limiting par compte dans le backend. À réévaluer en cas d'attaque.

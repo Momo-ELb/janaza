@@ -1,0 +1,57 @@
+// Dates are computed from today, never hard-coded, so the tests do not expire. Date rules use Europe/Brussels
+// (CLAUDE.md). Tests that depend on time drive the backend's clock; they never sleep for real time.
+
+const DAY_MS = 86_400_000;
+const MINUTE_MS = 60_000;
+
+/** Today in Brussels ("yyyy-mm-dd"). */
+export function todayInBrussels(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date());
+}
+
+/** The ISO date `days` after `date` (both "yyyy-mm-dd"). */
+export function addDays(date: string, days: number): string {
+  const result = new Date(`${date}T00:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+/** An instant `days` from now (negative: in the past), on a whole minute like a published prayer time. */
+export function daysFromNow(days: number): Date {
+  return new Date(Math.ceil(Date.now() / MINUTE_MS) * MINUTE_MS + days * DAY_MS);
+}
+
+/** An instant `minutes` from now, on a whole minute like a published prayer time. */
+export function minutesFromNow(minutes: number): Date {
+  return new Date(Math.ceil(Date.now() / MINUTE_MS) * MINUTE_MS + minutes * MINUTE_MS);
+}
+
+/** The wall-clock time of an instant in Brussels, "HH:MM" on 24 hours. */
+export function brusselsTime(instant: Date): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Brussels',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(instant);
+}
+
+/** ISO-8601 date ("yyyy-mm-dd"), as the API returns days. */
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** ISO-8601 instant in UTC, as the API returns them. */
+export const ISO_UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/** The instant as the API writes it: ISO-8601 in UTC, without milliseconds when there are none. */
+export function isoInstant(instant: Date): string {
+  return instant.toISOString().replace('.000Z', 'Z');
+}
+
+/** The instant written with a fixed UTC offset such as "+02:00" (ISO-8601, without milliseconds). */
+export function withOffset(instant: Date, offset: string): string {
+  const match = /^([+-])(\d{2}):(\d{2})$/.exec(offset);
+  if (!match) throw new Error(`Not an offset: ${offset}`);
+  const [, sign, hours, minutes] = match;
+  const offsetMs = (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes)) * MINUTE_MS;
+  return new Date(instant.getTime() + offsetMs).toISOString().slice(0, 19) + offset;
+}
