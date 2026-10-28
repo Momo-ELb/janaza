@@ -35,10 +35,12 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
-      # Swagger UI on /swagger-ui.html: on for the local stack, off by default elsewhere (production).
-      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-true}
-      # Firebase project whose ID tokens are accepted; the backend does not start without it.
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-janaza-local}
+      # Swagger UI on /swagger-ui.html: off unless the environment turns it on, as in application.yaml. The local and
+      # e2e stacks turn it on through infra/.env (SPRINGDOC_SWAGGER_UI_ENABLED=true, written by infra/bootstrap.sh).
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-false}
+      # Firebase project whose ID tokens are accepted; the backend does not start without it. No default, so that a
+      # deployment never accepts the tokens of a local project by accident: infra/.env sets janaza-local locally.
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?FIREBASE_PROJECT_ID must be set (infra/.env, written by infra/bootstrap.sh)}
       # JSON key of the FCM service account: a path inside the container, to a file mounted from outside the
       # repository. Empty: the backend starts without sending pushes. FCM_API_URL stays Google's outside the e2e stack.
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}

@@ -1,9 +1,0 @@
-# Fixture of infra/ci/check-fictitious-names.sh --self-test: every deceased name below is acceptable.
-announcements:
-  - deceased_display: Fictif Seed Yaml
-    deceased_gender: MALE
-    commune: Etterbeek
-  - deceased_display: null
-  - deceased_display: ~
-  - deceased_display: "une sœur de la communauté"
-  - deceasedName: 'Fictif Seed Quoted'  # a comment

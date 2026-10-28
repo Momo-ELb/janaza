@@ -1,0 +1,23 @@
+# Fixture of infra/ci/check-fictitious-names.sh --self-test: every deceased name below is acceptable.
+announcements:
+  - deceased_display: Fictif Seed Yaml
+    deceased_gender: MALE
+    deceased_display_consent: true
+    commune: Etterbeek
+  - deceased_display: null
+  - deceased_display: ~
+  - deceased_display:
+  - deceased_display: !!null
+  - deceased_display: "une sœur de la communauté"
+  - deceasedName: 'Fictif Seed Quoted'  # a comment
+  - "deceased_display": Fictif Quoted Key
+  - {deceased_display: Fictif Flow, commune: Evere}
+  - { commune: Evere, "deceasedName": "Fictif Flow Quoted" }
+  - deceased_display: >-
+      Fictif Bloc
+      Replié
+  - deceased_display:
+      Fictif Multi Ligne
+    note: |
+      deceased_display: this line belongs to a block scalar, not a key
+    label: "deceased_display: a sentence, not a key"
