@@ -1,0 +1,52 @@
+# Stack of the end-to-end tests: compose.yaml plus a key server that publishes TEST-ONLY Firebase certificates
+# (e2e/firebase/), so that the Playwright tests can sign ID tokens the backend accepts, and a fake FCM that receives
+# the pushes, with a TEST-ONLY service account (e2e/fcm/).
+# Start it with: infra/bootstrap.sh --e2e
+# (same as: docker compose -f compose.yaml -f compose.e2e.yaml up -d --build, or podman compose with the same files).
+# Never use this file outside tests: anyone can sign tokens with the committed test keys.
+
+services:
+  firebase-keys:
+    image: docker.io/library/nginx:1.30.6-alpine-slim
+    # No host port: only the backend reads the keys, on the network of the stack (http://firebase-keys).
+    volumes:
+      # z: lets the container read the files on SELinux hosts; ignored elsewhere.
+      - ../e2e/firebase/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ../e2e/firebase/public:/srv/firebase-keys:ro,z
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fcm:
+    image: docker.io/library/node:24.21.0-alpine
+    user: node
+    command: ["node", "/srv/fcm/server.ts"]
+    environment:
+      SERVICE_ACCOUNT_FILE: /srv/fcm/test-only-service-account.json
+    volumes:
+      - ../e2e/fcm:/srv/fcm:ro,z
+    ports:
+      # The tests read the messages the fake received (GET /test/messages?token=...). StageKamp's fake uses 8090.
+      - "127.0.0.1:${FAKE_FCM_PORT:-8091}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    depends_on:
+      firebase-keys:
+        condition: service_healthy
+      fcm:
+        condition: service_healthy
+    volumes:
+      - ../e2e/fcm/test-only-service-account.json:/run/secrets/fcm-service-account.json:ro,z
+    environment:
+      FIREBASE_PROJECT_ID: janaza-e2e
+      FIREBASE_PUBLIC_KEYS_URL: http://firebase-keys/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com
+      # Pushes go to the fake FCM, signed in with the test-only service account of project janaza-e2e.
+      FCM_CREDENTIALS_FILE: /run/secrets/fcm-service-account.json
+      FCM_API_URL: http://fcm:8080

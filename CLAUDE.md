@@ -31,13 +31,16 @@ Janaza BE (nom de travail) est une app mobile, Android d'abord. Elle guide les f
 - **Défunt** (N5) :
   - nom publié uniquement avec le consentement explicite du proche, **anonyme par défaut** (« un frère / une sœur de la communauté ») ;
   - jamais de cause de décès, de photo ni de date de naissance ;
-  - annonce effacée 7 jours après la prière, `deceased_display` purgé, journal privé du publisher sans nom pendant 12 mois.
-- **Famille** (N6) : aucune donnée nominative côté serveur pour le parcours des 72 heures. L'état de la checklist reste sur le téléphone. Le partage passe par un lien opaque qui expire après 30 jours.
-- **Publishers** (N7) : nom de l'organisation, contact professionnel, personne de référence vérifiée ; aucune donnée sur les fidèles. Les rôles publisher et admin sont portés en base, jamais par le token seul.
-- **Rétention** : colonnes `expires_at` et `purged_at` sur toute table qui contient un nom. Aucun log ne contient un nom de défunt, de famille, un email ou un token (N16).
-- **Push** : message FCM de type data avec l'identifiant de l'annonce seulement. L'app récupère le contenu sur l'API et construit la notification. Aucun nom de défunt n'est envoyé à Google (ADR 0004).
+  - nom consenti affiché jusqu'au lendemain de la prière, puis effacé ; annonce anonyme jusqu'à J+7, puis effacée ; journal privé du publisher sans nom pendant 12 mois ;
+  - un proche peut faire masquer le nom immédiatement ; un nom ne s'ajoute jamais après la publication ;
+  - le nom n'apparaît jamais dans une notification, un email, un agenda, un aperçu de lien ni un journal. Seules l'app et la page d'annonce l'affichent (liste fermée de l'ADR 0003).
+- **Famille** (N6) : aucune donnée nominative côté serveur pour le parcours des 72 heures. L'état de la checklist reste sur le téléphone, exclu de toute sauvegarde Android. Le partage est chiffré sur le téléphone, s'ouvre dans l'app seulement en V1, et expire après 30 jours.
+- **Publishers** (N7) : nom de l'organisation, contact professionnel, personne de référence vérifiée ; aucune donnée sur les fidèles. Les rôles publisher et admin sont portés en base, jamais par le token seul. Un publisher ne publie qu'après l'annonce test faite avec l'équipe lors de sa vérification (E1).
+- **Rétention** : colonnes `expires_at` et `purged_at` sur toute table qui contient un nom, sauf les exceptions de l'ADR 0003 (`account`, supprimé après 12 mois d'inactivité, et contacts professionnels des fiches). Aucun log ne contient un nom de défunt, de famille, un email ou un token (N16). Pas de journal d'accès pour les hôtes de Janaza (ADR 0005).
+- **Push** : message FCM de type data avec l'identifiant de l'annonce seulement et un `ttl` fixe. L'app récupère le contenu sur l'API et construit une notification sans le nom. Aucun nom de défunt n'est envoyé à Google (ADR 0004).
+- **Mesure d'usage** : aucune sans accord explicite dans l'app, et seulement des compteurs anonymes sans identifiant d'appareil (N1, F4).
 - **Règles encodées** (N10, N11) : chaque règle (délai, document, condition d'un cimetière) porte sa région, sa source (URL ou interlocuteur) et sa date de vérification. Au-delà de 180 jours, elle s'affiche avec un avertissement. Une checklist est relue par au moins une pompe funèbre et une mosquée partenaires avant publication.
-- **Données fictives uniquement** en dev, en test et en staging, avec des noms manifestement factices. Aucun outil d'IA, Claude Code compris, ne lit de données réelles de défunts, de familles ou de comptes.
+- **Données fictives uniquement** en dev, en test et en staging, avec des noms manifestement factices (`Fictif …`, vérifié par `infra/ci/check-fictitious-names.sh`). Aucun outil d'IA, Claude Code compris, ne lit de données réelles de défunts, de familles ou de comptes. Une sauvegarde réelle n'est restaurée que sur le VPS, dans un conteneur isolé, jamais sur un poste de développement.
 - **Traductions** : Claude Code écrit le FR. Il peut proposer un brouillon NL marqué « à relire ». Il n'écrit **jamais** d'arabe ni de turc : il crée les clés avec le statut « à traduire », et des relecteurs humains fournissent le texte. Le RTL se teste avec la pseudo-locale `ar-XB`.
 - **Diffusion des annonces** activée seulement quand la modération et l'expiration sont testées de bout en bout (M2-23).
 - Pas de secrets dans le repo : `.env.example` + variables d'environnement.
@@ -104,11 +107,33 @@ Mêmes versions que StageKamp, auditées le 2026-10-25 : caveman v4.0.1 et ponyt
 - Rythme pleine vitesse ; lancement à Bruxelles seule ; nom du défunt anonyme par défaut (2026-10-28).
 - Versions de StageKamp : Spring Boot 4.1, Java 25, PostgreSQL 18 + PostGIS 3.6, Angular 22, minSdk 29.
 - Push par appareil (FCM HTTP v1, data seulement) avec repli email Brevo ; pages publiques Astro sur le VPS.
-- Firebase Auth et FCM : exceptions hors UE documentées, comme dans StageKamp.
+- Firebase Auth, FCM et Sentry : exceptions hors UE documentées (ADR 0007). Ni CDN, ni Cloudflare, ni Grafana Cloud en V1.
+- Première annonce (E1) : annonce test pendant l'appel de vérification, puis diffusion immédiate avec relecture a posteriori. Report de la prière possible vers une date plus tardive, dans les 10 jours (ADR 0003).
+- Notifications sans nom ; nom affiché jusqu'au lendemain de la prière ; masquage immédiat sur signalement d'un proche ; compteurs d'usage seulement avec accord explicite.
 
 ## Commandes
 
-À compléter à mesure que les modules arrivent (sprint 1).
+```bash
+infra/bootstrap.sh                   # Stack locale : PostgreSQL 18 + PostGIS (5433) et backend (8081) ; crée infra/.env
+infra/bootstrap.sh --e2e             # Même stack + faux serveur de clés Firebase et faux FCM (8091)
+cd backend && ./gradlew build        # Compilation, ktlint, detekt et tests (Testcontainers, image PostGIS de prod)
+cd backend && ./gradlew ktlintFormat # Corrige le style avant de committer
+cd backend && ./gradlew bootRun      # Backend local sur la base de infra/ (lit infra/.env)
+cd e2e && npm ci && npx playwright install chromium && npm run lint && npm test   # Tests de bout en bout
+infra/ci/check-fictitious-names.sh   # Garde « noms fictifs » (--self-test pour son autotest)
+cd infra && podman-compose -f compose.yaml -f compose.e2e.yaml down              # Arrête la stack (garde le volume)
+graphify update .                    # Met à jour le graphe de connaissances après une modification du code
+```
+
+Avec Podman au lieu de Docker, Testcontainers et Compose ont besoin du socket Podman :
+
+```bash
+systemctl --user enable --now podman.socket
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+export TESTCONTAINERS_RYUK_DISABLED=true
+```
+
+La stack Janaza (5433, 8081, 8091) tourne à côté de celle de StageKamp (5432, 8080, 8090). `bootstrap.sh` refuse les ports de StageKamp et refuse de recréer le backend pendant un e2e. Le setup e2e vérifie qu'il vise bien la base `janaza` et l'API « Janaza API » avant de nettoyer quoi que ce soit.
 
 ## graphify
 

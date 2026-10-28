@@ -1,0 +1,59 @@
+# Local stack: PostgreSQL + PostGIS and the backend. Start it with infra/bootstrap.sh.
+# The web apps (/web-admin, /web-public) join this file when they exist.
+# The containers, the volume and the network take the project name (janaza-postgres-1, or janaza_postgres_1 with
+# podman-compose; janaza_pgdata; janaza_default), and the host ports differ from StageKamp's (5432, 8080), so that
+# both stacks run side by side.
+name: janaza
+
+services:
+  postgres:
+    image: docker.io/postgis/postgis:18-3.6
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18/docker.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ../backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      # Swagger UI on /swagger-ui.html: off unless the environment turns it on, as in application.yaml. The local and
+      # e2e stacks turn it on through infra/.env (SPRINGDOC_SWAGGER_UI_ENABLED=true, written by infra/bootstrap.sh).
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-false}
+      # Firebase project whose ID tokens are accepted; the backend does not start without it. No default, so that a
+      # deployment never accepts the tokens of a local project by accident: infra/.env sets janaza-local locally.
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?FIREBASE_PROJECT_ID must be set (infra/.env, written by infra/bootstrap.sh)}
+      # JSON key of the FCM service account: a path inside the container, to a file mounted from outside the
+      # repository. Empty: the backend starts without sending pushes. FCM_API_URL stays Google's outside the e2e stack.
+      FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+    ports:
+      # The backend listens on 8080 inside its container; only the host port differs from StageKamp's.
+      - "127.0.0.1:${BACKEND_PORT:-8081}:8080"
+    healthcheck:
+      # The JRE image has no curl or wget: bash's /dev/tcp sends the HTTP request instead.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 6
+
+volumes:
+  pgdata:

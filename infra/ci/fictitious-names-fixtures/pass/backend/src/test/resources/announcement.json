@@ -1,0 +1,8 @@
+{
+  "deceasedDisplay": "Fictif Testeur",
+  "deceasedDisplayConsent": true,
+  "deceasedGender": "FEMALE",
+  "anonymous": { "deceasedDisplay": null, "commune": "Saint-Josse-ten-Noode" },
+  "formula": { "deceased_display": "Une sœur de la communauté" },
+  "blank": { "deceased_display": "" }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "janaza-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end tests of Janaza BE (Playwright), run against the stack started by infra/bootstrap.sh --e2e.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:browser": "playwright test --project=browser",
+    "report": "playwright show-report",
+    "lint": "tsc --noEmit && eslint . && prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "eslint": "10.13.0",
+    "eslint-plugin-playwright": "2.12.1",
+    "jose": "6.2.13",
+    "pg": "8.23.1",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0"
+  }
+}

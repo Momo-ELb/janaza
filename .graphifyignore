@@ -1,6 +1,8 @@
 # Never feed secrets or test keys to the knowledge graph.
 infra/.env
-e2e/firebase/*.pem
+e2e/firebase/test-only-keys/
 e2e/fcm/test-only-service-account.json
 backend/src/test/resources/firebase/*.pem
 .claude/worktrees/
+# Test fixtures of the fictitious-names guard: not product code.
+infra/ci/fictitious-names-fixtures/

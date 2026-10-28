@@ -1,0 +1,37 @@
+name: Fictitious names
+
+# Rule 5 of docs/PLAN.md (CLAUDE.md, "Données fictives uniquement"): no real deceased name in development, tests or
+# staging. Every deceased name of the test, seed, fixture, mock and staging-dump paths starts with "Fictif " or is the
+# anonymous formula, and every file there is readable UTF-8 text under 5 MB; the scope, the rule and the forms checked
+# are in the header of infra/ci/check-fictitious-names.sh. A safety net: the authoritative check is the database
+# constraint of the non-production environments (M2-16).
+# No paths filter: test data can land in any module (backend, e2e, web-admin, web-public, mobile, seeds).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fictitious-names-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Deceased names are fictitious
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The checker first proves it still catches what it must (fixtures/fail) and lets through what it must
+      # (fixtures/pass), then checks the repository. It reports file and line, never the value.
+      - name: Self-test of the check
+        run: bash infra/ci/check-fictitious-names.sh --self-test
+
+      - name: Check the repository
+        run: bash infra/ci/check-fictitious-names.sh
