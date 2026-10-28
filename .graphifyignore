@@ -1,0 +1,6 @@
+# Never feed secrets or test keys to the knowledge graph.
+infra/.env
+e2e/firebase/*.pem
+e2e/fcm/test-only-service-account.json
+backend/src/test/resources/firebase/*.pem
+.claude/worktrees/

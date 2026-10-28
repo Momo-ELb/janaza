@@ -1,0 +1,39 @@
+# Secrets and local configuration
+.env
+!.env.example
+local.properties
+
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Node (web-admin, web-public, e2e)
+node_modules/
+dist/
+.angular/
+.astro/
+playwright-report/
+test-results/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+out/
+
+# Android
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+
+# Claude Code agent worktrees
+.claude/worktrees/
+
+# graphify (generated graph and caches)
+graphify-out/
+.graphify_*

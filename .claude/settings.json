@@ -1,0 +1,63 @@
+{
+  "extraKnownMarketplaces": {
+    "stagekamp-tools": {
+      "source": {
+        "source": "settings",
+        "name": "stagekamp-tools",
+        "plugins": [
+          {
+            "name": "caveman",
+            "description": "caveman v4.0.1, audited 2026-10-25",
+            "source": {
+              "source": "github",
+              "repo": "JuliusBrussee/caveman",
+              "sha": "d262ab3882952a59312ff3537cd86d894523c5ab"
+            }
+          },
+          {
+            "name": "ponytail",
+            "description": "ponytail v5.3.2, audited 2026-10-25",
+            "source": {
+              "source": "github",
+              "repo": "DietrichGebert/ponytail",
+              "sha": "16352ac229eb08a9598dcae48fe9f2b342567d86"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "enabledPlugins": {
+    "caveman@stagekamp-tools": true,
+    "ponytail@stagekamp-tools": true
+  },
+  "env": {
+    "GRAPHIFY_BACKEND": "off",
+    "DISABLE_FEEDBACK_COMMAND": "1",
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
