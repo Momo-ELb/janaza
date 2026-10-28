@@ -72,6 +72,15 @@ class ApiExceptionHandlerTests
         }
 
         @Test
+        fun `answers a URL that no handler maps with the not-found problem, without Spring's message`() {
+            listOf(mockMvc.get("/probe/no-such-route"), mockMvc.post("/no-such-route")).forEach { result ->
+                problem(result, 404, "/problems/not-found", "Not found") {
+                    jsonPath("$.detail") { value("No resource exists at this URL") }
+                }
+            }
+        }
+
+        @Test
         fun `tells when to retry a refused or unavailable request`() {
             problem(mockMvc.get("/probe/throw/too-many-requests"), 429, "/problems/too-many-requests", "Too many requests") {
                 header { string(HttpHeaders.RETRY_AFTER, "30") }

@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.firewall.RequestRejectedHandler
+import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter
 import org.springframework.security.web.savedrequest.NullRequestCache
@@ -60,15 +61,25 @@ class SecurityConfiguration {
     /**
      * Requests that the firewall refuses (`;`, `//` or `/./` in the path, an encoded `..`, an unknown method...) get a 400
      * problem detail like any other invalid request. The firewall's message is not returned.
+     *
+     * The firewall refuses them before [securityFilterChain] runs, so its header writer is run here: the problem carries
+     * the same security headers as any other response (`nosniff`, `DENY`, `Cache-Control` on the account routes...).
      */
     @Bean
     fun requestRejectedHandler(
+        securityFilterChain: SecurityFilterChain,
         @Qualifier("handlerExceptionResolver") exceptionResolver: HandlerExceptionResolver,
-    ): RequestRejectedHandler =
-        RequestRejectedHandler { request, response, _ ->
-            exceptionResolver.resolveException(request, response, null, RejectedRequestException())
-                ?: response.sendError(HttpServletResponse.SC_BAD_REQUEST)
+    ): RequestRejectedHandler {
+        val securityHeaders = securityFilterChain.filters.filterIsInstance<HeaderWriterFilter>().single()
+        return RequestRejectedHandler { request, response, _ ->
+            securityHeaders.doFilter(request, response) { headerRequest, headerResponse ->
+                headerRequest as HttpServletRequest
+                headerResponse as HttpServletResponse
+                exceptionResolver.resolveException(headerRequest, headerResponse, null, RejectedRequestException())
+                    ?: headerResponse.sendError(HttpServletResponse.SC_BAD_REQUEST)
+            }
         }
+    }
 
     @Bean
     fun securityFilterChain(

@@ -1,5 +1,6 @@
 package be.mazipro.janaza.api
 
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.TypeMismatchException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -11,7 +12,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import org.springframework.web.servlet.resource.NoResourceFoundException
 import tools.jackson.databind.exc.InvalidNullException
 import tools.jackson.databind.exc.MismatchedInputException
 import java.net.URI
@@ -77,11 +80,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleInvalidParameter(exception: InvalidParameterException): ProblemDetail = invalidParameters(exception.errors)
 
     @ExceptionHandler(NotFoundException::class)
-    fun handleNotFound(exception: NotFoundException): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.message.orEmpty()).apply {
-            type = NOT_FOUND_TYPE
-            title = "Not found"
-        }
+    fun handleNotFound(exception: NotFoundException): ProblemDetail = notFound(exception.message.orEmpty())
 
     @ExceptionHandler(ContentTooLargeException::class)
     fun handleContentTooLarge(exception: ContentTooLargeException): ProblemDetail =
@@ -115,10 +114,14 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             )
 
     @ExceptionHandler(RejectedRequestException::class)
-    fun handleRejectedRequest(exception: RejectedRequestException): ProblemDetail =
+    fun handleRejectedRequest(
+        exception: RejectedRequestException,
+        request: HttpServletRequest,
+    ): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.message.orEmpty()).apply {
             type = REQUEST_REJECTED_TYPE
             title = "Request rejected"
+            instance = uriReference(request.requestURI)
         }
 
     @ExceptionHandler(LimitReachedException::class)
@@ -184,6 +187,39 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         return ResponseEntity.badRequest().body(invalidParameters(listOf(error)))
     }
 
+    // An unknown route, whatever its method: the static resource handler answers every path that no controller maps, and
+    // Spring's own problem would name it ("No static resource ...").
+    override fun handleNoResourceFoundException(
+        ex: NoResourceFoundException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> = unknownRoute(headers)
+
+    // An unknown route when no handler at all matches the path (without the static resource handler).
+    override fun handleNoHandlerFoundException(
+        ex: NoHandlerFoundException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> = unknownRoute(headers)
+
+    private fun unknownRoute(headers: HttpHeaders): ResponseEntity<Any> =
+        ResponseEntity.status(HttpStatus.NOT_FOUND).headers(headers).body(notFound(UNKNOWN_ROUTE_DETAIL))
+
+    private fun notFound(detail: String): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail).apply {
+            type = NOT_FOUND_TYPE
+            title = "Not found"
+        }
+
+    /**
+     * [path] as a URI reference. Spring would fill the instance in with the request URI as it is, which fails, and loses
+     * the problem, on the path "//" (an empty authority) that the firewall refuses: RFC 3986 (section 5.2.4) writes it
+     * "/.//".
+     */
+    private fun uriReference(path: String): URI? = runCatching { URI(path) }.recoverCatching { URI("/.$path") }.getOrNull()
+
     private fun invalidValue(type: Class<*>?): String =
         when {
             type?.enumConstants != null -> "must be one of ${type.enumConstants.joinToString()}"
@@ -209,5 +245,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         val LIMIT_REACHED_TYPE: URI = URI.create("/problems/limit-reached")
         val REQUEST_REJECTED_TYPE: URI = URI.create("/problems/request-rejected")
         val SERVICE_UNAVAILABLE_TYPE: URI = URI.create("/problems/service-unavailable")
+
+        /** The detail of the not-found problem for a URL that no route maps, whatever the method. */
+        const val UNKNOWN_ROUTE_DETAIL = "No resource exists at this URL"
     }
 }
