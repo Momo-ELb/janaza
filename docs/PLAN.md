@@ -473,3 +473,11 @@ Choix par défaut retenus pour les autres questions (modifiables) :
 - Observabilité : pas de Grafana Cloud en V1 ; monitoring d'uptime chez un fournisseur de l'UE, choisi en M2-38 (R13).
 
 Restent ouvertes : qui traite les demandes de retrait la nuit et le week-end, et chez quel fournisseur arrive la messagerie de l'équipe (à inscrire au registre, L-01).
+
+### Passages du plan remplacés par les ADR révisés le 2026-10-28
+
+Le texte transcrit des sections 1 à 13 n'est pas modifié. Ces passages sont désormais régis par les ADR :
+- Section 5, E1, et section 7, flux de publication, étape 3 : plus d'état « en relecture ». La première annonce relue est l'annonce test faite pendant la vérification ; ensuite, la relecture se fait après publication (ADR 0003).
+- Section 7, flux, étapes 5 et 7 : la date de prière peut être reportée vers plus tard. Le nom est effacé le lendemain de la prière, l'annonce à J+7 (ADR 0003).
+- Section 5, C4 : la page publique propose, outre « Ajouter à mon agenda », le partage et le retrait par un proche, sans commentaire, réaction ni compteur (ADR 0005).
+- Section 8 et schéma d'architecture : Firebase n'est pas « EU » mais une exception hors UE documentée ; Sentry aussi ; pas de Grafana Cloud ni de Cloudflare en V1 (ADR 0007).
