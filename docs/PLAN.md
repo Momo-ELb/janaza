@@ -430,3 +430,21 @@ Choix par défaut (modifiables) :
 - Destinations V1 : inhumation en Belgique, rapatriement Maroc, Turquie, « autre pays » générique.
 - Veillées et condoléances : hors V1 (aucune adresse de famille).
 - iOS (M5) : le poste de développement n'a pas de Mac ; runner macOS ou Mac à prévoir avant septembre 2027.
+
+### Vérification des faits de la section 2 et nouvelles questions (2026-10-28, M0-01 à M0-04)
+
+Le texte des sections 1 à 13 reste celui du PDF. La recherche documentaire du 2026-10-28 (`docs/sources/README.md`, chaque fait avec son URL) corrige ou nuance les faits suivants de la section 2 :
+- Saturation « à partir de juin 2025 » (Hespress) : prévision de 2024, repoussée par les cessions de parcelles de Schaerbeek ; la saturation du cimetière de l'intercommunale est projetée fin 2026 (déclaration ministérielle, presse).
+- Anderlecht (RTBF) : l'article date de 2020 ; il s'agit d'une concession pour trois corps, et non de trois concessions. Son caractère obligatoire est contradictoire et reste à confirmer auprès de la commune.
+- « Seuls 5 cimetières bruxellois ont un carré musulman » (ULiège) : annexe d'un mémoire de 2019, pas une source officielle. L'ordonnance du 29/11/2018 impose une parcelle pour les rites des convictions reconnues dans chaque cimetière d'ici le 01/01/2029.
+- « Cinq hectares à la Ville de Bruxelles » (BX1) : le terrain (Hoogveld) est situé à Berchem-Sainte-Agathe, en zone verte protégée, et son usage est contesté ; un des 14 dossiers est celui de l'intercommunale.
+- Linceul (L'Avenir) : à Bruxelles, il n'est utilisable que depuis l'arrêté du 20/12/2018, en vigueur le 18/01/2019 (l'ordonnance de 2013 n'a jamais eu d'arrêté d'exécution) ; la Flandre l'autorise depuis 2004.
+- Environ 1 100 inhumations pendant le Covid (Bladi) : chiffre d'une dépêche Belga pour le seul cimetière d'Evere, sans source officielle.
+- Fonds funéraire de la Diyanet (Memurlar) : l'article porte sur le fonds de DITIB en Allemagne ; le fonds pertinent est celui de la Diyanet de Belgique.
+
+Questions ajoutées, à trancher pendant les entretiens M0 avant d'écrire la checklist `bxl-inhumation` :
+- [ ] Délai minimal de 24 heures avant une inhumation à Bruxelles : le site régional l'indique, le commentaire de Bruxelles Pouvoirs Locaux le réserve à la crémation. À confirmer auprès de l'intercommunale et d'un service d'état civil.
+- [ ] Qui déclare le décès : « deux adultes » selon le site régional, l'attestation du médecin seule selon l'article 55 du Code civil depuis 2019.
+- [ ] Linceul en pratique : les normes techniques de 2018 (étanchéité, perméabilité) laissent penser qu'une enveloppe certifiée est exigée plutôt qu'un tissu ordinaire. Quelles enveloppes les cimetières acceptent-ils réellement ?
+- [ ] Rapatriement vers le Maroc : quel consulat couvre Bruxelles, quels documents et quels frais (rien n'est publié) ; quel service communal délivre le laissez-passer mortuaire, avec quel délai.
+- [ ] Subsides : aucun appel ouvert entre novembre 2026 et mars 2027 n'accepte clairement une asbl en création ; la langue des statuts (FR, NL ou bilingue) détermine les financeurs accessibles (COCOF, Vlaamse overheid, COCOM). À trancher avec la structure juridique.
