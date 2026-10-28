@@ -1,0 +1,5 @@
+{
+  "deceasedDisplay": "Sans Marqueur",
+  "deceasedDisplayConsent": true,
+  "nested": { "deceased_display": "Sans Marqueur", "commune": "Ixelles" }
+}

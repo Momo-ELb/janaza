@@ -4,3 +4,5 @@ e2e/firebase/*.pem
 e2e/fcm/test-only-service-account.json
 backend/src/test/resources/firebase/*.pem
 .claude/worktrees/
+# Test fixtures of the fictitious-names guard: not product code.
+infra/ci/fictitious-names-fixtures/

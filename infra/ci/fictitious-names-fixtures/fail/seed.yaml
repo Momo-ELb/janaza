@@ -1,0 +1,7 @@
+# Fixture of infra/ci/check-fictitious-names.sh --self-test: the checker must report every line that holds the
+# unmarked test name, and no other line.
+announcements:
+  - deceased_display: Sans Marqueur
+    commune: Etterbeek
+  - deceased_display: 'Sans Marqueur'  # quoted
+  - deceasedName: Sans Marqueur # a comment
