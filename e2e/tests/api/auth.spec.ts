@@ -1,5 +1,5 @@
 import type { Problem } from '../../support/api';
-import { bearer, expectAuthenticated, expectUnauthenticated, ME } from '../../support/auth';
+import { bearer, expectAuthenticatedNotFound, expectUnauthenticated, ME } from '../../support/auth';
 import { expect, test } from '../../support/fixtures';
 import { forgedTokens, nowInSeconds, signIdToken, testKey } from '../../support/firebase';
 
@@ -53,18 +53,18 @@ test.describe('/api/v1/me without a valid Firebase ID token', () => {
 });
 
 test.describe('/api/v1/me with a valid Firebase ID token', () => {
-  test('lets a janaza-e2e token through', async ({ request, users }) => {
-    await expectAuthenticated(await request.get(ME, { headers: bearer(await users.token()) }));
+  // M2-15: GET /api/v1/me answers 200 with the account; until then, the not-found problem of an unknown route.
+  test('lets a janaza-e2e token through to GET /api/v1/me', async ({ request, users }) => {
+    await expectAuthenticatedNotFound(await request.get(ME, { headers: bearer(await users.token()) }));
   });
 
-  test('lets a token through to the 404 problem of an unknown account route', async ({ request, users }) => {
-    const response = await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(await users.token()) });
-
-    await expectAuthenticated(response);
-    expect(response.status()).toBe(404);
-    expect(response.headers()['content-type']).toBe('application/problem+json');
-    // Account data is never cached, errors included.
-    expect(response.headers()['cache-control']).toBe('no-cache, no-store, max-age=0, must-revalidate');
+  test('lets a token through to the 404 problem of an unknown account route, never cached', async ({
+    request,
+    users,
+  }) => {
+    await expectAuthenticatedNotFound(
+      await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(await users.token()) }),
+    );
   });
 
   test('accepts a token signed by either published key', async ({ request, users }) => {
@@ -75,7 +75,7 @@ test.describe('/api/v1/me with a valid Firebase ID token', () => {
         const key = testKey(index);
         const token = await signIdToken(uid, { header: { kid: key.kid }, key: key.privateKey });
 
-        await expectAuthenticated(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(token) }));
+        await expectAuthenticatedNotFound(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(token) }));
       });
     }
   });
@@ -95,7 +95,7 @@ test.describe('/api/v1/me with a valid Firebase ID token', () => {
       },
     });
 
-    await expectAuthenticated(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(token) }));
+    await expectAuthenticatedNotFound(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(token) }));
   });
 
   // 60 seconds of tolerance on exp, iat and auth_time (backend FirebaseTokenValidator).
@@ -104,8 +104,8 @@ test.describe('/api/v1/me with a valid Firebase ID token', () => {
     const expired = await users.token({ claims: { iat: now - 3600, exp: now - 20 } });
     const early = await users.token({ claims: { auth_time: now + 20, iat: now + 20, exp: now + 3620 } });
 
-    await expectAuthenticated(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(expired) }));
-    await expectAuthenticated(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(early) }));
+    await expectAuthenticatedNotFound(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(expired) }));
+    await expectAuthenticatedNotFound(await request.get(UNKNOWN_ACCOUNT_ROUTE, { headers: bearer(early) }));
   });
 });
 

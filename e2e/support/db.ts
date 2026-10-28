@@ -87,6 +87,14 @@ export async function deleteUsers(db: Pool, uids: string[]): Promise<void> {
   });
 }
 
+/** The name of the database the pool is connected to (`current_database()`). */
+export async function currentDatabase(db: Pool): Promise<string> {
+  const { rows } = await db.query<{ name: string }>('select current_database() as name');
+  const [row] = rows;
+  if (!row) throw new Error('select current_database() returned no row');
+  return row.name;
+}
+
 /** The versions of the Flyway migrations applied successfully, in order ("1", "2"...). */
 export async function appliedMigrations(db: Pool): Promise<string[]> {
   const { rows } = await db.query<{ version: string }>(

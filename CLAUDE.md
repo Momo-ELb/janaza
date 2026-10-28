@@ -113,7 +113,27 @@ Mêmes versions que StageKamp, auditées le 2026-10-25 : caveman v4.0.1 et ponyt
 
 ## Commandes
 
-À compléter à mesure que les modules arrivent (sprint 1).
+```bash
+infra/bootstrap.sh                   # Stack locale : PostgreSQL 18 + PostGIS (5433) et backend (8081) ; crée infra/.env
+infra/bootstrap.sh --e2e             # Même stack + faux serveur de clés Firebase et faux FCM (8091)
+cd backend && ./gradlew build        # Compilation, ktlint, detekt et tests (Testcontainers, image PostGIS de prod)
+cd backend && ./gradlew ktlintFormat # Corrige le style avant de committer
+cd backend && ./gradlew bootRun      # Backend local sur la base de infra/ (lit infra/.env)
+cd e2e && npm ci && npx playwright install chromium && npm run lint && npm test   # Tests de bout en bout
+infra/ci/check-fictitious-names.sh   # Garde « noms fictifs » (--self-test pour son autotest)
+cd infra && podman-compose -f compose.yaml -f compose.e2e.yaml down              # Arrête la stack (garde le volume)
+graphify update .                    # Met à jour le graphe de connaissances après une modification du code
+```
+
+Avec Podman au lieu de Docker, Testcontainers et Compose ont besoin du socket Podman :
+
+```bash
+systemctl --user enable --now podman.socket
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+export TESTCONTAINERS_RYUK_DISABLED=true
+```
+
+La stack Janaza (5433, 8081, 8091) tourne à côté de celle de StageKamp (5432, 8080, 8090). `bootstrap.sh` refuse les ports de StageKamp et refuse de recréer le backend pendant un e2e. Le setup e2e vérifie qu'il vise bien la base `janaza` et l'API « Janaza API » avant de nettoyer quoi que ce soit.
 
 ## graphify
 
