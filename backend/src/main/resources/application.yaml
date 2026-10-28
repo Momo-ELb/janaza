@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: janaza-backend
+  config:
+    # Local runs (./gradlew bootRun) read the same variables as Compose.
+    import: optional:file:../infra/.env[.properties]
+  datasource:
+    # Host port 5433 by default: StageKamp's database keeps 5432, so that both stacks run side by side.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:janaza}
+    username: ${POSTGRES_USER:janaza}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema (no ddl-auto generation); Hibernate only checks that entities match it.
+      ddl-auto: validate
+  jackson:
+    mapper:
+      # A boolean or a number is sent as such: "true" or 1 is an invalid value, not true.
+      allow-coercion-of-scalars: false
+    datatype:
+      enum:
+        # An enum is sent by name: 1 or "1" is an invalid value, not the second constant.
+        fail-on-numbers-for-enums: true
+    factory:
+      constraints:
+        # No request body needs more (endpoints may also cap their bodies before parsing, with RequestBodyLimitFilter).
+        read:
+          max-document-length: 1048576
+          max-string-length: 65536
+          max-nesting-depth: 64
+          max-number-length: 100
+          max-name-length: 1000
+
+server:
+  # Port 8081 by default outside a container: StageKamp's backend keeps 8080. The container image sets SERVER_PORT=8080,
+  # which takes precedence, and Compose publishes it on the host port BACKEND_PORT.
+  port: ${BACKEND_PORT:8081}
+
+janaza:
+  firebase:
+    # Firebase project whose ID tokens are accepted (aud and iss claims). Required: the backend does not start without it.
+    project-id: ${FIREBASE_PROJECT_ID:}
+    # Google's X.509 list of the keys that sign Firebase ID tokens (StageKamp ADR 0006). Replaced only by the end-to-end
+    # stack. Another list is accepted only for the test projects (janaza-local, janaza-test, janaza-e2e).
+    public-keys-url: ${FIREBASE_PUBLIC_KEYS_URL:https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com}
+
+logging:
+  level:
+    # Spring Security logs requests and authentications at DEBUG and TRACE: never more than INFO, even when the root
+    # level is raised, so that no token reaches a log (N16).
+    org.springframework.security: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# OpenAPI document generated from the code, always public on /v3/api-docs.
+# Swagger UI (/swagger-ui.html) is off unless SPRINGDOC_SWAGGER_UI_ENABLED=true (the local stack sets it).
+springdoc:
+  api-docs:
+    version: openapi-3-1
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+  paths-to-match: /api/v1/**
+  default-produces-media-type: application/json
+  # Error responses are declared on each operation (application/problem+json), not inferred from ApiExceptionHandler.
+  override-with-generic-response: false
