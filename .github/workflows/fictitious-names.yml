@@ -7,6 +7,7 @@ name: Fictitious names
 # constraint of the non-production environments (M2-16).
 # No paths filter: test data can land in any module (backend, e2e, web-admin, web-public, mobile, seeds).
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
