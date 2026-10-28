@@ -455,3 +455,21 @@ Questions ajoutées, à trancher pendant les entretiens M0 avant d'écrire la ch
 - Report de la prière : le publisher peut décaler la date vers plus tard, dans la limite de 10 jours. L'expiration est recalculée et les abonnés reçoivent un seul push « mise à jour ».
 - Partage de checklist (A3, N6) : l'état partagé est chiffré sur le téléphone et ne s'ouvre que dans l'app en V1. Une vue navigateur, avec la clé dans le fragment de l'URL, est reportée.
 - Pas de CDN ni de Cloudflare devant Janaza en V1 : hébergement 100 % UE, rate limiting par compte dans le backend. À réévaluer en cas d'attaque.
+
+### Décisions du fondateur du 2026-10-28 (suite, revue privacy des ADR)
+
+Réponses aux questions de `docs/legal/revue-adr-0003-0007.md`, section 6 :
+- Notifications (R1) : toujours sans nom (« Prière de janaza — <mosquée>, après <prière> »). Le nom n'est visible qu'en ouvrant l'annonce.
+- Durée d'affichage du nom : jusqu'au lendemain de la prière. L'annonce reste ensuite visible sans nom jusqu'à J+7, puis elle est effacée (C5).
+- Signalement « nom publié sans accord » (R2) : le nom est masqué immédiatement, sans attendre l'équipe. Le publisher et l'équipe vérifient ensuite.
+- Tableau de bord F4 : les checklists commencées et terminées sont comptées seulement avec l'accord explicite de la personne, demandé dans l'app hors du premier écran, sous forme de compteurs anonymes sans identifiant d'appareil.
+
+Choix par défaut retenus pour les autres questions (modifiables) :
+- Flux d'annonces sans compte : annonces anonymes ; le nom est réservé aux abonnés et aux détenteurs du lien (R3).
+- Comptes inactifs : supprimés après 12 mois, avec un avertissement 30 jours avant (R15).
+- Email de repli : actif par défaut, avec un lien de désinscription ; il contient la date, la prière et le lien, sans nom de défunt ni de mosquée (R10).
+- Sauvegardes : 30 jours au plus (R8).
+- Nom après publication : on ne peut pas ajouter un nom après la soumission ; on peut seulement corriger son orthographe (R18).
+- Observabilité : pas de Grafana Cloud en V1 ; monitoring d'uptime chez un fournisseur de l'UE, choisi en M2-38 (R13).
+
+Restent ouvertes : qui traite les demandes de retrait la nuit et le week-end, et chez quel fournisseur arrive la messagerie de l'équipe (à inscrire au registre, L-01).
