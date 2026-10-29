@@ -64,7 +64,7 @@ Non repris de StageKamp : Apache PDFBox et Jsoup (pas de pipeline d'extraction d
 | `actions/upload-artifact` | v7 | en place (M2-07) | Dernière : v7.0.2. |
 | `actions/setup-node` | v7 (Node 24) | en place (M2-07) | Dernière : v7.1.0. |
 
-Les actions sont épinglées par version majeure, comme dans StageKamp.
+Les actions sont épinglées par SHA de commit complet, avec la version en commentaire (revue `tech-lead` du sprint 1, commit `617253a`), et `persist-credentials: false`. StageKamp les épingle encore par version majeure.
 
 ## Mobile (`/mobile`)
 

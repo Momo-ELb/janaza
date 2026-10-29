@@ -1,0 +1,84 @@
+name: Mobile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Lint, test and screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The daemon JVM of mobile/gradle/gradle-daemon-jvm.properties (Temurin 25). The tests run on it too.
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # compileSdk 37 needs platforms;android-37.0, and AGP 9.4.1 builds with build-tools 36.0.0 by default. The runner
+      # image ships both and has already accepted the licences. This step installs them with the image's sdkmanager
+      # only if an image update removes them. Keep it in step with android-compileSdk and agp in
+      # mobile/gradle/libs.versions.toml.
+      - name: Android SDK for compileSdk 37
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          missing=()
+          [ -f "$ANDROID_HOME/platforms/android-37.0/source.properties" ] || missing+=("platforms;android-37.0")
+          [ -f "$ANDROID_HOME/build-tools/36.0.0/source.properties" ] || missing+=("build-tools;36.0.0")
+          if [ ${#missing[@]} -gt 0 ]; then
+            yes | "$sdkmanager" --licenses > /dev/null
+            "$sdkmanager" --install "${missing[@]}"
+          fi
+          grep -H '^Pkg.Revision' "$ANDROID_HOME/platforms/android-37.0/source.properties" \
+            "$ANDROID_HOME/build-tools/36.0.0/source.properties"
+
+      # Robolectric renders the screenshots with its own Skia, fonts and ICU, so the host OS does not change a pixel.
+      # Skia still picks its SIMD code (AVX2 or AVX-512) from the CPU, so the CPU is logged in case of a mismatch.
+      - name: Runner CPU
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          if grep -qw avx512f /proc/cpuinfo; then echo "AVX-512: yes"; else echo "AVX-512: no"; fi
+
+      # build = compile + check: ktlint, detekt, Android lint, the unit tests on Robolectric (API 36), and a comparison
+      # of every screen with its reference image in androidApp/screenshots/ (roborazzi.test.verify in gradle.properties).
+      - run: ./gradlew build
+
+      # On a screenshot mismatch, outputs/roborazzi holds two files for each failing screen: *_actual.png (the CI
+      # rendering) and *_compare.png (the reference, the rendering and their difference, side by side). For an intended
+      # UI change, re-record the images locally with ./gradlew recordRoborazziDebug, review them, then commit them. If
+      # the same commit passes locally, the runner renders differently: take the *_compare.png to the lead. Never raise
+      # the comparison tolerance just to get a green build.
+      - name: Upload reports and screenshot comparisons
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-reports
+          path: |
+            mobile/androidApp/build/outputs/roborazzi
+            mobile/**/build/reports
+          retention-days: 7

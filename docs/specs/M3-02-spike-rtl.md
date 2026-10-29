@@ -55,7 +55,7 @@ Le spike devait établir, sans texte arabe et sans émulateur :
   - TalkBack sur un vrai téléphone, et l'essai manuel en `ar-XB` : aucun appareil ni émulateur n'était disponible ;
   - iOS, qui ne compile pas sans Mac (M5, ADR 0002).
 - **Stabilité des images** : les captures dépendent du rendu de Robolectric (Skia natif, polices d'android-all). À versions égales, le rendu est le même sous Linux, en local comme en CI. Une montée de version de Robolectric, de Compose ou de Roborazzi demandera de réenregistrer les images et de les revoir.
-- **La CI ne construit pas encore `mobile/`** : un job `cd mobile && ./gradlew build` est à ajouter à `.github/workflows/` (rôle `devops`).
+- **CI** : `.github/workflows/mobile.yml` construit `mobile/` (ajouté le 2026-10-29). Les 16 captures sont identiques au pixel dans un conteneur Ubuntu 24.04 ; le seul écart possible restant est le jeu d'instructions du processeur du runner (AVX-512 ou AVX2), que le premier passage réel tranchera.
 
 ## 5. Repli utilisé
 
