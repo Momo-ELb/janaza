@@ -150,3 +150,13 @@ Sans Cloudflare (décision du fondateur), la limite **par adresse IP** est celle
 - La file de modération et le bouton « Effacer le commentaire » (M2-28).
 - L'écran de signalement dans l'app (M3-08) et son texte d'information.
 - La limite par adresse IP au reverse proxy (M2-37).
+
+## Amendement du 2026-10-29 (décisions du fondateur, relecture privacy et revue tech-lead)
+
+1. `NAME_WITHOUT_CONSENT` : `comment` interdit (400 sur `comment`), et contrainte `CHECK` dans une nouvelle migration (V7).
+2. Le corps n'accepte plus `announcementId` mais `announcementShortId` (identifiant du lien court) ; jusqu'à M2-16, toute cible annonce reste refusée avec la même erreur qu'une annonce inconnue.
+3. `ReportRequest.toString()` n'inclut jamais `comment`. `org.springframework.web`, `org.springframework.jdbc`, `org.postgresql`, `org.apache.coyote`, `org.apache.tomcat` et `org.hibernate` sont fixés à `INFO` ; un test vérifie qu'au niveau `TRACE` racine le commentaire n'apparaît dans aucun journal.
+4. Le nom d'une propriété inconnue n'est renvoyé que s'il respecte `^[A-Za-z][A-Za-z0-9_]{0,31}$` ; sinon l'erreur porte sur `body`.
+5. La limite globale compte toute requête sur `/api/v1/reports`, y compris un JSON illisible, un type inconnu, un 413 ou un 415 (filtre placé à côté de `RequestBodyLimitFilter`).
+6. Un `type` inconnu ou absent ne masque plus les autres erreurs : il est lu comme du texte et validé avec les autres champs.
+7. Après l'envoi, la réponse 201 est suivie, côté app et page, du contact de l'équipe (M3-08, M2-29).

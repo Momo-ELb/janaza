@@ -282,3 +282,11 @@ Fonctions pures dans le paquet `be.mazipro.janaza.content.rules`, sans Spring ni
 ## Amendement du 2026-10-29 (décision du fondateur)
 
 `serve-drafts` peut valoir `true` en production pendant la bêta fermée uniquement (ADR 0006, amendement du 2026-10-29). Rien ne change dans le backend : la réponse porte déjà `status`. L'app (M3-04) affiche un bandeau « Version en cours de relecture » pour tout statut autre que `PUBLISHED`. La liste de lancement (M3-14) vérifie que la valeur est `false` en production.
+
+## Amendement du 2026-10-29 (revue tech-lead)
+
+1. Les relecteurs (N11) ne sont nommés qu'avec leur accord écrit (décision du fondateur du 2026-10-29) : chaque relecteur porte `name_public` (booléen, `false` par défaut). L'API renvoie `name: null` quand il vaut `false`, et l'app affiche « Relu par une mosquée et une pompe funèbre partenaires ». Le schéma de checklist et ADR 0006 suivent.
+2. L'import compare aussi une **version du format d'import** (constante incrémentée à chaque changement de correspondance) et l'empreinte des schémas. Quand l'une change, tous les fichiers sont traités comme modifiés.
+3. Un import qui retirerait toutes les checklists d'un coup est refusé, sauf propriété explicite `janaza.content.allow-withdraw-all-checklists=true`.
+4. Une erreur ou un 406 ne porte jamais `Cache-Control` ni `ETag`.
+5. Les tests du backend n'importent pas `infra/.env` ; `serve-drafts` y vaut `false` sauf dans les tests qui le règlent eux-mêmes.

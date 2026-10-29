@@ -20,6 +20,21 @@ export const DECEASED_NAME_MARKER = 'Fictif ';
  */
 export const E2E_UID_PREFIX = 'e2e-';
 
+/** Every content key and cemetery key the tests write starts with this prefix (M2-13 spec, section 9). */
+export const E2E_KEY_PREFIX = 'e2e-';
+
+/**
+ * Every checklist row the tests insert has a SHA-256 that starts with this prefix (M2-12 spec, section 7), in a region
+ * without real content (support/checklists.ts).
+ */
+export const E2E_CHECKLIST_SHA_PREFIX = 'e2e0';
+
+/**
+ * Every report comment the tests send holds this marker (M2-14 spec, section 7). The e2e workflow fails when it shows up
+ * in the backend logs: a comment is free text that may hold a name (N16, ADR 0003).
+ */
+export const E2E_COMMENT_MARKER = 'E2E-COMMENT-';
+
 /** PostgreSQL's error code for a transaction aborted to break a deadlock. */
 const DEADLOCK_DETECTED = '40P01';
 
@@ -54,10 +69,24 @@ export async function inTransaction(db: Pool, work: (client: PoolClient) => Prom
 
 /**
  * The statements that delete every row of the tests, by the conventions above, children before parents: the leftovers
- * of an interrupted run. Empty while the schema has no business table (sprint 1): each migration that adds a table the
- * tests write to adds its statement here, e.g. `delete from account where firebase_uid like 'e2e-%'` (M2-15).
+ * of an interrupted run. Each migration that adds a table the tests write to adds its statement here, e.g.
+ * `delete from account where firebase_uid like 'e2e-%'` (M2-15).
  */
-const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [];
+const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
+  // Reports (V6): those on a real entry of the directory hold the comment marker; those on the test entries would go
+  // with them (ON DELETE CASCADE), and are deleted first so that the cleanup does not depend on it.
+  {
+    sql: `delete from report where comment like $1 or cemetery_key like $2
+            or organization_id in (select id from organization where name like $3)`,
+    params: [`%${E2E_COMMENT_MARKER}%`, `${E2E_KEY_PREFIX}%`, `${E2E_PREFIX}%`],
+  },
+  // Cemeteries (V4) before the organizations that manage them, then the workers' sandbox communes (support/directory.ts).
+  { sql: 'delete from cemetery where key like $1', params: [`${E2E_KEY_PREFIX}%`] },
+  { sql: 'delete from organization where name like $1', params: [`${E2E_PREFIX}%`] },
+  { sql: 'delete from commune where name_fr like $1', params: [`${E2E_PREFIX}%`] },
+  // Checklists (V5) of the tests, in a region without real content.
+  { sql: 'delete from checklist where sha256 like $1', params: [`${E2E_CHECKLIST_SHA_PREFIX}%`] },
+];
 
 /**
  * The statements that delete what the backend stores for some Firebase UIDs ($1, a text[]), children before parents.

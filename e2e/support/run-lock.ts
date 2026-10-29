@@ -4,6 +4,7 @@ import path from 'node:path';
 import pg from 'pg';
 
 import { databaseConfig } from './env';
+import { waitForReportLimit } from './report-budget';
 
 // One e2e run at a time per database. Runs from two worktrees, or a local run during another one, would otherwise
 // delete each other's data when purging leftovers: the rows of the test conventions, such as the accounts of the e2e-
@@ -51,6 +52,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       throw new Error(message, { cause: error });
     });
   }
+  await waitForReportLimit();
   return async () => {
     await client.query('select pg_advisory_unlock($1, $2)', [...LOCK]);
     await client.end();

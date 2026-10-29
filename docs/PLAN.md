@@ -488,3 +488,12 @@ Le texte transcrit des sections 1 à 13 n'est pas modifié. Ces passages sont d�
 - Cimetières prévus mais pas encore ouverts : non affichés dans l'app en V1. Ils restent dans les sources et l'API ne les renvoie que sur demande explicite.
 - Zones couvertes par les pompes funèbres : décrites au niveau de la région en V1.
 - Relecteurs des checklists (N11) : nommés publiquement s'ils donnent leur accord écrit ; sinon « Relu par une mosquée et une pompe funèbre partenaires ». La question est posée aux partenaires pendant les entretiens M0.
+
+### Décisions du fondateur du 2026-10-29 (relecture privacy des signalements, M2-14)
+
+- Signalement « nom publié sans accord » : aucun commentaire libre (règle en base) ; le nom est masqué immédiatement.
+- Rappel d'une famille : le signalement reste anonyme ; après l'envoi, l'app et la page affichent le contact de l'équipe. Aucune coordonnée de la famille n'est stockée.
+- Signalements sur une fiche de l'annuaire : supprimés 30 jours après la décision de l'équipe, et au plus tard 90 jours après leur création.
+- Signalement d'une annonce : il désigne l'annonce par l'identifiant de son lien court, connu seulement des abonnés et des détenteurs du lien, jamais par son identifiant interne.
+
+Choix par défaut : le commentaire d'un signalement sur une annonce est purgé avec le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe ; aucun environnement n'est joignable depuis Internet avant que la purge des signalements existe (M2-20).

@@ -439,3 +439,12 @@ Les specs du sprint 2 (`docs/specs/M2-09-M2-10-referentiels.md`, `M2-12-import-e
 - **`checklist`** : `content jsonb` garde le fichier validé entier, y compris les relecteurs (une entrée par séance de relecture) et le `reviewed_by` de chaque étape (ADR 0006, amendement du même jour). Pas de colonnes séparées pour les relecteurs.
 - **`report`** : la colonne `announcement_id` existe dès M2-14, sans clé étrangère ; M2-16 l'ajoute avec la table `announcement`. Pour une fiche, `expires_at = created_at + 90 jours`, écrit par l'API avec l'horloge injectée ; pour une annonce, l'échéance de l'annonce (M2-16).
 - **Erreurs inattendues** (point 1) : le 500 sans détail et `logServerErrorDetail=false` arrivent avec M2-14, première table où entre un texte libre.
+
+## Amendement du 2026-10-29 : signalements (relecture privacy de M2-14, `docs/legal/m2-14-signalements.md`)
+
+Décisions du fondateur du 2026-10-29 (section 14 du plan) et constat S1 de la relecture :
+- Un signalement `NAME_WITHOUT_CONSENT` n'accepte aucun commentaire : `CHECK (type <> 'NAME_WITHOUT_CONSENT' OR comment IS NULL)`, et refus côté API.
+- Le commentaire d'un signalement visant une annonce est purgé dans la même transaction que le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe. Il ne survit jamais au nom qu'il pourrait contenir (points 4 et 6). Le test « canari » du point 6 couvre ce chemin (M2-16 à M2-20).
+- Un signalement d'annonce désigne l'annonce par l'identifiant de son lien court, jamais par son UUID. Le serveur résout l'UUID ; la colonne `report.announcement_id` reste un UUID, avec sa clé étrangère validée en M2-16. Toute réponse à un identifiant inconnu, expiré, retiré ou non publié est la même.
+- Signalements sur une fiche : supprimés 30 jours après la décision de l'équipe (avec le back-office, M2-28), et au plus tard 90 jours après leur création (déjà en place).
+- La famille qui veut être rappelée voit le contact de l'équipe ; aucun champ de coordonnées n'est ajouté.

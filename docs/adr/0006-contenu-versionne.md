@@ -105,3 +105,7 @@ Les schémas v1 (`content/schema/`) et les specs `docs/specs/M2-11-validation-co
 Le point 6 réservait les brouillons au staging. Pendant la **bêta fermée** (22 mars – 14 mai 2027), l'environnement de production peut servir les checklists `DRAFT` et `IN_REVIEW` (`JANAZA_CONTENT_SERVE_DRAFTS=true`), si la relecture N11 n'est pas terminée à temps. L'API renvoie déjà le statut de la checklist ; l'app affiche alors un bandeau « Version en cours de relecture — vérifiez auprès de votre pompe funèbre » sur toute checklist dont le statut n'est pas `PUBLISHED`, quel que soit l'environnement.
 
 Le lancement public exige `JANAZA_CONTENT_SERVE_DRAFTS=false` et des checklists `PUBLISHED`. Une vérification de la liste de lancement (M3-14) le contrôle.
+
+## Amendement du 2026-10-29 (revue tech-lead) : relecteurs nommés avec leur accord
+
+Chaque relecteur d'une checklist porte `name_public` (`false` par défaut). Son nom n'est servi que s'il a donné son accord écrit ; sinon l'app affiche « Relu par une mosquée et une pompe funèbre partenaires ». La règle d'ajout seul des relecteurs autorise le passage de `name_public` de `false` à `true` (accord donné) et de `true` à `false` (accord retiré). L'import compare aussi une version du format d'import et l'empreinte des schémas, pour qu'un changement de correspondance atteigne les lignes existantes.

@@ -65,20 +65,26 @@ jobs:
       - run: npx playwright test
         working-directory: e2e
 
-      # No token, Firebase UID, e-mail or deceased name in the logs (CLAUDE.md, N16). The tests send JWTs (eyJ...),
-      # UIDs that start with e2e- and the e-mail e2e.user@example.invalid in their tokens. Their FCM device tokens
-      # start with e2e-, the fake FCM's access tokens hold it (ya29.e2e-...), and the backend's OAuth assertions are
-      # JWTs. Every deceased name of the tests starts with "Fictif" (infra/ci/check-fictitious-names.sh), so any
-      # "Fictif" in the logs is a deceased name that leaked.
-      - name: No token, UID, e-mail or deceased name in the backend logs
+      # No token, Firebase UID, e-mail, deceased name or report comment in the logs (CLAUDE.md, N16). The tests send
+      # JWTs (eyJ...), UIDs that start with e2e- and the e-mail e2e.user@example.invalid in their tokens. Their FCM
+      # device tokens start with e2e-, the fake FCM's access tokens hold it (ya29.e2e-...), and the backend's OAuth
+      # assertions are JWTs. Every deceased name of the tests starts with "Fictif" (infra/ci/check-fictitious-names.sh),
+      # so any "Fictif" in the logs is a deceased name that leaked. Every report comment holds a "Fictif" name and the
+      # marker E2E-COMMENT- (M2-14): free text that may hold a name. PostgreSQL logs a refused statement with its row
+      # ("Failing row contains ..."), so its log is checked as well as the backend's.
+      - name: No token, UID, e-mail, deceased name or report comment in the backend and PostgreSQL logs
         if: ${{ !cancelled() }}
         working-directory: infra
         run: |
-          docker compose -f compose.yaml -f compose.e2e.yaml logs --no-color backend > backend.log
-          if grep -nE 'eyJ[A-Za-z0-9_-]{8,}\.|(^|[^A-Za-z0-9-])e2e-[A-Za-z0-9]|@example\.invalid|Fictif' backend.log; then
-            echo "::error::The backend logs show a token, a test UID, a test e-mail or a deceased name (lines above)."
-            exit 1
-          fi
+          leaked=0
+          for service in backend postgres; do
+            docker compose -f compose.yaml -f compose.e2e.yaml logs --no-color "$service" > "$service.log"
+            if grep -nE 'eyJ[A-Za-z0-9_-]{8,}\.|(^|[^A-Za-z0-9-])e2e-[A-Za-z0-9]|@example\.invalid|Fictif|E2E-COMMENT-' "$service.log"; then
+              echo "::error::The $service logs show a token, a test UID, a test e-mail, a deceased name or a report comment (lines above)."
+              leaked=1
+            fi
+          done
+          exit "$leaked"
 
       - name: Upload the Playwright report
         if: failure()
