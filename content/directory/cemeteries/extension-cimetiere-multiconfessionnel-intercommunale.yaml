@@ -1,0 +1,31 @@
+# Extension prévue du cimetière multiconfessionnel de l'Intercommunale d'inhumation (M1-04, B1) : cession de
+# trois parcelles du cimetière communal de Schaerbeek, situé à Evere, décidée le 22/09/2026 (communiqué régional).
+# PLANNED : date d'ouverture, emplacement exact et nombre de places non publiés ; ni adresse ni position.
+# Les 14 dossiers de l'appel à projets régional ne reçoivent pas de fiche : sites, places par dossier et
+# financement non publiés au 2026-10-29 (voir content/CHANGELOG.md).
+name:
+  fr: Extension du cimetière multiconfessionnel de l'Intercommunale d'inhumation
+commune: "21006"
+manager: intercommunale-inhumation
+status: PLANNED
+plot_type: MULTIFAITH
+conditions:
+  residents:
+    rule: UNKNOWN
+  concession:
+    rule: UNKNOWN
+  shroud: UNKNOWN
+  orientation: UNKNOWN
+note:
+  fr: >-
+    Le 22/09/2026, le Collège communal de Schaerbeek a décidé de céder à l'Intercommunale d'inhumation
+    trois parcelles de son cimetière communal, situé à Evere, pour étendre le cimetière
+    multiconfessionnel. Selon la Région, cela répondra aux besoins des prochaines années, sans être une
+    solution à long terme. Date d'ouverture et nombre de places : non publiés.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Région de Bruxelles-Capitale, communiqué du 23/09/2026, « Extension du cimetière multiconfessionnel »
+    url: https://be.brussels/fr/propos-de-la-region/extension-du-cimetiere-multiconfessionnel-une-premiere-etape-pour-eviter-la-saturation
+verified_at: 2026-10-29

@@ -1,0 +1,59 @@
+# Commune d'Anderlecht (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune d'Anderlecht"
+  nl: "Gemeente Anderlecht"
+region: BRUSSELS
+commune: "21001"
+address: "Place du Conseil 1, 1070 Anderlecht"
+location:
+  lat: 50.83908
+  lon: 4.32915
+contacts:
+  phones:
+    - number: "+3225580897"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "12:00"
+        - days: [MO, TU, WE, TH, FR]
+          opens: "13:00"
+          closes: "15:00"
+    - number: "+3225631932"
+      label: CEMETERY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "16:00"
+    - number: "+3225580800"
+      label: MAIN
+  email: deces@anderlecht.brussels
+  website: "https://www.anderlecht.be/fr/declaration-de-deces-et-concessions"
+note:
+  fr: >-
+    Service État civil – Décès et concessions, uniquement sur rendez-vous : bureaux avenue du Soldat
+    Britannique (numéro non publié), adresse postale place du Conseil 1. Selon la commune, tout témoin
+    majeur peut déclarer le décès ; en pratique, c'est souvent la pompe funèbre. Les démarches peuvent
+    aussi se faire par e-mail. Extraits d'actes d'état civil gratuits. La commune publie des dates de
+    permanence de la cellule décès (certains vendredis et samedis, de 8 h 30 à 10 h). Cimetière communal
+    : cimetière du Vogelenzang, avec une pelouse multiconfessionnelle (voir sa fiche). Anderlecht est
+    associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune d'Anderlecht, page « Déclaration de décès et concessions »"
+    url: "https://www.anderlecht.be/fr/declaration-de-deces-et-concessions"
+  - label: "Commune d'Anderlecht, page « Extraits et actes d'état civil »"
+    url: "https://www.anderlecht.be/fr/extraits-et-actes-d-etat-civil"
+  - label: "Commune d'Anderlecht, page « Cimetière - Visiteurs » (permanences de la cellule décès)"
+    url: "https://www.anderlecht.be/fr/cimetiere-visiteurs"
+  - label: "Commune d'Anderlecht, page « Cimetière du Vogelenzang »"
+    url: "https://www.anderlecht.be/fr/cimetiere-du-vogelenzang"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Place%20du%20Conseil%201%2C%201070%20Anderlecht"
+verified_at: 2026-10-29

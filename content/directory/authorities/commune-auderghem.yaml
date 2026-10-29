@@ -1,0 +1,50 @@
+# Commune d'Auderghem (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune d'Auderghem"
+  nl: "Gemeente Oudergem"
+region: BRUSSELS
+commune: "21002"
+address: "Rue Emile Idiers 12, 1160 Auderghem"
+location:
+  lat: 50.81684
+  lon: 4.42775
+contacts:
+  phones:
+    - number: "+3226764892"
+      label: CIVIL_REGISTRY
+    - number: "+3226764908"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "13:00"
+    - number: "+3226764811"
+      label: MAIN
+  website: "https://www.auderghem.be/declaration-de-deces"
+note:
+  fr: >-
+    Deux pages de la commune donnent deux lieux pour déclarer un décès : la maison communale (rue Emile
+    Idiers 12) et l'antenne de l'état civil à l'hôpital Chirec-Delta (boulevard du Triomphe 201, du
+    lundi au vendredi de 8 h 30 à 13 h ; c'est le deuxième numéro). Demandez où vous présenter. Selon le
+    règlement communal, peut déclarer un membre de la famille, un proche ou une entreprise de pompes
+    funèbres. Taxe de 100 € de frais de dossier pour les formalités de la déclaration de décès.
+    Auderghem n'est pas associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune d'Auderghem, page « Déclaration de décès »"
+    url: "https://www.auderghem.be/declaration-de-deces"
+  - label: "Commune d'Auderghem, page « État-Civil - Chirec (naissance, décès) »"
+    url: "https://www.auderghem.be/etat-civil-chirec-naissance-deces-0"
+  - label: "Commune d'Auderghem, page « Les services de l'administration » (téléphones)"
+    url: "https://www.auderghem.be/les-services-de-ladministration"
+  - label: "Commune d'Auderghem, règlement-taxe sur les funérailles et sépultures"
+    url: "https://www.auderghem.be/reglement-taxe-sur-les-funerailles-et-sepultures"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Rue%20Emile%20Idiers%2012%2C%201160%20Auderghem"
+verified_at: 2026-10-29

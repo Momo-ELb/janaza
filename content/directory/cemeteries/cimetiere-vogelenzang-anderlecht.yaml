@@ -1,0 +1,58 @@
+# Cimetière du Vogelenzang, Anderlecht (M1-04, B1). Faits de docs/sources/cimetieres-bruxelles.md (M0-01),
+# revérifiés le 2026-10-29 sur anderlecht.be. Les règlements du cimetière liés depuis le site renvoient
+# toujours une erreur 404 : accès, concession obligatoire, linceul et orientation restent UNKNOWN.
+# La concession « 3 corps » publiée n'est pas reportée dans conditions.concession : la page tarifaire ne dit
+# pas qu'elle s'applique à la pelouse multiconfessionnelle (contradiction M0, presse 2020).
+name:
+  fr: Cimetière du Vogelenzang
+  nl: Begraafplaats Vogelenzang
+commune: "21001"
+manager: commune-anderlecht
+status: EXISTING
+plot_type: MULTIFAITH
+# La commune publie la rue sans numéro.
+address: Avenue du Soldat Britannique, 1070 Anderlecht
+# Position de la rue (UrbIS), sans numéro : approximative.
+location:
+  lat: 50.81460
+  lon: 4.28194
+conditions:
+  residents:
+    rule: UNKNOWN
+  concession:
+    rule: UNKNOWN
+  shroud: UNKNOWN
+  orientation: UNKNOWN
+contacts:
+  phones:
+    - number: "+3225631932"
+      label: CEMETERY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "16:00"
+  email: cimetiere@anderlecht.brussels
+  website: https://www.anderlecht.be/fr/cimetiere-du-vogelenzang
+note:
+  fr: >-
+    Pelouse multiconfessionnelle inaugurée en 2006 « en vue de l'inhumation de personnes de confession
+    juive ou musulmane » (commune). La commune publie une concession « 3 corps en pleine terre » à
+    4 300 € pour 30 ans ou 5 550 € pour 50 ans, cadre d'embase de 800 € et cautionnement de 1 750 €
+    compris ; le cautionnement est remboursé après le placement du monument, dans les 6 mois (mention
+    absente pour la durée de 30 ans). La page ne dit pas si cette concession est la seule possible dans
+    la pelouse multiconfessionnelle : demandez au service Cimetière. Les habitants d'Anderlecht peuvent
+    aussi choisir le cimetière multiconfessionnel de l'Intercommunale d'inhumation, à Evere. Visites :
+    le lundi de 9 h à 17 h, du mardi au dimanche de 8 h à 17 h.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Commune d'Anderlecht, page « Cimetière du Vogelenzang » (adresse, contact, pelouse multiconfessionnelle)
+    url: https://www.anderlecht.be/fr/cimetiere-du-vogelenzang
+  - label: Commune d'Anderlecht, page « Cimetière - Tarif des concessions »
+    url: https://www.anderlecht.be/fr/cimetiere-tarif-des-concessions
+  - label: Commune d'Anderlecht, communiqué du 24/06/2021 (adhésion à l'Intercommunale d'inhumation)
+    url: https://www.anderlecht.be/sites/default/files/medias/Files/CP/CP506F.pdf
+  - label: UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de la rue
+    url: https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Avenue%20du%20Soldat%20Britannique%2C%201070%20Anderlecht
+verified_at: 2026-10-29

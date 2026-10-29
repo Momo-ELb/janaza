@@ -1,0 +1,46 @@
+# Commune d'Ixelles (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune d'Ixelles"
+  nl: "Gemeente Elsene"
+region: BRUSSELS
+commune: "21009"
+address: "Chaussée d'Ixelles 172, 1050 Bruxelles"
+location:
+  lat: 50.83239
+  lon: 4.36722
+contacts:
+  phones:
+    - number: "+3225156111"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "12:00"
+        - days: [MO, TU, WE, TH, FR]
+          opens: "14:00"
+          closes: "15:30"
+  email: etat.civil@ixelles.brussels
+  website: "https://www.ixelles.be/site/67-Etat-civil"
+  # Adresse de service publiée par la commune sur sa page officielle (pas une adresse personnelle).
+  confirmed_public: ["etat.civil@ixelles.brussels"]
+note:
+  fr: >-
+    Service État civil uniquement sur rendez-vous, du lundi au vendredi de 8 h 30 à 12 h 30. La page
+    communale « Déclaration de décès » indique une déclaration par une personne majeure, parente ou non
+    (par exemple la pompe funèbre), et un délai de 24 heures après le constat du décès. Ixelles est
+    associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune d'Ixelles, page « État civil »"
+    url: "https://www.ixelles.be/site/67-Etat-civil"
+  - label: "Commune d'Ixelles, page « Déclaration de décès »"
+    url: "https://www.ixelles.be/site/377-Declaration-de-deces"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Chauss%C3%A9e%20d%27Ixelles%20172%2C%201050%20Ixelles"
+verified_at: 2026-10-29

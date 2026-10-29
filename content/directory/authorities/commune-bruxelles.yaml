@@ -1,0 +1,44 @@
+# Ville de Bruxelles (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Ville de Bruxelles"
+  nl: "Stad Brussel"
+region: BRUSSELS
+commune: "21004"
+address: "Rue des Halles 4, 1000 Bruxelles"
+location:
+  lat: 50.85008
+  lon: 4.35010
+contacts:
+  phones:
+    - number: "+3222792211"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "16:00"
+  email: deces@brucity.be
+  website: "https://www.bruxelles.be/declaration-de-deces"
+note:
+  fr: >-
+    Centre administratif Brucity, service Décès, uniquement sur rendez-vous ; au téléphone, choisissez
+    l'option 4. La déclaration peut aussi se faire par e-mail. Selon la Ville, le permis d'inhumer est
+    délivré en 24 à 48 heures. Déclaration et actes de décès gratuits ; taxe de 100 € pour frais
+    administratifs pour tout décès survenu sur le territoire de la Ville. La Ville est associée à
+    l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Ville de Bruxelles, page « Déclaration de décès »"
+    url: "https://www.bruxelles.be/declaration-de-deces"
+  - label: "Ville de Bruxelles, fiche « Brucity - Décès » (horaires, option 4)"
+    url: "https://www.bruxelles.be/directory-2429"
+  - label: "Ville de Bruxelles, page « Frais et tarifs en cas de décès »"
+    url: "https://www.bruxelles.be/frais-et-tarifs-en-cas-de-deces"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Rue%20des%20Halles%204%2C%201000%20Bruxelles"
+verified_at: 2026-10-29

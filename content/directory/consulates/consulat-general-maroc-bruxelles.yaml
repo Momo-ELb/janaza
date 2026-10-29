@@ -1,0 +1,93 @@
+# Consulat général du Maroc à Bruxelles (M1-04, B4). Faits de docs/sources/consulats-rapatriement.md (M0-03).
+# consulat.ma refuse les requêtes automatisées : les faits viennent de la consultation M0 dans un navigateur, le 2026-10-28.
+# Non repris : l'adresse e-mail publiée sur un domaine non gouvernemental (caractère officiel à confirmer)
+# et le numéro « Autres », dont l'usage n'est pas précisé.
+name:
+  fr: Consulat général du Maroc à Bruxelles
+country: MA
+region: BRUSSELS
+commune: "21001"
+# Le numéro de rue n'est pas publié par consulat.ma.
+address: Rue des Vétérinaires, 1070 Anderlecht
+# Position de la rue (UrbIS), sans numéro : approximative.
+location:
+  lat: 50.83303
+  lon: 4.32970
+contacts:
+  phones:
+    - number: "+3222109040"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "15:00"
+    - number: "+3222109049"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "15:00"
+    # Centre d'appels consulaire du ministère : de 8 h à 20 h, heure du Maroc ; jours non publiés, donc sans hours.
+    - number: "+212537663300"
+      label: CALL_CENTER
+  website: https://www.consulat.ma/fr/trouver-un-consulat
+jurisdiction:
+  text:
+    fr: >-
+      Compétence territoriale non publiée. Le Maroc a trois consulats généraux en Belgique (Anvers,
+      Bruxelles, Liège) ; le poste qui traite un décès survenu à Bruxelles n'est pas indiqué.
+      Demandez au consulat général à Bruxelles.
+    nl: { status: a_traduire }
+    ar: { status: a_traduire }
+    tr: { status: a_traduire }
+  sources:
+    - label: Ministère marocain des Affaires étrangères, consulat.ma, « Trouver un consulat » (Belgique)
+      url: https://www.consulat.ma/fr/trouver-un-consulat
+  verified_at: 2026-10-28
+  to_verify:
+    ask:
+      kind: CONSULATE
+      key: consulat-general-maroc-bruxelles
+documents:
+  items:
+    - role: RECEIVE
+      text:
+        fr: Autorisation de rapatriement, demandée et reçue en ligne par la pompe funèbre
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Laissez-passer mortuaire délivré en Belgique (pays non lié par l'Accord de Strasbourg)
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+  sources:
+    - label: Ministère marocain des Affaires étrangères, consulat.ma, « Rapatriement de dépouilles mortelles »
+      url: https://www.consulat.ma/fr/rapatriement-de-depouilles-mortelles
+    - label: be.brussels, « Mise en bière et transport vers l'Allemagne ou un autre pays non lié par l'Accord de Strasbourg » (arrêté du Régent du 20/06/1947)
+      url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lallemagne-ou-un-autre-pays-non-lie-par-laccord-de-strasbourg
+  verified_at: 2026-10-28
+  # Pièces jointes par la pompe funèbre, délai et frais de l'autorisation : non publiés (M0-03).
+  to_verify:
+    ask:
+      kind: CONSULATE
+      key: consulat-general-maroc-bruxelles
+note:
+  fr: >-
+    La demande d'autorisation de rapatriement est déposée en ligne par la pompe funèbre, pas par la
+    famille. L'autorisation ne vaut pas prise en charge des frais par le consulat. Pièces à joindre,
+    délai et frais : non publiés, demandez au consulat. Le numéro de rue n'est pas publié : la
+    position sur la carte est approximative. Le centre d'appels consulaire du ministère répond de 8 h
+    à 20 h, heure du Maroc.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Ministère marocain des Affaires étrangères, consulat.ma, « Trouver un consulat » (fiche du consulat général à Bruxelles)
+    url: https://www.consulat.ma/fr/trouver-un-consulat
+  - label: Ministère marocain des Affaires étrangères, consulat.ma, « Rapatriement de dépouilles mortelles » (centre d'appels)
+    url: https://www.consulat.ma/fr/rapatriement-de-depouilles-mortelles
+  - label: UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de la rue
+    url: https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Rue%20des%20V%C3%A9t%C3%A9rinaires%2C%201070%20Anderlecht
+verified_at: 2026-10-28

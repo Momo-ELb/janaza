@@ -1,0 +1,953 @@
+# Checklist Région de Bruxelles-Capitale × inhumation en Belgique (M1-01). Brouillon, non relu (N11).
+# Faits repris de docs/sources/ (M0-01 à M0-03) et revérifiés le 2026-10-29 sur leur source officielle,
+# sauf les étapes consulaires (consulat.ma refuse les requêtes automatisées ; les fiches de démarche
+# turques ne s'affichent plus hors navigateur) : elles gardent la date de vérification M0 du 2026-10-28.
+# Ajouts du 2026-10-29, absents de l'inventaire M0 : pages officielles des 19 communes (qui déclare, taxes,
+# délais) et site et règlement de l'Intercommunale d'inhumation (cmb.brussels : délai, horaire, linceul,
+# concession obligatoire, tarifs).
+# Les durées ne sont publiées par aucune source : le champ duration est omis, à compléter après les
+# entretiens M0 avec les pompes funèbres. Les points contradictoires ou non publiés portent to_verify.
+# Aucun avis religieux (N12) : les questions de rite renvoient vers la mosquée choisie.
+region: BRUSSELS
+destination: BURIAL_BE
+status: DRAFT
+reviewers: []
+summary:
+  delay:
+    text:
+      fr: >-
+        Aucun délai maximum n'est publié pour Bruxelles. Délai minimum : la page régionale indique
+        qu'un délai de 24 heures après le constat du décès doit être respecté ; l'administration
+        régionale (Bruxelles Pouvoirs Locaux) écrit que l'ordonnance ne prévoit ce délai que pour la
+        crémation. Au cimetière multiconfessionnel de l'Intercommunale d'inhumation, l'inhumation a lieu
+        au plus tôt 24 heures après le décès, les jours ouvrables seulement. Demandez le délai réel à la
+        commune du décès et à la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture »
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Autorisation d'inhumation et autorisation de crémation »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 12 et 13
+        url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+    verified_at: 2026-10-29
+    to_verify:
+      ask:
+        kind: COMMUNE
+  cost:
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: >-
+          Permis d'inhumer gratuit. Sépulture non concédée gratuite, conservée au moins 5 ans.
+          Concession, pompe funèbre et redevances communales : prix fixés par chaque gestionnaire,
+          chaque pompe funèbre et chaque commune. Exemple publié : au cimetière multiconfessionnel de
+          l'Intercommunale d'inhumation, où la concession est obligatoire, une tombe adulte individuelle
+          coûte 1 500 € (25 ans) ou 2 530 € (50 ans) pour les habitants des 12 communes associées, et 80 %
+          de plus pour les autres. Les tarifs publiés sont sur les fiches des cimetières et des communes.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 10, 21 et 25
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Sépultures non concédées », « Concessions »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Intercommunale d'inhumation, page « Tarifs »
+        url: https://www.cmb.brussels/services/preparation-of-the-body/
+    verified_at: 2026-10-29
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+  documents:
+    items:
+      - role: RECEIVE
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: RECEIVE
+        text:
+          fr: Permis d'inhumer (autorisation d'inhumation)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture »
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 21
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-29
+  attendance:
+    text:
+      fr: >-
+        Aucune règle régionale publiée ne dit qui peut assister à l'inhumation. Demandez au
+        gestionnaire du cimetière. Pour les questions de rite, demandez à la mosquée choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures (aucune disposition sur ce point)
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture » (aucune mention)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+    verified_at: 2026-10-29
+    to_verify:
+      ask:
+        kind: CEMETERY
+  reviewed_by: []
+steps:
+  # ---------------------------------------------------------------- Maintenant
+  - id: constat-deces-medecin
+    moment: NOW
+    title:
+      fr: Faire constater le décès par un médecin
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le médecin remet une attestation de décès (modèle III C). La commune du lieu du décès établit
+        l'acte de décès dès qu'elle reçoit cette attestation. Le corps ne peut être transporté que
+        si le médecin atteste une cause de décès naturelle et l'absence de danger pour la santé
+        publique.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: >-
+        Le médecin qui constate le décès : à l'hôpital, un médecin de l'hôpital ; à domicile ou
+        ailleurs, le médecin que vous appelez.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Sur le lieu du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Attestation de décès du médecin (modèle III C)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Honoraires du médecin non publiés.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16, al. 3
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Médecin assermenté », modèle III C)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+    verified_at: 2026-10-29
+    reviewed_by: []
+  - id: fonds-assurance-verifier
+    moment: NOW
+    title:
+      fr: Vérifier s'il y a un fonds funéraire ou une assurance obsèques
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Faites-le avant de choisir une pompe funèbre. Certains fonds funéraires n'aident pas la
+        famille si des démarches sont faites sans eux, ou avec une autre pompe funèbre que la leur
+        sans leur accord écrit. Demandez ce qui est couvert pour une inhumation en Belgique : la
+        couverture peut être différente de celle d'un rapatriement. Le défunt a aussi pu déclarer à
+        sa commune ses dernières volontés, dont l'existence d'un contrat d'obsèques.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Auprès du fonds funéraire ou de l'assureur du défunt.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Couverture et montants selon le fonds ou le contrat.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Fondation Diyanet de Belgique, page du fonds funéraire (exemple d'un fonds qui exige d'être prévenu)
+        url: https://www.diyanet.be/Cenaze-Nakil-Fonu
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019, art. 17, 23 et 25 (exemple publié par un fonds)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 19 (acte de dernières volontés)
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-29
+    reviewed_by: []
+  - id: pompe-funebre-choisir
+    moment: NOW
+    title:
+      fr: Choisir une pompe funèbre
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le corps est transporté en corbillard ou dans un véhicule spécialement équipé. Dès que le
+        médecin a remis son attestation (mort naturelle, sans danger pour la santé publique), le
+        corps peut être transféré, par exemple vers un funérarium, avant même la déclaration du
+        décès, sauf si le règlement de police de la commune exige une autorisation. La pompe funèbre
+        peut faire pour vous les démarches à la commune. Les communes ne disent pas toutes la même chose :
+        le recours à une pompe funèbre est obligatoire selon Uccle, vivement conseillé mais pas obligatoire
+        selon Schaerbeek. Demandez à la commune du décès si vous voulez faire les démarches vous-même.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Chaque pompe funèbre fixe ses prix ; l'app n'en affiche pas.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Transport des dépouilles mortelles avant la déclaration de décès »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture »
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Commune d'Uccle, page « Décès, inhumation, cimetières » (recours obligatoire à une pompe funèbre)
+        url: https://www.uccle.be/fr/vie-pratique/demarches-administratives/deces-inhumation-cimetieres
+      - label: Commune de Schaerbeek, démarche « Déclaration de décès » (pompe funèbre conseillée, pas obligatoire)
+        url: https://www.1030.be/fr/demarche/declaration-deces
+    verified_at: 2026-10-29
+    # Contradiction entre communes : pompe funèbre obligatoire (Uccle) ou seulement conseillée (Schaerbeek).
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  # ---------------------------------------------------------------- Dans les 24 heures
+  - id: declaration-deces
+    moment: WITHIN_24H
+    title:
+      fr: Déclarer le décès à la commune du lieu du décès
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        C'est la commune où le décès a eu lieu, pas forcément celle du domicile. Elle établit l'acte
+        de décès sans délai, dès qu'elle reçoit l'attestation du médecin. Qui doit se présenter : la
+        page régionale demande deux personnes majeures, parentes ou non du défunt (la pompe funèbre
+        peut en faire partie) ; le Code civil, depuis le 31/03/2019, ne parle que de l'attestation du
+        médecin. Les communes publient aussi des règles différentes : seule la pompe funèbre déclare selon
+        Ganshoren, un proche ou la pompe funèbre selon Uccle et Koekelberg, tout témoin majeur selon
+        Anderlecht. Demandez à la commune du décès. Voir aussi la fiche de la commune : horaires,
+        rendez-vous, taxes.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche ou la pompe funèbre, selon la commune.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Service État civil de la commune du lieu du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carnet de mariage du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Tout document qui étaye la déclaration (par exemple le carnet de mariage des parents du défunt)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Attestation relative aux dernières volontés du défunt, le cas échéant
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: >-
+          Selon la commune : déclaration gratuite dans certaines, taxe ou redevance dans d'autres (par
+          exemple 107,16 € à Berchem-Sainte-Agathe et 173,40 € à Forest en 2026). Voir la fiche de la
+          commune.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: COMMUNE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture » (deux personnes majeures, documents)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Autorisation d'inhumation et autorisation de crémation »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Commune de Ganshoren, fiche « Décès » (déclaration uniquement par une entreprise de pompes funèbres)
+        url: https://www.ganshoren.be/content/uploads/deces-1.pdf
+      - label: Commune d'Uccle, page « Décès, inhumation, cimetières » (un proche ou la pompe funèbre)
+        url: https://www.uccle.be/fr/vie-pratique/demarches-administratives/deces-inhumation-cimetieres
+      - label: Commune de Koekelberg, page « Déclaration de décès » (la famille peut s'en charger)
+        url: https://www.koekelberg.be/w/index.php?cont=3140&lgn=1
+      - label: Commune d'Anderlecht, page « Déclaration de décès et concessions » (tout témoin majeur)
+        url: https://www.anderlecht.be/fr/declaration-de-deces-et-concessions
+      - label: Commune de Berchem-Sainte-Agathe, redevances funéraires 2026 à 2028
+        url: https://berchem.brussels/wp-content/uploads/2026/01/251218-A-0016-Retribution-funeraires-2026-2028-VF.pdf
+      - label: Commune de Forest, page « Décès » (taxe communale 2026)
+        url: https://forest.brussels/fr/demarches/fin-de-vie/deces
+    verified_at: 2026-10-29
+    # Contradiction M0 : « deux personnes majeures » (be.brussels) face à l'art. 55 du Code civil depuis 2019.
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  - id: permis-inhumer
+    moment: WITHIN_24H
+    title:
+      fr: Obtenir le permis d'inhumer
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le permis d'inhumer (autorisation d'inhumation) est gratuit quand le décès a lieu en Région
+        bruxelloise. Il est délivré par la commune qui a reçu la déclaration du décès, celle du lieu
+        du décès. Un permis délivré en Région flamande, en Région wallonne ou en Communauté
+        germanophone vaut permis à Bruxelles.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: L'officier de l'état civil de la commune du lieu du décès, ou un agent mandaté, le délivre à la pompe funèbre ou à la famille.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Service État civil de la commune du lieu du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Permis d'inhumer (autorisation d'inhumation)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: FREE
+    calls:
+      - kind: COMMUNE
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 21
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture »
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Autorisation d'inhumation et autorisation de crémation »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+    verified_at: 2026-10-29
+    reviewed_by: []
+  - id: date-inhumation-fixer
+    moment: WITHIN_24H
+    title:
+      fr: Fixer la date et l'heure de l'inhumation
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Délai minimum : la page régionale indique qu'un délai de 24 heures après le constat du décès
+        doit être respecté ; l'administration régionale (Bruxelles Pouvoirs Locaux) écrit que
+        l'ordonnance ne prévoit ce délai que pour la crémation. Délai maximum, inhumation le week-end
+        et les jours fériés : aucune règle régionale publiée. Les communes et les cimetières publient
+        leurs propres délais : permis d'inhumer délivré en 24 à 48 heures selon la Ville de Bruxelles et
+        Saint-Gilles ; au cimetière multiconfessionnel de l'Intercommunale d'inhumation, inhumation au
+        plus tôt 24 heures après le décès, les jours ouvrables entre 10 h 30 et 15 h 30, jamais le
+        week-end ni les jours fériés, réservée par la pompe funèbre au plus tard la veille. Demandez à la
+        commune et au cimetière.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille ou la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Administration communale.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+    calls:
+      - kind: COMMUNE
+      - kind: CEMETERY
+      - kind: FUNERAL_HOME
+    sources:
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture » (délai de 24 heures, date fixée à la commune)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (délai de 24 heures prévu pour la seule crémation)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 21 et 27 (texte consolidé mis à jour au 08/07/2022)
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Ville de Bruxelles, page « Déclaration de décès » (délais)
+        url: https://www.bruxelles.be/declaration-de-deces
+      - label: Commune de Saint-Gilles, page « Décès » (délais)
+        url: https://stgilles.brussels/procedures/deces/
+      - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 12, 13 et 22.1
+        url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+    verified_at: 2026-10-29
+    # Contradiction M0 : délai minimum de 24 heures (be.brussels) face au commentaire de BPL ; délai maximum non publié.
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  - id: cimetiere-choisir
+    moment: WITHIN_24H
+    title:
+      fr: Choisir le cimetière et la parcelle
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        À Bruxelles, on n'inhume que dans un cimetière communal ou intercommunal (sauf cimetières
+        privés existants). La loi impose à chaque cimetière, sauf manque de place, une parcelle qui
+        permet le respect des rites des convictions reconnues, d'ici le 1er janvier 2029 ; la Région
+        finance des projets de nouvelles parcelles. L'annuaire de l'app montre les lieux confirmés et
+        leurs conditions (domicile, concession, linceul, orientation). Le cimetière multiconfessionnel de
+        l'Intercommunale d'inhumation, à Evere, accepte les habitants de toute commune : ceux des 12
+        communes associées paient le tarif simple, les autres un tarif majoré de 80 %. Votre commune peut
+        vous donner les coordonnées de son cimetière. Pour les questions de rite, demandez à la mosquée
+        choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille, avec la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Commune ou intercommunale qui gère le cimetière.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Selon le gestionnaire du cimetière et, parfois, la commune de domicile du défunt. Voir la fiche du cimetière.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CEMETERY
+      - kind: COMMUNE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 3, al. 8, art. 22 et art. 39
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture » (rubrique « Cimetières »)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Région de Bruxelles-Capitale, communiqué du 19/10/2026 (appel à projets, 14 dossiers)
+        url: https://be.brussels/fr/propos-de-la-region/cimetieres-multiconfessionnels-veritable-succes-de-lappel-projets-avec-14-dossiers-deposes-pour
+      - label: Intercommunale d'inhumation, page « Tarifs » (12 communes associées, majoration de 80 % pour les autres)
+        url: https://www.cmb.brussels/services/preparation-of-the-body/
+    verified_at: 2026-10-29
+    reviewed_by: []
+  - id: concession-choisir
+    moment: WITHIN_24H
+    title:
+      fr: Choisir entre concession et sépulture non concédée
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Une sépulture non concédée est gratuite et conservée au moins 5 ans. Une concession réserve
+        l'emplacement pour 50 ans au plus, renouvelables ; son prix et ses conditions sont fixés par
+        chaque commune ou intercommunale. Selon l'administration régionale, personne ne peut être
+        obligé d'acheter une concession. Certains gestionnaires l'exigent pourtant : au cimetière
+        multiconfessionnel de l'Intercommunale d'inhumation, aucune inhumation n'a lieu sans concession
+        entièrement payée (25 ou 50 ans, pour 1 ou 2 personnes). Ce que chaque autre parcelle
+        confessionnelle propose n'est pas toujours publié : demandez-le au cimetière avant de décider.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille, auprès du gestionnaire du cimetière.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Commune ou intercommunale qui gère le cimetière.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Sépulture non concédée gratuite. Concession au prix fixé par chaque gestionnaire (voir la fiche du cimetière).
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CEMETERY
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 9, 10 et 25
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Sépultures non concédées », « Concessions »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 5, 6, 11 et 19
+        url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+    verified_at: 2026-10-29
+    # Concession obligatoire : exigée par l'intercommunale, facultative en droit selon BPL ; non publié ailleurs,
+    # contradictoire pour Anderlecht (M0-01).
+    to_verify:
+      ask:
+        kind: CEMETERY
+    reviewed_by: []
+  - id: aide-frais-funerailles
+    moment: WITHIN_24H
+    title:
+      fr: Si personne ne peut payer les funérailles
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Pour une personne sans ressources, les frais des opérations civiles des funérailles sont à
+        charge de la commune bruxelloise où elle était inscrite (registre de la population, des
+        étrangers ou d'attente) ou, à défaut, de la commune du décès. Les cérémonies religieuses ne
+        sont pas comprises. La commune n'intervient qu'à défaut de la personne qui pourvoit aux
+        funérailles ou du CPAS.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: CPAS ou commune où le défunt était inscrit ; à défaut, commune du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: FREE
+      note:
+        fr: Frais des opérations civiles seulement ; les cérémonies religieuses ne sont pas comprises.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: COMMUNE
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 17
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Funérailles des indigents — Dernières volontés »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+    verified_at: 2026-10-29
+    reviewed_by: []
+  # ---------------------------------------------------------------- Dans les 72 heures
+  - id: toilette-linceul-cercueil
+    moment: WITHIN_72H
+    title:
+      fr: Toilette mortuaire (ghusl), linceul ou cercueil
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        À Bruxelles, le corps est placé dans un cercueil ou dans une autre enveloppe
+        d'ensevelissement, comme un linceul. Depuis le 18/01/2019, un linceul doit respecter des
+        normes techniques fixées par la Région (matériau, étanchéité, perméabilité aux gaz,
+        décomposition). Une planche enterrée avec le corps suit les normes des cercueils. Un linceul
+        déjà utilisé ne peut pas être réutilisé. Le bourgmestre ou son délégué peut assister à la mise
+        en bière. Au cimetière multiconfessionnel de l'Intercommunale d'inhumation, le règlement prévoit
+        l'inhumation en linceul. Pour les autres cimetières, et pour savoir quel linceul répond aux
+        normes, rien n'est publié : demandez au cimetière et à la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: >-
+        La mosquée choisie ou la pompe funèbre. Pour les questions de rite (qui fait la toilette,
+        comment), demandez à la mosquée.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Là où la mosquée ou la pompe funèbre l'organise. L'annuaire indique les mosquées qui ont une salle de lavage.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Prix de la toilette, du linceul ou du cercueil non publiés, selon la mosquée ou la pompe funèbre.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: MOSQUE
+      - kind: FUNERAL_HOME
+      - kind: CEMETERY
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 14 et 15
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Arrêté du Gouvernement de la Région de Bruxelles-Capitale du 20/12/2018 (cercueils et linceuls), art. 5, 6 et 7, en vigueur le 18/01/2019
+        url: https://www.ejustice.just.fgov.be/eli/arrete/2018/12/20/2018015640/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Mise en bière — Présence du bourgmestre »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 14 et 15
+        url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+    verified_at: 2026-10-29
+    # Linceul en pratique : prévu par l'intercommunale ; tissu ordinaire ou enveloppe certifiée, et acceptation
+    # par les autres cimetières : non publiés (M0-02).
+    to_verify:
+      ask:
+        kind: CEMETERY
+    reviewed_by: []
+  - id: priere-janaza
+    moment: WITHIN_72H
+    title:
+      fr: Prière funéraire (janaza)
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le lieu et l'heure de la prière, et toute question de rite, se décident avec la mosquée
+        choisie. Le corps est transporté en corbillard ou dans un véhicule spécialement équipé ; la
+        commune surveille les convois funèbres.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La mosquée choisie, avec la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: À la mosquée choisie ou au lieu qu'elle indique.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+    calls:
+      - kind: MOSQUE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-29
+    # Aucune règle publiée sur l'organisation de la prière : à demander à la mosquée choisie (N12).
+    to_verify:
+      ask:
+        kind: MOSQUE
+    reviewed_by: []
+  - id: inhumation
+    moment: WITHIN_72H
+    title:
+      fr: Inhumation au cimetière
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        En pleine terre, chaque corps a sa propre fosse, à 1,5 mètre de profondeur au moins. Jours et
+        heures d'inhumation, documents demandés par le cimetière, personnes qui peuvent assister : rien
+        n'est publié au niveau régional, demandez au gestionnaire du cimetière. Au cimetière
+        multiconfessionnel de l'Intercommunale d'inhumation, il faut le permis d'inhumer et la concession
+        payée, et les proches peuvent, le cas échéant, déposer le corps et combler la tombe. L'orientation
+        des tombes dépend de chaque cimetière : voir sa fiche. Pour les questions de rite, demandez à la
+        mosquée choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La pompe funèbre, avec le gestionnaire du cimetière.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Cimetière communal ou intercommunal choisi.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Permis d'inhumer
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Frais d'inhumation et de concession fixés par chaque gestionnaire.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CEMETERY
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 10, 21, 22 et 23
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 11 et 14
+        url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+    verified_at: 2026-10-29
+    # Jours et heures d'inhumation, documents exigés, qui peut assister : non publiés (M0-02).
+    to_verify:
+      ask:
+        kind: CEMETERY
+    reviewed_by: []
+  # ---------------------------------------------------------------- Après
+  - id: factures-fonds-assurance
+    moment: AFTER
+    title:
+      fr: Envoyer les factures au fonds ou à l'assureur
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Si un fonds funéraire ou une assurance intervient pour une inhumation en Belgique, l'aide peut
+        être versée sur factures et plafonnée. Gardez toutes les factures. Un fonds peut refuser une
+        dépense engagée sans son accord.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Factures des funérailles
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+    sources:
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019, art. 23 et 25 (exemple publié par un fonds)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+    verified_at: 2026-10-29
+    reviewed_by: []
+  - id: deces-etat-civil-maroc
+    moment: AFTER
+    title:
+      fr: "Nationalité marocaine : faire transcrire le décès au consulat"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le décès d'un ressortissant marocain est transcrit à l'état civil marocain par les services
+        consulaires du lieu du décès, sur déclaration d'un proche dans l'ordre fixé par le consulat
+        (fils, conjoint, père, mère, puis les autres proches). Le consulat compétent pour un décès à
+        Bruxelles et les frais ne sont pas publiés : demandez au consulat.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche du défunt.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Consulat général du Maroc.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Copie intégrale de l'acte de décès délivrée par la commune du décès
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Passeport et carte nationale d'identité électronique (CNIE) du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Livret de famille ou livret d'état civil marocain où le défunt est inscrit, s'il y a lieu
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Extrait d'acte de naissance du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Acte de mariage, s'il y a lieu
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Droits de chancellerie non publiés (page des tarifs du consulat inaccessible).
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CONSULATE
+        key: consulat-general-maroc-bruxelles
+    sources:
+      - label: Ministère marocain des Affaires étrangères, consulat.ma, « Transcription de décès sur le registre d'état civil et le livret de famille »
+        url: https://www.consulat.ma/fr/transcription-de-deces-sur-le-registre-detat-civil-et-le-livret-de-famille
+    verified_at: 2026-10-28
+    # Poste compétent pour un décès à Bruxelles et frais : non publiés (M0-03).
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-maroc-bruxelles
+    reviewed_by: []
+  - id: deces-etat-civil-turquie
+    moment: AFTER
+    title:
+      fr: "Nationalité turque : faire enregistrer le décès au consulat"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le décès d'un ressortissant turc est déclaré à l'état civil turc dans les 30 jours, en
+        personne ou par la poste. Le consulat général de Türkiye à Bruxelles demande l'extrait
+        international d'acte de décès (formule C), à demander à la commune du décès, ainsi que le
+        passeport et la carte d'identité turque du défunt s'ils existent. Traduction de travail de la
+        page turque, à confirmer auprès du consulat.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche du défunt.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Consulat général de Türkiye à Bruxelles, en personne sur rendez-vous ou par la poste.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Extrait international d'acte de décès (formule C) de la commune du décès
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Passeport du défunt, s'il existe
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité turque du défunt, si elle existe
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: La page du consulat affiche des frais de 10,00 sans devise.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « enregistrement du décès », section propre au consulat général à Bruxelles
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5053
+    verified_at: 2026-10-28
+    # Devise des frais et traduction de la liste : à confirmer auprès du consulat (M0-03).
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    reviewed_by: []
