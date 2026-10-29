@@ -99,7 +99,7 @@ private fun comparedWithBase(
 }
 
 /** Reads the YAML trees into the model, snake_case properties; the schema has already checked every type. */
-private val modelMapper: JsonMapper =
+internal val modelMapper: JsonMapper =
     JsonMapper
         .builder()
         .addModule(KotlinModule.Builder().build())

@@ -1,6 +1,7 @@
 package be.mazipro.janaza.api
 
 import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
 import org.springframework.beans.TypeMismatchException
 import org.springframework.core.MethodParameter
 import org.springframework.http.HttpHeaders
@@ -10,6 +11,8 @@ import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.AuthenticationException
 import org.springframework.web.HttpMediaTypeNotAcceptableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
+import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import org.springframework.web.servlet.resource.NoResourceFoundException
@@ -42,11 +46,10 @@ class InvalidParameterException(
     val parameter: String get() = errors.first().parameter
 }
 
-/** The requested resource does not exist. */
+/** The requested resource does not exist. [message] is the detail of the problem: a fixed text, never a value received. */
 class NotFoundException(
-    resource: String,
-    id: Any,
-) : RuntimeException("No $resource with id $id")
+    message: String,
+) : RuntimeException(message)
 
 /** The request body is larger than the endpoint accepts. */
 class ContentTooLargeException(
@@ -84,7 +87,8 @@ data class ParameterError(
 /**
  * Errors as RFC 9457 problem details (application/problem+json), with one handler per problem type. Every problem that
  * Spring MVC would build itself gets a type of the API and a fixed title and detail, never Spring's own message (M2-13,
- * section 8): the body holds type, title, status, detail and instance, plus errors on a 400.
+ * section 8): the body holds type, title, status, detail and instance, plus errors on a 400. Any other exception is a 500
+ * with a fixed detail, logged without its message (ADR 0003, point 1; M2-14 spec, section 6).
  */
 @Suppress("TooManyFunctions")
 @RestControllerAdvice
@@ -155,6 +159,23 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
                     title = "Service unavailable"
                 },
             )
+
+    /**
+     * Any exception that no other handler answers: a 500 with a fixed detail. The log keeps the classes, the SQLSTATE,
+     * the constraint and the code location, never a message: a violated constraint or a converter may quote a name or a
+     * comment. Spring Security's exceptions go on to its own filters.
+     */
+    @ExceptionHandler(Exception::class)
+    fun handleUnexpected(
+        exception: Exception,
+        request: HttpServletRequest,
+    ): ProblemDetail {
+        if (exception is AccessDeniedException || exception is AuthenticationException) throw exception
+        // The route pattern, not the path: a path may hold a value.
+        val route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE) ?: "an unmapped route"
+        log.error("Unexpected error on {} {}: {}", request.method, route, describeSafely(exception))
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR_TYPE, "Internal error", INTERNAL_ERROR_DETAIL)
+    }
 
     // Query parameters bound to an object (e.g. lat=abc) end up here.
     override fun handleMethodArgumentNotValid(
@@ -348,6 +369,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         val METHOD_NOT_ALLOWED_TYPE: URI = URI.create("/problems/method-not-allowed")
         val NOT_ACCEPTABLE_TYPE: URI = URI.create("/problems/not-acceptable")
         val UNSUPPORTED_MEDIA_TYPE_TYPE: URI = URI.create("/problems/unsupported-media-type")
+        val INTERNAL_ERROR_TYPE: URI = URI.create("/problems/internal-error")
 
         /** The detail of the not-found problem for a URL that no route maps, whatever the method. */
         const val UNKNOWN_ROUTE_DETAIL = "No resource exists at this URL"
@@ -355,5 +377,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         const val METHOD_NOT_ALLOWED_DETAIL = "This URL does not accept this HTTP method"
         const val NOT_ACCEPTABLE_DETAIL = "This resource is only available as application/json"
         const val UNSUPPORTED_MEDIA_TYPE_DETAIL = "The request body must be application/json"
+        const val INTERNAL_ERROR_DETAIL = "An unexpected error occurred"
+
+        private val log = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
     }
 }

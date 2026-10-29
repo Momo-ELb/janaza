@@ -31,6 +31,12 @@ enum class CallKind { FUNERAL_HOME, MOSQUE, CONSULATE, COMMUNE, INTERCOMMUNALE, 
 
 enum class DocumentRole { BRING, RECEIVE }
 
+/**
+ * A language of the app and of its content (ADR 0008), as account.language (ADR 0003): FR is the source, NL, AR and TR
+ * are served only once reviewed.
+ */
+enum class Language { FR, NL, AR, TR }
+
 /** ADR 0008: the only enumeration written in lower case in the YAML. */
 enum class TranslationStatus {
     @JsonProperty("a_traduire")

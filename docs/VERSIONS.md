@@ -36,7 +36,7 @@ Colonne « État » :
 | JVM du daemon Gradle | Temurin 25 | `backend/gradle/gradle-daemon-jvm.properties` | à figer lors du scaffolding (M2-05) | Même JVM en local et en CI. |
 | ktlint | 1.8.0 (plugin Gradle `org.jlleitschuh.gradle.ktlint` 14.2.0) | `backend/build.gradle.kts` | à figer lors du scaffolding (M2-05) | Style `ktlint_official`. Dernières versions des deux. |
 | detekt | 2.0.0-alpha.6 (plugin `dev.detekt`) | `backend/build.gradle.kts`, `backend/config/detekt/detekt.yml` | à figer lors du scaffolding (M2-05) | **Alpha assumée**, comme StageKamp : la 1.23.8 ne tourne pas sur Java 25. Toujours pas de 2.0 stable le 2026-10-28. |
-| Kover | 0.9.11 | `backend/build.gradle.kts` | à figer lors du scaffolding (M2-12) | **Nouveau par rapport à StageKamp** : couverture de 100 % exigée sur l'expiration, l'anonymisation et la sélection des checklists. Publiée le 2026-09-29 (GitHub `Kotlin/kotlinx-kover`, Maven Central). Le portail des plugins Gradle s'arrête à 0.9.9 le 2026-10-28 : déclarer `mavenCentral()` dans `pluginManagement`, ou prendre 0.9.9. À remonter dans StageKamp s'il l'adopte. |
+| Kover | 0.9.11 | `backend/build.gradle.kts` | en place (M2-12) | **Nouveau par rapport à StageKamp** : couverture de 100 % exigée sur l'expiration, l'anonymisation et la sélection des checklists. Publiée le 2026-09-29 (GitHub `Kotlin/kotlinx-kover`, Maven Central). Le portail des plugins Gradle s'arrête à 0.9.9 le 2026-10-28 : déclarer `mavenCentral()` dans `pluginManagement`, ou prendre 0.9.9. À remonter dans StageKamp s'il l'adopte. |
 
 Non repris de StageKamp : Apache PDFBox et Jsoup (pas de pipeline d'extraction dans Janaza).
 

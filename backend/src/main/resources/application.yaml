@@ -6,9 +6,15 @@ spring:
     import: optional:file:../infra/.env[.properties]
   datasource:
     # Host port 5433 by default: StageKamp's database keeps 5432, so that both stacks run side by side.
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:janaza}
+    # logServerErrorDetail=false (ADR 0003, point 1): a violated constraint no longer copies the row ("Failing row contains
+    # (...)"), free text and names included, into the message of the exception.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:janaza}?logServerErrorDetail=false
     username: ${POSTGRES_USER:janaza}
     password: ${POSTGRES_PASSWORD:}
+    hikari:
+      data-source-properties:
+        # The same driver property when another URL replaces the one above (SPRING_DATASOURCE_URL, Testcontainers).
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
@@ -44,6 +50,15 @@ janaza:
     # Google's X.509 list of the keys that sign Firebase ID tokens (StageKamp ADR 0006). Replaced only by the end-to-end
     # stack. Another list is accepted only for the test projects (janaza-local, janaza-test, janaza-e2e).
     public-keys-url: ${FIREBASE_PUBLIC_KEYS_URL:https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com}
+  # Content imported from content/ at startup (ADR 0006, point 6; M2-12 spec, sections 1 and 3).
+  content:
+    # Root of the content: the files embedded in the jar by default.
+    location: ${JANAZA_CONTENT_LOCATION:classpath:content/}
+    # Serves the DRAFT and IN_REVIEW checklists too: true locally, in e2e and in staging (bootstrap.sh), and in production
+    # during the closed beta only (ADR 0006, amendment of 2026-10-29). The public launch requires false (M3-14).
+    serve-drafts: ${JANAZA_CONTENT_SERVE_DRAFTS:false}
+    # Commit of the image, recorded in content_import; empty outside an image built with GIT_COMMIT.
+    git-commit: ${GIT_COMMIT:}
 
 logging:
   level:

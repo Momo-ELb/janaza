@@ -28,8 +28,6 @@ import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -43,9 +41,10 @@ import kotlin.test.assertTrue
  * a missing required parameter, a parameter refused by a validation annotation, 405, 406 and 415. Nothing of Spring's
  * own message reaches the client.
  *
- * The application has no route under /api/v1 yet: [Probe], a controller of this test only, stands for them in this
- * test's own context (the shared context, and so OpenApiDocumentTests, never sees it). The 405 and OPTIONS cases run on
- * every GET route of /api/v1 at the time of the test, so the routes of later tasks are covered as they arrive.
+ * The 405 and OPTIONS cases run on every GET route of /api/v1 at the time of the test, so the routes of later tasks are
+ * covered as they arrive; the 415 case runs on POST /api/v1/reports (M2-14). [Probe], a controller of this test only,
+ * adds the validation annotations that no route uses yet, in this test's own context (the shared context, and so
+ * OpenApiDocumentTests, never sees it).
  */
 @Import(TestcontainersConfiguration::class, FixedClockConfiguration::class, DefaultProblemsTests.ProbeConfiguration::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -124,6 +123,18 @@ class DefaultProblemsTests
         }
 
         @Test
+        fun `M2-13 D1 reports a missing required parameter of an application route as required`() {
+            mockMvc.get("/api/v1/checklists/BRUSSELS/BURIAL_BE").andExpect {
+                status { isBadRequest() }
+                invalidParameter("/api/v1/checklists/BRUSSELS/BURIAL_BE", "lang: is required")
+            }
+            mockMvc.get("/api/v1/organizations/0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f").andExpect {
+                status { isBadRequest() }
+                invalidParameter("/api/v1/organizations/0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f", "lang: is required")
+            }
+        }
+
+        @Test
         fun `M2-13 D1 reports each parameter that a validation annotation refuses, on its own name`() {
             mockMvc.get("$PROBE/items?lang=FR&limit=0&country=mar").andExpect {
                 status { isBadRequest() }
@@ -157,17 +168,17 @@ class DefaultProblemsTests
         }
 
         @Test
-        fun `M2-13 D1 answers 415 with Accept application json to a body in another format`() {
+        fun `M2-13 M2-14 D1 answers 415 with Accept application json to a report in another format`() {
             listOf("text/plain", "application/xml", "application/x-www-form-urlencoded").forEach { type ->
                 mockMvc
-                    .post("$PROBE/reports") {
+                    .post(REPORTS) {
                         contentType = MediaType.parseMediaType(type)
-                        content = "reason=Fictif"
+                        content = "type=OTHER"
                     }.andExpect {
                         status { isUnsupportedMediaType() }
                         header { string(HttpHeaders.ACCEPT, "application/json") }
                         problem(
-                            "$PROBE/reports",
+                            REPORTS,
                             "/problems/unsupported-media-type",
                             "Unsupported media type",
                             415,
@@ -176,11 +187,15 @@ class DefaultProblemsTests
                         content { string(not(containsString(type))) }
                     }
             }
+            // The same body in JSON reaches the endpoint, which refuses it for what it says.
             mockMvc
-                .post("$PROBE/reports") {
+                .post(REPORTS) {
                     contentType = MediaType.APPLICATION_JSON
-                    content = """{"reason": "Fictif"}"""
-                }.andExpect { status { isOk() } }
+                    content = """{"type": "OTHER"}"""
+                }.andExpect {
+                    status { isBadRequest() }
+                    jsonPath("$.errors[0].parameter") { value("target") }
+                }
         }
 
         @Test
@@ -193,14 +208,16 @@ class DefaultProblemsTests
                     mockMvc.get("$PROBE/items/Bad_Key"),
                     mockMvc.get("$PROBE/items?lang=FR") { header(HttpHeaders.ACCEPT, "application/xml") },
                     mockMvc.request(HttpMethod.DELETE, URI("$PROBE/items")),
-                    mockMvc.post("$PROBE/reports") {
+                    mockMvc.post(REPORTS) {
                         contentType = MediaType.TEXT_PLAIN
                         content = "Fictif"
                     },
-                    mockMvc.post("$PROBE/reports") {
+                    mockMvc.post(REPORTS) {
                         contentType = MediaType.APPLICATION_JSON
                         content = "{"
                     },
+                    mockMvc.get("/api/v1/checklists/BRUSSELS/BURIAL_BE"),
+                    mockMvc.get("/api/v1/cemeteries?lang=XX"),
                     mockMvc.get("/api/v1/no-such-route"),
                     mockMvc.request(HttpMethod.PUT, URI("/api/v1/no-such-route")),
                 ).map { it.andReturn().response }
@@ -249,10 +266,6 @@ class DefaultProblemsTests
             fun defaultProblemsProbe(): Probe = Probe()
         }
 
-        data class Report(
-            val reason: String,
-        )
-
         /** Nested in a test class, so component scanning skips it: only [ProbeConfiguration] maps it, in this test's context. */
         @RestController
         @RequestMapping(PROBE)
@@ -268,15 +281,11 @@ class DefaultProblemsTests
             fun item(
                 @PathVariable @Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$") key: String,
             ): Map<String, Any> = mapOf("key" to key)
-
-            @PostMapping("/reports")
-            fun report(
-                @RequestBody report: Report,
-            ): Report = report
         }
 
         companion object {
             const val PROBE = "/api/v1/default-problems-probe"
+            const val REPORTS = "/api/v1/reports"
             private val PATH_VARIABLE = Regex("""\{[^}]+}""")
         }
     }

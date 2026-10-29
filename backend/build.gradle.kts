@@ -1,4 +1,6 @@
 import dev.detekt.gradle.plugin.getSupportedKotlinVersion
+import kotlinx.kover.gradle.plugin.dsl.AggregationType
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 
 plugins {
     kotlin("jvm") version "2.3.21"
@@ -8,6 +10,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("dev.detekt") version "2.0.0-alpha.6"
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
 }
 
 group = "be.mazipro"
@@ -39,7 +42,9 @@ dependencies {
     // anchors, aliases and tags. 3.0.6 is the last release built on Jackson 3.1, the line Spring Boot 4.1 manages.
     implementation("com.networknt:json-schema-validator:3.0.6")
     implementation("org.snakeyaml:snakeyaml-engine:3.0.1")
-    runtimeOnly("org.postgresql:postgresql")
+    // Compile scope: the error handler and the content import read the SQLSTATE and the constraint of a violation
+    // (PSQLException.serverErrorMessage), never its message (ADR 0003, point 1).
+    implementation("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -47,8 +52,6 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    // The tests of the reference tables read which constraint refused a row (PSQLException.serverErrorMessage).
-    testImplementation("org.postgresql:postgresql")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
@@ -90,6 +93,54 @@ configurations.matching { it.name == "detekt" }.configureEach {
             useVersion(getSupportedKotlinVersion())
         }
     }
+}
+
+// The content of the repository is embedded in the jar (ADR 0006, point 6; M2-12 spec, section 1): the import at startup
+// reads classpath:content/, so that the jar carries the content of its commit and a rollback re-imports its own.
+tasks.processResources {
+    from("../content") {
+        include("checklists/**", "directory/**", "schema/*.schema.json")
+        into("content")
+    }
+}
+
+// Coverage rules by package of rules, never a global percentage (M2-12 spec, section 6; CLAUDE.md: checklist selection,
+// expiry and anonymisation at 100 %). Each package of rules has its own variant of the jvm variant, filtered on that
+// package, with a 100 % bound on lines and on branches; `check` runs its verification.
+kover {
+    currentProject {
+        createVariant("rules") {
+            add("jvm")
+        }
+    }
+    reports {
+        variant("rules") {
+            filters {
+                includes {
+                    // Checklist selection and freshness (M2-12, M2-13).
+                    packages("be.mazipro.janaza.content.rules")
+                }
+            }
+            verify {
+                rule("rules packages are covered at 100 %") {
+                    bound {
+                        minValue = 100
+                        coverageUnits = CoverageUnit.LINE
+                        aggregationForGroup = AggregationType.COVERED_PERCENTAGE
+                    }
+                    bound {
+                        minValue = 100
+                        coverageUnits = CoverageUnit.BRANCH
+                        aggregationForGroup = AggregationType.COVERED_PERCENTAGE
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn("koverVerifyRules")
 }
 
 // Only the executable jar is shipped (container image, deployment).

@@ -53,7 +53,21 @@ class OpenApiDocumentTests
                     .toSet()
 
             // Each task that adds an endpoint adds it here.
-            assertEquals(emptySet(), mapped)
+            assertEquals(
+                setOf(
+                    // M2-12
+                    "GET /api/v1/checklists/{region}/{destination}",
+                    // M2-13
+                    "GET /api/v1/organizations",
+                    "GET /api/v1/organizations/{id}",
+                    "GET /api/v1/cemeteries",
+                    "GET /api/v1/cemeteries/{key}",
+                    "GET /api/v1/communes",
+                    // M2-14
+                    "POST /api/v1/reports",
+                ),
+                mapped,
+            )
             assertEquals(mapped, operations().map { it.first }.toSet())
         }
 
@@ -63,6 +77,12 @@ class OpenApiDocumentTests
                 assertFalse(operation["summary"]?.asString().isNullOrBlank(), "$key: summary")
                 operation.path("parameters").values().forEach { parameter ->
                     assertFalse(parameter["description"]?.asString().isNullOrBlank(), "$key: ${parameter["name"]} description")
+                    // OpenAPI 3.1: a parameter has a schema (or a content).
+                    assertTrue(parameter.has("schema"), "$key: ${parameter["name"]} schema")
+                    // An enum lists values of the type of its schema.
+                    parameter["schema"].path("enum").values().forEach { value ->
+                        assertEquals(typeOf(parameter["schema"]) == "string", value.isString, "$key: ${parameter["name"]} enum")
+                    }
                 }
                 val responses = operation["responses"]
                 val success = responses.propertyNames().single { it.startsWith("2") }
@@ -124,6 +144,91 @@ class OpenApiDocumentTests
         }
 
         @Test
+        fun `M2-12 ADR 0006 has no write operation on the content, which is never edited through the API`() {
+            val writes = setOf("POST", "PUT", "PATCH", "DELETE")
+            val contentWrites =
+                operations().map { it.first }.filter { key ->
+                    key.substringBefore(' ') in writes && CONTENT_PATHS.any { key.substringAfter(' ').startsWith(it) }
+                }
+
+            assertEquals(emptyList(), contentWrites)
+            // The routes of the back office (M2-27) will be under /api/v1/admin/.
+            assertTrue(operations().none { it.first.substringAfter(' ').startsWith("/api/v1/admin") })
+        }
+
+        @Test
+        fun `M2-12 M2-13 documents 304 and the ETag of the 200 of every content read`() {
+            val reads = contentReads()
+            assertEquals(6, reads.size, reads.joinToString { it.first })
+            reads.forEach { (key, operation) ->
+                val responses = operation["responses"]
+                assertTrue(responses.has("304"), "$key: 304")
+                assertFalse(responses["304"].has("content"), "$key: a 304 has no body")
+                assertTrue(responses["200"].path("headers").has("ETag"), "$key: ETag")
+                assertTrue(responses["200"].path("headers").has("Cache-Control"), "$key: Cache-Control")
+                assertTrue(operation.path("parameters").values().any { it["name"].asString() == "If-None-Match" }, "$key: If-None-Match")
+            }
+        }
+
+        @Test
+        fun `M2-12 M2-13 documents lang as required with its four values`() {
+            val reads = contentReads().filterNot { it.first == "GET /api/v1/communes" }
+            assertEquals(5, reads.size)
+            reads.forEach { (key, operation) ->
+                val lang = operation.path("parameters").values().single { it["name"].asString() == "lang" }
+                assertEquals("query", lang["in"].asString(), key)
+                assertTrue(lang["required"].asBoolean(), "$key: lang is required")
+                assertEquals(listOf("FR", "NL", "AR", "TR"), enumOf(lang["schema"]), key)
+            }
+        }
+
+        @Test
+        fun `M2-13 documents the repeatable filters as arrays of their values`() {
+            mapOf(
+                "GET /api/v1/organizations" to mapOf("type" to listOf("MOSQUE", "FUNERAL_HOME", "COMMUNE", "INTERCOMMUNALE", "CONSULATE")),
+                "GET /api/v1/cemeteries" to mapOf("status" to listOf("EXISTING", "PLANNED"), "plotType" to listOf("MUSLIM", "MULTIFAITH")),
+            ).forEach { (key, filters) ->
+                val parameters = operation(key).path("parameters").values().associateBy { it["name"].asString() }
+                filters.forEach { (name, values) ->
+                    val schema = parameters.getValue(name)["schema"]
+                    assertEquals("array", typeOf(schema), "$key $name")
+                    assertEquals(values, enumOf(schema["items"]), "$key $name")
+                }
+            }
+        }
+
+        @Test
+        fun `M2-13 documents the filters that only take true as booleans`() {
+            mapOf("GET /api/v1/organizations" to "onCall", "GET /api/v1/cemeteries" to "shroudAllowed").forEach { (key, name) ->
+                val schema = operation(key).path("parameters").values().single { it["name"].asString() == name }["schema"]
+                assertEquals("boolean", typeOf(schema), "$key $name")
+            }
+        }
+
+        @Test
+        fun `M2-13 says that the communes are not paginated`() {
+            assertTrue("not paginated" in operation("GET /api/v1/communes")["description"].asString())
+        }
+
+        @Test
+        fun `M2-14 documents the problems of a report, a closed body and a comment without personal data, without security`() {
+            val operation = operation("POST /api/v1/reports")
+            listOf("400", "413", "415", "429").forEach { status ->
+                assertEquals("#/components/schemas/Problem", problemSchema(operation, status), status)
+            }
+            assertTrue(operation["responses"]["429"]["headers"].has("Retry-After"))
+            assertFalse(operation.has("security"))
+            val body =
+                operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"]
+                    .asString()
+                    .substringAfterLast('/')
+            val schema = document["components"]["schemas"][body]
+            assertFalse(schema["additionalProperties"].asBoolean(), "$body: additionalProperties")
+            assertTrue("Do not include personal data" in schema["properties"]["comment"]["description"].asString())
+            assertEquals(listOf("type"), schema["required"].values().map { it.asString() })
+        }
+
+        @Test
         fun `serves Swagger UI`() {
             mockMvc.get("/swagger-ui.html").andExpect {
                 status { is3xxRedirection() }
@@ -134,6 +239,20 @@ class OpenApiDocumentTests
                 content { contentTypeCompatibleWith(MediaType.TEXT_HTML) }
             }
         }
+
+        private fun operation(key: String): JsonNode = operations().single { it.first == key }.second
+
+        /** The GET operations of the content routes (ADR 0006, point 9). */
+        private fun contentReads(): List<Pair<String, JsonNode>> =
+            operations().filter { (key, _) -> key.startsWith("GET ") && CONTENT_PATHS.any { key.substringAfter(' ').startsWith(it) } }
+
+        /** The values of an enum schema, whether springdoc writes the type as a string or a list. */
+        private fun enumOf(schema: JsonNode): List<String> = schema["enum"].values().filterNot { it.isNull }.map { it.asString() }
+
+        private fun typeOf(schema: JsonNode): String =
+            schema["type"].let { type ->
+                if (type.isArray) type.values().map { it.asString() }.single { it != "null" } else type.asString()
+            }
 
         /** Operations of the document, keyed "METHOD /path". */
         private fun operations(): List<Pair<String, JsonNode>> =
@@ -157,4 +276,9 @@ class OpenApiDocumentTests
                 .path(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
                 .path("schema")["\$ref"]
                 ?.asString()
+
+        private companion object {
+            /** The routes of the content, read only (ADR 0006, point 7). */
+            val CONTENT_PATHS = listOf("/api/v1/checklists", "/api/v1/cemeteries", "/api/v1/organizations", "/api/v1/communes")
+        }
     }

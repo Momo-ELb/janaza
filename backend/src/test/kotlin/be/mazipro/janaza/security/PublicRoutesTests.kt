@@ -35,8 +35,9 @@ class PublicRoutesTests
             listOf("/actuator/health", "/v3/api-docs").forEach { path ->
                 mockMvc.get(path) { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect { status { isOk() } }
             }
-            // An unknown public route is not found, never unauthenticated.
-            mockMvc.get("/api/v1/cemeteries") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect {
+            // A public route of the API answers as usual (M2-13), and an unknown one is not found, never unauthenticated.
+            mockMvc.get("/api/v1/communes") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect { status { isOk() } }
+            mockMvc.get("/api/v1/no-such-route") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect {
                 status { isNotFound() }
                 content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
                 jsonPath("$.type") { value("/problems/not-found") }
@@ -100,7 +101,7 @@ class PublicRoutesTests
         fun `send the same headers on a refused request as on an accepted one`() {
             val token = "Bearer ${TestIdToken().signed()}"
             mapOf(
-                mockMvc.get("/api/v1/cemeteries") to mockMvc.get(URI("/api/v1/cemeteries;x=y")),
+                mockMvc.get("/api/v1/no-such-route") to mockMvc.get(URI("/api/v1/no-such-route;x=y")),
                 mockMvc.get("/api/v1/me") { header(HttpHeaders.AUTHORIZATION, token) } to mockMvc.get(URI("/api/v1/me;x=y")),
             ).forEach { (accepted, refused) ->
                 assertEquals(headers(accepted.andReturn().response), headers(refused.andReturn().response))
