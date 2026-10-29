@@ -1,0 +1,66 @@
+# EXEMPLE FICTIF : documente content/schema/consulate.schema.json. Ce n'est pas du contenu : jamais importé.
+# Nom, numéros et adresse sont inventés. Le fichier réel s'appellerait content/directory/consulates/<clé>.yaml.
+name:
+  fr: Consulat Fictif d'exemple
+country: TR
+region: BRUSSELS
+commune: "21004"
+address: Rue de l'Exemple 2, 1000 Bruxelles
+location:
+  lat: 50.842
+  lon: 4.366
+contacts:
+  phones:
+    - number: "+3220000002"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "12:00"
+        - days: [MO, TU, WE, TH, FR]
+          opens: "13:00"
+          closes: "16:00"
+    # Un portable de service : accepté parce que l'organisation l'a confirmé comme public (confirmed_public).
+    - number: "+32400000003"
+      label: EMERGENCY
+      always_open: true
+    - number: "+900000000004"
+      label: CALL_CENTER
+      hours:
+        - days: [MO, TU, WE, TH, FR, SA, SU]
+          opens: "08:00"
+          closes: "20:00"
+      time_zone: Europe/Istanbul
+  email: consulat@example.org
+  confirmed_public: ["+32400000003"]
+jurisdiction:
+  text:
+    fr: Exemple de règle de compétence territoriale pour un décès en Belgique.
+    nl: { status: a_traduire }
+    ar: { status: a_traduire }
+    tr: { status: a_traduire }
+  sources:
+    - label: Exemple de fiche consulaire officielle
+      url: https://www.example.org/competence
+  verified_at: 2026-10-28
+documents:
+  items:
+    - role: BRING
+      text:
+        fr: Exemple de document à apporter
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+  sources:
+    - label: Exemple de fiche consulaire officielle
+      url: https://www.example.org/documents
+  verified_at: 2026-10-28
+  # Rien n'est publié sur ce point : à vérifier auprès du consulat lui-même.
+  to_verify:
+    ask:
+      kind: CONSULATE
+      key: consulat-fictif-exemple
+sources:
+  - label: Exemple de page de contact officielle
+    url: https://www.example.org/contact
+verified_at: 2026-10-28

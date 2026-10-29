@@ -1,0 +1,142 @@
+# EXEMPLE FICTIF : documente content/schema/checklist.schema.json. Ce n'est pas du contenu : jamais importé.
+# Les textes, les relecteurs et les sources sont inventés. Une vraie checklist s'appellerait
+# content/checklists/bxl-inhumation.yaml. L'exemple est PUBLISHED pour montrer les règles de relecture (N11).
+region: BRUSSELS
+destination: BURIAL_BE
+status: PUBLISHED
+reviewers:
+  - id: pf-fictif-2027-01
+    type: FUNERAL_HOME
+    name: Pompes funèbres Fictif
+    reviewed_at: 2026-10-28
+  - id: mosquee-fictif-2027-01
+    type: MOSQUE
+    name: Mosquée Fictif
+    reviewed_at: 2026-10-28
+retired_step_ids: [exemple-etape-supprimee]
+summary:
+  delay:
+    text:
+      fr: Exemple de délai habituel entre le décès et l'inhumation.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Exemple de pompe funèbre partenaire, entretien
+    verified_at: 2026-10-28
+  cost:
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Exemple de coût qui dépend de la commune et de la concession.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Exemple de règlement-tarif communal
+        url: https://www.example.org/reglement-tarif
+    verified_at: 2026-10-28
+  documents:
+    items:
+      - role: RECEIVE
+        text:
+          fr: Exemple de permis d'inhumer
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    sources:
+      - label: Exemple de texte légal, article cité
+        url: https://www.example.org/texte-legal
+    verified_at: 2026-10-28
+  attendance:
+    text:
+      fr: Exemple de règle sur les proches qui peuvent assister.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Exemple de gestionnaire de cimetière, appel
+    verified_at: 2026-10-28
+  reviewed_by: [pf-fictif-2027-01, mosquee-fictif-2027-01]
+steps:
+  - id: exemple-constat-medical
+    moment: NOW
+    death_places: [HOME, OTHER]
+    title:
+      fr: "Exemple : faire constater le décès par un médecin"
+      # Brouillon NL proposé par Claude Code, jamais servi tant qu'il n'est pas relu (ADR 0008).
+      nl:
+        status: a_relire
+        text: "Voorbeeld: het overlijden laten vaststellen door een arts"
+        fr_hash: 0dbe187aab982242
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Exemple d'acteur qui fait la démarche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Exemple d'attestation de décès
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: RANGE
+      min_eur: 0
+      max_eur: 100
+    duration:
+      fr: Exemple de durée indicative
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    calls:
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Exemple de texte légal, article cité
+        url: https://www.example.org/texte-legal
+    verified_at: 2026-10-28
+    reviewed_by: [pf-fictif-2027-01, mosquee-fictif-2027-01]
+  - id: exemple-declaration-commune
+    moment: WITHIN_24H
+    title:
+      fr: "Exemple : déclarer le décès à la commune"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Exemple d'acteur qui fait la démarche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Exemple de service communal compétent.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Exemple de pièce d'identité du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: FREE
+    calls:
+      - kind: COMMUNE
+      - kind: COMMUNE
+        key: commune-fictif-exemple
+    sources:
+      - label: Exemple de page régionale
+        url: https://www.example.org/page-regionale
+      - label: Exemple de commentaire administratif
+        url: https://www.example.org/commentaire
+    verified_at: 2026-10-28
+    # Deux sources se contredisent : la règle reste « à vérifier » auprès de la commune du décès (N10).
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: [pf-fictif-2027-01, mosquee-fictif-2027-01]

@@ -75,3 +75,10 @@ La traduction humaine coûte environ 4 000 € et ne commence qu'une fois le FR 
   - Le contrôle du trailer `Co-Authored-By` suppose que tout commit écrit avec Claude Code porte ce trailer. C'est la convention du projet, pas une garantie technique.
   - Les fichiers `translations.yaml` et les ressources peuvent diverger si l'import des traductions est fait à la main. Le script d'import et la CI sont là pour l'éviter.
   - Le repli FR pendant la bêta montre du français à des familles arabophones ou turcophones. C'est accepté pour la bêta fermée, et refusé pour le lancement.
+
+## Amendement du 2026-10-29 (schémas de contenu v1, M2-11)
+
+1. **Noms propres** : le nom officiel d'une organisation ou d'un lieu (mosquée, pompe funèbre, commune, consulat, cimetière, partenaire relecteur) n'est pas un texte à traduire. Il est saisi en FR, et en NL quand un nom officiel néerlandais existe. Il s'affiche tel quel dans les quatre langues, isolé dans le sens de lecture (point 6). Il en va de même pour les adresses et les libellés de source, qui sont des citations.
+2. **Empreinte du FR** (point 3) : `fr_hash` = les 16 premiers caractères hexadécimaux du SHA-256 des octets UTF-8 du texte FR. `validateContent` donne l'empreinte attendue quand elle ne correspond plus.
+3. **Relecteur d'une traduction** : une organisation ou une fonction (« traducteur natif NL, agence X »), jamais le nom d'une personne, comme toute source de `/content` (ADR 0006, point 3).
+4. **Contrôle des textes AR et TR** (point 4) : pour le contenu, il est fait par `infra/ci/check-ar-tr-authors.sh` dans le workflow `content.yml`. Il compare, pour chaque commit qui porte le trailer `Co-Authored-By: Claude`, les textes `ar` et `tr` avant et après ce commit. Un tel commit peut créer une clé `a_traduire`, changer un statut ou une empreinte, ou retirer un texte ; il ne peut ni ajouter ni modifier un texte arabe ou turc.

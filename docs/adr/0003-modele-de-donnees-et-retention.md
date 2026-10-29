@@ -423,3 +423,19 @@ Pré-mortem de la révision (même date, mêmes hypothèses), sur les mécanisme
 9. **Le masquage par signalement est détourné.**
    - Risque : un script signale toutes les annonces nominatives comme publiées sans accord.
    - Parades : le bouton n'existe que sur la page d'une annonce, qu'il faut avoir reçue par lien ; la limite de débit des signalements ; l'équipe voit le pic dans sa file. Au pire, les annonces deviennent anonymes, ce qui est l'état par défaut.
+
+## Amendement du 2026-10-29 (specs M2-09 à M2-14)
+
+Les specs du sprint 2 (`docs/specs/M2-09-M2-10-referentiels.md`, `M2-12-import-et-checklists.md`, `M2-14-signalements.md`) précisent le point 2. Les inventaires M0 (`docs/sources/`) ont montré que plusieurs conditions ne sont pas publiées, et qu'Anderlecht propose une concession « 3 corps », et non trois concessions.
+
+- **`cemetery`** :
+  - les conditions deviennent `residents` (`RESIDENTS_ONLY`, `OPEN`, `UNKNOWN`) avec `resident_communes`, les communes dont les habitants sont acceptés à coup sûr ; `concession` (`REQUIRED`, `NOT_REQUIRED`, `UNKNOWN`) avec `concession_bodies`, le nombre de corps de la concession proposée, au lieu d'un « nombre de concessions obligatoires », et `concession_years` ; `shroud` (`ALLOWED`, `NOT_ALLOWED`, `UNKNOWN`) ; `orientation` (`QIBLA`, `OTHER`, `UNKNOWN`), qui rapporte la déclaration du gestionnaire (N12). Des mots plutôt que `YES` et `NO`, qu'un analyseur YAML 1.1 lit comme des booléens ;
+  - `status` (`EXISTING`, `PLANNED`) : les parcelles prévues par l'appel à projets régional sont décrites, mais l'API ne les renvoie que sur demande ;
+  - l'adresse est facultative (l'accès au cimetière de l'intercommunale n'est pas publié) ; la position est obligatoire pour un cimetière `EXISTING` ;
+  - le gestionnaire est `manager_key`, la clé d'une organisation de contenu de type `COMMUNE` ou `INTERCOMMUNALE` ; la région est celle de la commune, sans colonne propre ;
+  - `revision`, `imported_at` et `withdrawn_at` viennent de l'import (ADR 0006).
+- **`organization`** : `name_nl` (nom officiel, non traduit) ; `phones jsonb`, chaque numéro avec son libellé et ses horaires ; `on_call` ; `service_regions`, les « zones couvertes » d'une pompe funèbre (B3), à la maille de la région ; `country` pour un consulat ; `details` et `sources` pour les fiches de contenu ; `UNIQUE (id, type)`, cible des clés composites de `publisher` et d'`announcement` ; au plus une fiche `COMMUNE` active par commune, cible des boutons « appeler la commune » (A5). La clé étrangère de `verified_by` vers `account` arrive avec M2-15.
+- **`commune`** : le contour `boundary` n'arrive qu'avec son premier usage, les abonnements par zone (M2-31), dans sa propre migration avec la source, la licence et la date du jeu de données. La recherche de l'annuaire par commune (M2-13) n'en a pas besoin.
+- **`checklist`** : `content jsonb` garde le fichier validé entier, y compris les relecteurs (une entrée par séance de relecture) et le `reviewed_by` de chaque étape (ADR 0006, amendement du même jour). Pas de colonnes séparées pour les relecteurs.
+- **`report`** : la colonne `announcement_id` existe dès M2-14, sans clé étrangère ; M2-16 l'ajoute avec la table `announcement`. Pour une fiche, `expires_at = created_at + 90 jours`, écrit par l'API avec l'horloge injectée ; pour une annonce, l'échéance de l'annonce (M2-16).
+- **Erreurs inattendues** (point 1) : le 500 sans détail et `logServerErrorDetail=false` arrivent avec M2-14, première table où entre un texte libre.

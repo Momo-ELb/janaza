@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://janaza.invalid/content/schema/v1/checklist.schema.json",
+  "title": "Checklist des 72 heures, v1",
+  "description": "Un fichier par région × destination : content/checklists/<région>-<destination>.yaml (bxl-inhumation, bxl-rapatriement-ma, bxl-rapatriement-tr, bxl-rapatriement-autre, bxl-pas-encore-decide). Exigences A1, A2, A5, A6, N10, N11, ADR 0006 (amendement du 2026-10-29), ADR 0008. La région du fichier s'applique à toutes ses règles (N10). Les règles que le schéma ne sait pas dire sont vérifiées par validateContent (docs/specs/M2-11-validation-contenu.md).",
+  "type": "object",
+  "required": ["region", "destination", "status", "reviewers", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "region": { "$ref": "common.schema.json#/$defs/region" },
+    "destination": {
+      "description": "Destination choisie au premier écran (A1). UNDECIDED : « pas encore décidé » ; son comparatif (A6) est composé à la lecture à partir des summary des autres checklists de la région.",
+      "enum": ["BURIAL_BE", "REPATRIATION_MA", "REPATRIATION_TR", "REPATRIATION_OTHER", "UNDECIDED"]
+    },
+    "status": {
+      "description": "Statut du fichier (N11). DRAFT et IN_REVIEW ne sont servis qu'en local, en e2e et en staging, avec un bandeau. PUBLISHED exige une relecture par au moins une pompe funèbre et une mosquée, pour chaque étape et pour le summary (validateContent).",
+      "enum": ["DRAFT", "IN_REVIEW", "PUBLISHED"]
+    },
+    "reviewers": {
+      "description": "Les séances de relecture par les partenaires (N11), en ajout seul : une nouvelle relecture ajoute une entrée avec un nouvel id, elle ne modifie pas une ancienne. Les étapes y renvoient par reviewed_by.",
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/reviewer" }
+    },
+    "retired_step_ids": {
+      "description": "Identifiants des étapes supprimées. Ils ne peuvent plus être réutilisés : l'état local et les partages (A3) s'y rattachent.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/key" }
+    },
+    "summary": {
+      "description": "Résumé de cette destination pour le comparatif « pas encore décidé » (A6) : délais, coûts, documents, qui peut assister. Sans recommandation (N12). Obligatoire pour toute destination sauf UNDECIDED, interdit pour UNDECIDED.",
+      "$ref": "#/$defs/summary"
+    },
+    "steps": {
+      "description": "Étapes dans l'ordre d'affichage, groupées par moment (NOW, puis WITHIN_24H, WITHIN_72H, AFTER).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/step" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "destination": { "const": "UNDECIDED" } } },
+      "then": { "not": { "required": ["summary"] } },
+      "else": { "required": ["summary"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "PUBLISHED" } } },
+      "then": {
+        "properties": {
+          "reviewers": {
+            "allOf": [
+              { "type": "array", "contains": { "type": "object", "properties": { "type": { "const": "FUNERAL_HOME" } }, "required": ["type"] } },
+              { "type": "array", "contains": { "type": "object", "properties": { "type": { "const": "MOSQUE" } }, "required": ["type"] } }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "reviewer": {
+      "type": "object",
+      "required": ["id", "type", "name", "reviewed_at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/key" },
+        "type": { "enum": ["FUNERAL_HOME", "MOSQUE", "OTHER"] },
+        "name": {
+          "description": "Nom de l'organisation partenaire, affiché « Relu par … ». Jamais le nom d'une personne.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "reviewed_at": { "$ref": "common.schema.json#/$defs/date" }
+      }
+    },
+    "reviewed_by": {
+      "description": "Identifiants des entrées de reviewers qui ont relu cet élément dans sa forme actuelle. Une étape modifiée ne garde aucun relecteur d'avant la modification (validateContent compare avec la branche de base).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/key" }
+    },
+    "cost": {
+      "description": "Coût indicatif, en euros entiers. FREE : gratuit selon la source ; RANGE : de min_eur à max_eur (égaux pour un montant fixe) ; UNKNOWN : non publié, à demander. note précise (« selon la commune »).",
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["FREE", "RANGE", "UNKNOWN"] },
+        "min_eur": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "max_eur": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "note": { "$ref": "common.schema.json#/$defs/text" }
+      },
+      "if": { "properties": { "kind": { "const": "RANGE" } } },
+      "then": { "required": ["min_eur", "max_eur"] },
+      "else": { "not": { "anyOf": [{ "required": ["min_eur"] }, { "required": ["max_eur"] }] } }
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "moment", "title", "who", "documents", "cost", "sources", "verified_at", "reviewed_by"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Identifiant stable, unique dans le fichier, jamais réutilisé (voir retired_step_ids).",
+          "$ref": "common.schema.json#/$defs/key"
+        },
+        "moment": {
+          "description": "A2 : maintenant, dans les 24 h, dans les 72 h, après.",
+          "enum": ["NOW", "WITHIN_24H", "WITHIN_72H", "AFTER"]
+        },
+        "death_places": {
+          "description": "Lieux du décès pour lesquels l'étape vaut (A1). Absent : tous. L'app filtre ; l'API renvoie toujours la liste complète.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["HOSPITAL", "HOME", "OTHER"] }
+        },
+        "title": { "$ref": "common.schema.json#/$defs/short_text" },
+        "details": { "$ref": "common.schema.json#/$defs/text" },
+        "who": { "description": "Qui fait la démarche.", "$ref": "common.schema.json#/$defs/text" },
+        "where": { "description": "Où.", "$ref": "common.schema.json#/$defs/text" },
+        "documents": {
+          "description": "Documents à apporter ou reçus. Liste vide : aucun.",
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "common.schema.json#/$defs/document" }
+        },
+        "cost": { "$ref": "#/$defs/cost" },
+        "duration": { "description": "Durée indicative (« 30 minutes au guichet »).", "$ref": "common.schema.json#/$defs/short_text" },
+        "calls": {
+          "description": "Boutons « Appeler maintenant » de l'étape (A5).",
+          "type": "array",
+          "maxItems": 6,
+          "items": { "$ref": "common.schema.json#/$defs/call_target" }
+        },
+        "sources": { "$ref": "common.schema.json#/$defs/sources" },
+        "verified_at": { "$ref": "common.schema.json#/$defs/date" },
+        "to_verify": { "$ref": "common.schema.json#/$defs/to_verify" },
+        "reviewed_by": { "$ref": "#/$defs/reviewed_by" }
+      }
+    },
+    "sourced_cost": {
+      "type": "object",
+      "required": ["cost", "sources", "verified_at"],
+      "additionalProperties": false,
+      "properties": {
+        "cost": { "$ref": "#/$defs/cost" },
+        "sources": { "$ref": "common.schema.json#/$defs/sources" },
+        "verified_at": { "$ref": "common.schema.json#/$defs/date" },
+        "to_verify": { "$ref": "common.schema.json#/$defs/to_verify" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["delay", "cost", "documents", "attendance", "reviewed_by"],
+      "additionalProperties": false,
+      "properties": {
+        "delay": { "description": "Délais habituels.", "$ref": "common.schema.json#/$defs/sourced_text" },
+        "cost": { "description": "Coût indicatif d'ensemble.", "$ref": "#/$defs/sourced_cost" },
+        "documents": { "description": "Documents principaux.", "$ref": "common.schema.json#/$defs/sourced_documents" },
+        "attendance": { "description": "Qui peut assister à l'inhumation.", "$ref": "common.schema.json#/$defs/sourced_text" },
+        "reviewed_by": { "$ref": "#/$defs/reviewed_by" }
+      }
+    }
+  }
+}
