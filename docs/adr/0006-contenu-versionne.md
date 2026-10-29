@@ -99,3 +99,9 @@ Les schémas v1 (`content/schema/`) et les specs `docs/specs/M2-11-validation-co
 - un import qui empêche le démarrage au premier fichier invalide : il arrêterait aussi la purge des noms et la diffusion des annonces ;
 - un statut de relecture par fichier seulement : une correction d'une étape obligerait à faire relire toute la checklist, et une modification après relecture ne se verrait pas ;
 - le comparatif écrit dans le fichier `UNDECIDED` : les délais et les coûts y seraient recopiés, et finiraient par diverger des checklists qu'ils résument.
+
+## Amendement du 2026-10-29 (décision du fondateur) : brouillons pendant la bêta fermée
+
+Le point 6 réservait les brouillons au staging. Pendant la **bêta fermée** (22 mars – 14 mai 2027), l'environnement de production peut servir les checklists `DRAFT` et `IN_REVIEW` (`JANAZA_CONTENT_SERVE_DRAFTS=true`), si la relecture N11 n'est pas terminée à temps. L'API renvoie déjà le statut de la checklist ; l'app affiche alors un bandeau « Version en cours de relecture — vérifiez auprès de votre pompe funèbre » sur toute checklist dont le statut n'est pas `PUBLISHED`, quel que soit l'environnement.
+
+Le lancement public exige `JANAZA_CONTENT_SERVE_DRAFTS=false` et des checklists `PUBLISHED`. Une vérification de la liste de lancement (M3-14) le contrôle.

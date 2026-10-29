@@ -278,3 +278,7 @@ Fonctions pures dans le paquet `be.mazipro.janaza.content.rules`, sans Spring ni
 - Les compteurs de checklists commencées et terminées (F4, ADR 0003) et le partage (M3-06).
 - L'état des imports dans l'admin (M2-28) : il lira `content_import`.
 - Une liste des checklists disponibles (`GET /api/v1/checklists`) : inutile tant que les cinq destinations sont connues de l'app ; un 404 suffit.
+
+## Amendement du 2026-10-29 (décision du fondateur)
+
+`serve-drafts` peut valoir `true` en production pendant la bêta fermée uniquement (ADR 0006, amendement du 2026-10-29). Rien ne change dans le backend : la réponse porte déjà `status`. L'app (M3-04) affiche un bandeau « Version en cours de relecture » pour tout statut autre que `PUBLISHED`. La liste de lancement (M3-14) vérifie que la valeur est `false` en production.
