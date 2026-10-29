@@ -24,7 +24,14 @@ services:
       retries: 20
 
   backend:
-    build: ../backend
+    # Built from the repository root: the image embeds content/ (M2-12), and the root .dockerignore sends only
+    # backend/ and the content folders. GIT_COMMIT, exported by infra/bootstrap.sh, is baked into the image and recorded
+    # by the content import; it is not passed at run time, so that a rollback records the commit of its own image.
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,6 +51,10 @@ services:
       # JSON key of the FCM service account: a path inside the container, to a file mounted from outside the
       # repository. Empty: the backend starts without sending pushes. FCM_API_URL stays Google's outside the e2e stack.
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+      # Serves the DRAFT and IN_REVIEW checklists too (M2-12). Off unless the environment turns it on, as in
+      # application.yaml: infra/.env turns it on for the local stack (written by infra/bootstrap.sh), compose.e2e.yaml
+      # for the e2e stack. Production: true during the closed beta only, false at launch (ADR 0006, M3-14).
+      JANAZA_CONTENT_SERVE_DRAFTS: ${JANAZA_CONTENT_SERVE_DRAFTS:-false}
     ports:
       # The backend listens on 8080 inside its container; only the host port differs from StageKamp's.
       - "127.0.0.1:${BACKEND_PORT:-8081}:8080"

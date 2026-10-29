@@ -40,25 +40,36 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      # The commit to compare with (M2-11 spec, section 6): the base of a pull request, the previous head of main on a
-      # push. None on a manual run, nor on the first push (all zeros): the rules of section 5 are then skipped.
-      - name: Find the base commit
-        id: base
+      # The commits to compare (M2-11 spec, section 6).
+      # - base: the base of a pull request, the previous head of the branch on a push. None on a manual run, nor on
+      #   the first push (all zeros): the rules of section 5 are then skipped, and the AR/TR check reads the whole
+      #   history.
+      # - head: the head of the pull request (its own commits; GITHUB_SHA is GitHub's merge commit), the pushed commit
+      #   on a push.
+      - name: Find the base and head commits
+        id: range
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
           base="${PR_BASE:-$PUSH_BEFORE}"
           if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
-            echo "sha=$base" >> "$GITHUB_OUTPUT"
+            echo "base=$base" >> "$GITHUB_OUTPUT"
           fi
+          echo "head=${PR_HEAD:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
-      # An empty folder when the base commit has no content/ yet: every checklist is then new.
+      # An empty folder when the base commit has no content/ yet: every checklist is then new. A base commit missing
+      # from the clone (force push) fails here, instead of comparing with an empty folder.
       - name: Extract the base version of content/
-        if: steps.base.outputs.sha != ''
+        if: steps.range.outputs.base != ''
         env:
-          BASE: ${{ steps.base.outputs.sha }}
+          BASE: ${{ steps.range.outputs.base }}
         run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "::error::Base commit $BASE is not in the clone (force push?): content/ cannot be compared with it."
+            exit 1
+          fi
           mkdir -p backend/build/base-content
           if git cat-file -e "$BASE:content" 2>/dev/null; then
             git archive "$BASE" content | tar -x --strip-components=1 -C backend/build/base-content
@@ -67,7 +78,7 @@ jobs:
       - name: Validate content
         working-directory: backend
         env:
-          BASE: ${{ steps.base.outputs.sha }}
+          BASE: ${{ steps.range.outputs.base }}
         run: |
           if [ -n "$BASE" ]; then
             ./gradlew validateContent --args="--content=../content --base=build/base-content"
@@ -75,9 +86,22 @@ jobs:
             ./gradlew validateContent --args="--content=../content"
           fi
 
+      # The check first proves, in a throwaway repository, that it still refuses and allows what it must, with the YAML
+      # parsers of the runner (PyYAML and/or yq v4). Both steps run even when the validation above fails.
+      - name: Self-test of the AR and TR authors check
+        if: ${{ !cancelled() }}
+        run: bash infra/ci/check-ar-tr-authors.sh --self-test
+
       # ADR 0008, point 4: a commit with the trailer Co-Authored-By: Claude adds or changes no Arabic or Turkish text.
+      # It reports commit and file, never the text.
       - name: Check the authors of the AR and TR texts
-        if: steps.base.outputs.sha != ''
+        if: ${{ !cancelled() }}
         env:
-          BASE: ${{ steps.base.outputs.sha }}
-        run: infra/ci/check-ar-tr-authors.sh "$BASE" "$GITHUB_SHA"
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: |
+          if [ -n "$BASE" ]; then
+            bash infra/ci/check-ar-tr-authors.sh "$BASE" "$HEAD_SHA"
+          else
+            bash infra/ci/check-ar-tr-authors.sh --all "$HEAD_SHA"
+          fi

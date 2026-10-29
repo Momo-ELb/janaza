@@ -29,6 +29,8 @@ Colonne « État » :
 | Plugin Spring dependency-management | 1.1.7 | `backend/build.gradle.kts` | à figer lors du scaffolding (M2-05) | Inchangé depuis 2024-12. |
 | Flyway, Hibernate, Jackson 3, Testcontainers 2, driver PostgreSQL | gérés par Spring Boot 4.1.2 | | à figer lors du scaffolding (M2-05) | Ne pas fixer leurs versions à la main. |
 | springdoc-openapi (webmvc-ui) | 3.2.0 | `backend/build.gradle.kts` | à figer lors du scaffolding (M2-05) | Publiée le 2026-10-24, pas encore de 3.2.1. Même remarque que StageKamp : Jackson 2 (introspection) à côté de Jackson 3, deux piles à surveiller pour les CVE. |
+| networknt `json-schema-validator` (`com.networknt:json-schema-validator`) | 3.0.6 | `backend/build.gradle.kts` | en place (M2-11) | **Nouveau par rapport à StageKamp** : validation du contenu par les schémas JSON 2020-12 (`validateContent`, import de M2-12). Source : Maven Central, vérifiée le 2026-10-29 par `backend-dev`. Dernière version construite sur Jackson 3.1, la ligne que gère Spring Boot 4.1.2 : à remonter avec Jackson. |
+| `snakeyaml-engine` (`org.snakeyaml:snakeyaml-engine`) | 3.0.1 | `backend/build.gradle.kts` | en place (M2-11) | **Nouveau par rapport à StageKamp** : analyseur YAML 1.2 du contenu, dont les événements montrent les ancres, alias et balises refusés par la règle `yaml` (spec M2-11). Source : Maven Central, vérifiée le 2026-10-29 par `backend-dev`. |
 | PostgreSQL | 18 (18.6) | image `docker.io/postgis/postgis:18-3.6` (Compose et tests) | à figer lors du scaffolding (M2-05, M2-06) | `uuidv7()` natif. 18.6 est la dernière version mineure (2026-08-11). Le tag `18-3.6` a été reconstruit le 2026-10-26. |
 | PostGIS | 3.6 | même image | à figer lors du scaffolding (M2-05, M2-06) | Zones d'abonnement et recherche des cimetières (ADR 0003, ADR 0004). |
 | JVM du daemon Gradle | Temurin 25 | `backend/gradle/gradle-daemon-jvm.properties` | à figer lors du scaffolding (M2-05) | Même JVM en local et en CI. |
@@ -65,6 +67,8 @@ Non repris de StageKamp : Apache PDFBox et Jsoup (pas de pipeline d'extraction d
 | `actions/setup-node` | v7 (Node 24) | en place (M2-07) | Dernière : v7.1.0. |
 
 Les actions sont épinglées par SHA de commit complet, avec la version en commentaire (revue `tech-lead` du sprint 1, commit `617253a`), et `persist-credentials: false`. StageKamp les épingle encore par version majeure.
+
+Le contrôle des auteurs des textes AR et TR (`infra/ci/check-ar-tr-authors.sh`, `content.yml`) lit le YAML avec ce que fournit le runner `ubuntu-latest`, sans version figée : PyYAML (paquet système) ou, à défaut, yq v4 (mikefarah, préinstallé). Son autotest tourne avant chaque contrôle, avec chaque analyseur présent. Vérifié le 2026-10-29 avec PyYAML 6.0.3 (Fedora 44) et yq v4.54.1 (image `docker.io/mikefarah/yq:4`).
 
 ## Mobile (`/mobile`)
 

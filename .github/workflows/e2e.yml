@@ -6,12 +6,16 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      # The backend image embeds content/ and imports it at startup (M2-12).
+      - "content/**"
       - "infra/**"
       - "e2e/**"
       - ".github/workflows/e2e.yml"
   pull_request:
     paths:
       - "backend/**"
+      # The backend image embeds content/ and imports it at startup (M2-12).
+      - "content/**"
       - "infra/**"
       - "e2e/**"
       - ".github/workflows/e2e.yml"
@@ -39,11 +43,12 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 
-      # PostgreSQL + PostGIS, the backend image built from backend/, the key server of the test-only Firebase keys and
-      # the fake FCM with its test-only service account (infra/compose.e2e.yaml, project janaza-e2e), on the runner's
-      # Docker. The test keys and the service account are committed (e2e/firebase/, e2e/fcm/).
-      # The script creates infra/.env with a random password, the host ports 5433, 8081, 8091, Swagger UI on and the
-      # Firebase project (required by compose.yaml); the tests read it.
+      # PostgreSQL + PostGIS, the backend image built from the repository root (backend/ and the content/ it embeds,
+      # with GIT_COMMIT), the key server of the test-only Firebase keys and the fake FCM with its test-only service
+      # account (infra/compose.e2e.yaml, project janaza-e2e), on the runner's Docker. The test keys and the service
+      # account are committed (e2e/firebase/, e2e/fcm/).
+      # The script creates infra/.env with a random password, the host ports 5433, 8081, 8091, Swagger UI on, the
+      # checklist drafts served and the Firebase project (required by compose.yaml); the tests read it.
       - name: Start the e2e stack
         run: infra/bootstrap.sh --e2e
 

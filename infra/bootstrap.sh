@@ -100,6 +100,12 @@ for key in "${port_keys[@]}"; do
     fi
 done
 
+# Commit baked into the backend image (build argument of compose.yaml) and recorded by the content import
+# (content_import.git_commit, M2-12): HEAD of the repository, empty outside a git repository. Uncommitted changes are
+# built too: locally, the commit is a hint, not a proof.
+GIT_COMMIT="$(git -C "$infra_dir/.." rev-parse --verify --quiet HEAD 2>/dev/null || true)"
+export GIT_COMMIT
+
 # Lock of the e2e runs (e2e/support/run-lock.ts): PostgreSQL advisory lock on the key pair "JNZ", "E2E" (0x4a4e5a,
 # 0xe2e), held by the runner from global setup to global teardown.
 e2e_lock_query="select a.application_name || ' (since ' || to_char(a.backend_start, 'YYYY-MM-DD HH24:MI:SS') || ')'
@@ -153,6 +159,9 @@ for _ in $(seq 1 90); do
         echo "Stack is up:"
         echo "  backend   http://127.0.0.1:${BACKEND_PORT:-8081}"
         echo "  postgres  127.0.0.1:${POSTGRES_PORT:-5433} (db ${POSTGRES_DB}, user ${POSTGRES_USER})"
+        drafts="${JANAZA_CONTENT_SERVE_DRAFTS:-false}"
+        [[ ${#compose_files[@]} -gt 2 ]] && drafts="true (compose.e2e.yaml)"
+        echo "  content   commit ${GIT_COMMIT:-unknown}, drafts served: ${drafts}"
         if [[ ${#compose_files[@]} -gt 2 ]]; then
             echo "  firebase  test-only keys of e2e/firebase/, Firebase project janaza-e2e (e2e tests only)"
             echo "  fcm       fake FCM on http://127.0.0.1:${FAKE_FCM_PORT:-8091}, test-only service account of e2e/fcm/"
