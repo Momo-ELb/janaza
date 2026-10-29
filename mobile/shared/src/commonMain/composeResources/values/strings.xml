@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UI strings, French source (ADR 0008, point 1). Every key exists here first.
+  Translation status per key and per language: ../../../../translations.yaml (shared/translations.yaml).
+  values-nl, values-ar and values-tr receive only texts with the status "relu": until then they stay empty and the app
+  falls back to French. Claude Code never writes Arabic or Turkish text.
+  No automatic upper-casing in the UI (Turkish i/İ, Arabic has no case): write the case here.
+-->
+<resources>
+    <!-- A1: entry screen of the 72-hour journey -->
+    <string name="entry_title">Les premières 72 heures</string>
+    <string name="entry_intro">Répondez à deux questions. Vous verrez ensuite les étapes, dans l’ordre.</string>
+    <string name="entry_question_place">Où a eu lieu le décès&#160;?</string>
+    <string name="entry_region_label">Région</string>
+    <string name="region_brussels">Bruxelles</string>
+    <string name="region_flanders">Flandre</string>
+    <string name="region_wallonia">Wallonie</string>
+    <string name="entry_place_label">Lieu</string>
+    <string name="place_hospital">À l’hôpital</string>
+    <string name="place_home">À domicile</string>
+    <string name="entry_question_destination">Quelle destination envisagez-vous&#160;?</string>
+    <string name="destination_burial_belgium">Inhumation en Belgique</string>
+    <string name="destination_repatriation_morocco">Rapatriement au Maroc</string>
+    <string name="destination_repatriation_turkey">Rapatriement en Turquie</string>
+    <string name="destination_other">Autre pays</string>
+    <string name="destination_undecided">Pas encore décidé</string>
+    <string name="entry_destination_hint">Vous pourrez changer d’avis plus tard.</string>
+    <string name="entry_continue">Voir les étapes</string>
+    <string name="entry_continue_hint">Répondez aux deux questions pour voir les étapes.</string>
+
+    <!-- A2, A5: checklist step -->
+    <string name="steps_title">Vos étapes</string>
+    <string name="navigate_back">Retour</string>
+    <string name="moment_now">Maintenant</string>
+    <string name="moment_within_24h">Dans les 24 heures</string>
+    <string name="moment_within_72h">Dans les 72 heures</string>
+    <string name="moment_after">Après</string>
+    <string name="step_who_label">Qui</string>
+    <string name="step_where_label">Où</string>
+    <string name="step_documents_label">Documents</string>
+    <string name="step_call_now">Appeler maintenant</string>
+    <!-- TalkBack label of the call button: %1$s = who is called, %2$s = phone number (isolated left to right). -->
+    <string name="step_call_now_description">Appeler maintenant&#160;: %1$s, %2$s</string>
+
+    <!-- M3-02 spike: fictitious step, no real rule (CLAUDE.md, fictitious data only). -->
+    <string name="sample_step_title">Exemple fictif&#160;: prévenir le service d’exemple</string>
+    <string name="sample_step_who">Un proche, au choix de la famille (exemple)</string>
+    <string name="sample_step_where">Service fictif, rue de l’Exemple 1, 1000 Bruxelles</string>
+    <string name="sample_step_document_1">Document d’exemple A</string>
+    <string name="sample_step_document_2">Document d’exemple B, en deux copies</string>
+    <string name="sample_step_contact">Service fictif</string>
+    <string name="sample_step_hours">Joignable 24 h sur 24 (exemple)</string>
+</resources>

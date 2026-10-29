@@ -1,0 +1,28 @@
+# Overrides on top of detekt's default rules (buildUponDefaultConfig = true). Same base as backend/config/detekt.
+
+style:
+  MaxLineLength:
+    # Same limit as ktlint (.editorconfig, ktlint_official style).
+    maxLineLength: 140
+  MagicNumber:
+    # Design tokens (colours, type scale, dimensions) are named properties.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/test/**']
+  UnusedPrivateFunction:
+    # @Preview functions are used by the IDE only.
+    ignoreAnnotated: ['Preview']
+
+naming:
+  FunctionNaming:
+    # Composable functions are nouns in PascalCase (Compose API guidelines).
+    ignoreAnnotated: ['Composable']
+    # Test names are sentences in backticks. Default excludes plus androidHostTest (Android-KMP library plugin).
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**']
+
+complexity:
+  LongParameterList:
+    # Composables take their state and callbacks as parameters (state hoisting).
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']

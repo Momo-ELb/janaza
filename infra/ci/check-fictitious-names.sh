@@ -31,7 +31,8 @@
 # next to validation messages, InvalidParameterException("deceasedDisplay", "requires consentName = true"), not names.
 # Inside the scope, a file that cannot be read as UTF-8 text (binary, UTF-16, Latin-1) or that exceeds 5 MB fails the
 # check: it could hold a name the check cannot see. Split a large dump; keep binary files (an image, a compressed dump)
-# out of these paths. Visual snapshots (RTL rendering tests) will need an explicit decision when they arrive.
+# out of these paths. Visual snapshots (RTL rendering tests) live in mobile/androidApp/screenshots/, outside the
+# scope; they must never be stored under a test folder, where binary files are rejected (M3-02).
 #
 # Deceased-name field: an identifier whose name, ignoring case, "_", "-" and "$", ends with deceased + display,
 # displayname, name, fullname, firstname, lastname, givenname, familyname, surname or namemarker: deceased_display,

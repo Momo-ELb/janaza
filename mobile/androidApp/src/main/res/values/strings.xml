@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android resources: only what the system reads before Compose starts (launcher label). Every UI text lives in
+  shared/src/commonMain/composeResources (ADR 0008). Translation status: androidApp/translations.yaml.
+-->
+<resources>
+    <string name="app_name">Janaza BE</string>
+</resources>

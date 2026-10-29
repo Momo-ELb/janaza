@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UI strings, language "tr". Only texts with the status "relu" (reviewed by a native speaker, with reviewer and date) are
+  copied here from shared/translations.yaml (ADR 0008, point 3). No key has that status yet: the app falls back to
+  French. Do not add an empty string: it would replace the French fallback with nothing.
+-->
+<resources>
+</resources>

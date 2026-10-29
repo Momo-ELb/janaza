@@ -70,20 +70,31 @@ Les actions sont épinglées par version majeure, comme dans StageKamp.
 
 StageKamp n'a pas encore de module mobile : ces versions sont choisies ici, et StageKamp reprendra les mêmes à son M2-01.
 
-| Composant | Dernière stable au 2026-10-28 | Source | État | Remarque |
+Figées le 2026-10-29 (M3-01, M3-02) dans `mobile/gradle/libs.versions.toml`, après une nouvelle lecture de Maven Central et du dépôt Maven de Google (date de publication lue sur le POM). Le scaffolding a eu lieu le 2026-10-29, et non du 16 au 27 novembre comme prévu : la règle des deux semaines a donc écarté AGP 9.5.0 et Roborazzi 1.77.0.
+
+| Composant | Version figée | Source | État | Remarque |
 | --- | --- | --- | --- | --- |
-| Kotlin | 2.4.21 | GitHub `JetBrains/kotlin` (2026-10-08), Maven Central | à figer lors du scaffolding (M3-01) | 2.5.0 en bêta. Le backend reste en 2.3.21 : builds Gradle indépendants (ADR 0001 de StageKamp). |
-| Compose Multiplatform | 1.12.2 | GitHub `JetBrains/compose-multiplatform` (2026-10-15), Maven Central | à figer lors du scaffolding (M3-01) | Correspond à Jetpack Compose 1.12.1 (page de compatibilité de kotlinlang.org). 1.13.0 en bêta. |
-| Android Gradle Plugin | 9.5.0 | dépôt Maven de Google (POM publié le 2026-10-28) | à figer lors du scaffolding (M3-01) | Publiée le jour de la vérification. M3-01 (16–27 nov.) la prendra si aucun correctif 9.5.1 n'est sorti ; sinon 9.4.1 (2026-09-18). Compatibilité Kotlin 2.4.21, CMP 1.12.2 et AGP 9.5 à vérifier au scaffolding. |
-| Gradle (mobile) | 9.8.2 | `services.gradle.org` | à figer lors du scaffolding (M3-01) | Même version que le backend, wrapper séparé. |
-| compileSdk / targetSdk | 37 | developer.android.com (Android 17, stable depuis juin 2026) | à figer lors du scaffolding (M3-01) | La date à laquelle Google Play exigera l'API 37 n'a pas été confirmée sur une source officielle. |
-| minSdk | 29 | N18 (Android 10) | à figer lors du scaffolding (M3-01) | ADR 0002. Le template Android d'origine était à 24. |
-| Koin | 4.2.2 | Maven Central (2026-06-15) | à figer lors du scaffolding (M3-01) | Aucune version stable plus récente. |
-| Ktor client | 3.6.0 | Maven Central (2026-09-16) | à figer lors du scaffolding (M3-01) | |
-| SQLDelight | 2.4.1 | Maven Central (2026-10-06) | à figer lors du scaffolding (M3-01) | Cache hors ligne (N4). |
+| Kotlin | 2.4.21 | GitHub `JetBrains/kotlin` (2026-10-08), Maven Central | en place (M3-01) | 2.5.0 en bêta. Le backend reste en 2.3.21 : builds Gradle indépendants (ADR 0001 de StageKamp). Plugin du compilateur Compose à la même version. |
+| Compose Multiplatform | 1.12.2 | GitHub `JetBrains/compose-multiplatform`, Maven Central (POM du 2026-10-15) | en place (M3-01) | Deux semaines pile le 2026-10-29. Sur Android, `org.jetbrains.compose.ui` 1.12.2 tire `androidx.compose.ui` 1.12.1 (POM vérifié). 1.13.0 en bêta. |
+| Material 3 (Compose Multiplatform) | 1.9.0 (`org.jetbrains.compose.material3:material3`) | Maven Central | en place (M3-01) | Le plugin CMP ne fournit plus d'alias `compose.material3`, et Material 3 a sa propre numérotation : 1.9.0 est la dernière stable (1.10 à 1.13 en alpha ou bêta). Sur Android, elle tire `androidx.compose.material3` 1.4.0 (la 1.5 est en bêta). |
+| Icônes Material | 1.7.3 (`org.jetbrains.compose.material:material-icons-core`) | Maven Central | en place (M3-01) | Dernière version publiée ; le jeu de base suffit et contient `Icons.AutoMirrored` (RTL, ADR 0008). Pas d'`icons-extended`. |
+| Android Gradle Plugin | 9.4.1 | dépôt Maven de Google (POM du 2026-09-18) | en place (M3-01) | 9.5.0 (POM du 2026-10-28) attend jusqu'au 2026-11-11. Plugins `com.android.application` et `com.android.kotlin.multiplatform.library`, Kotlin intégré à AGP (pas de plugin `kotlin-android`). Build vérifié avec Kotlin 2.4.21, CMP 1.12.2 et compileSdk 37. |
+| Gradle (mobile) | 9.8.2 | `services.gradle.org` | en place (M3-01) | Même version et même JVM de daemon (Temurin 25) que le backend, wrapper séparé dans `mobile/gradle/`. |
+| compileSdk / targetSdk | 37 | developer.android.com (Android 17, stable depuis juin 2026) | en place (M3-01) | La date à laquelle Google Play exigera l'API 37 n'a pas été confirmée sur une source officielle. |
+| minSdk | 29 | N18 (Android 10) | en place (M3-01) | ADR 0002. Le template Android d'origine était à 24. |
+| Koin | 4.2.2 (BoM `io.insert-koin:koin-bom`) | Maven Central (2026-06-15) | en place (M3-01) | `koin-core`, `koin-android`, `koin-compose-viewmodel`, `koin-test`. |
+| Ktor client | 3.6.0 | Maven Central (2026-09-16) | en place (M3-01) | Moteur OkHttp (tire OkHttp 5.5.0, qui déclare la permission INTERNET : retirée du manifeste tant qu'aucun appel n'existe). `ktor-client-mock` pour les tests. |
+| SQLDelight | 2.4.1 | Maven Central (2026-10-06) | en place (M3-01) | Cache hors ligne (N4). `android-driver` dans l'app, `sqlite-driver` (JDBC) pour les tests sur la JVM. |
+| kotlinx-coroutines | 1.11.0 | Maven Central (2026-05-07) | en place (M3-01) | |
+| Cycle de vie KMP (ViewModel) | 2.11.0 (`org.jetbrains.androidx.lifecycle`) | Maven Central (2026-07-13) | en place (M3-01) | `lifecycle-viewmodel` et `lifecycle-viewmodel-compose`. |
+| AndroidX Activity Compose | 1.13.0 | dépôt Maven de Google (2026-03-11) | en place (M3-01) | |
 | MapLibre pour Compose | 0.20.0 (`org.maplibre.compose:maplibre-compose`) | GitHub `maplibre/maplibre-compose` (2026-10-10), Maven Central | à figer lors du scaffolding (M3-07) | **Avant la 1.0** : l'API peut changer d'une version mineure à l'autre. Les anciennes coordonnées `dev.sargunv.maplibre-compose` s'arrêtent à 0.10.4 (2025-07) : ne pas les utiliser. La source des tuiles est choisie en M3-07. |
-| Tests de capture d'écran | Roborazzi 1.77.0 | GitHub `takahirom/roborazzi` (2026-10-22), Maven Central | à figer lors du scaffolding (M3-02) | Sur Robolectric 4.17 (Maven Central, 2026-09-10), qui accepte les qualificatifs de langue, `ldrtl` et l'échelle de police. Le rendu de la pseudo-locale `ar-XB` sous Robolectric est à confirmer dans le spike (ADR 0008). Écartés : Compose Preview Screenshot Testing de Google (0.0.1-alpha16, encore en alpha) et Paparazzi (1.3.5 de 2024-11, 2.0 en alpha). |
-| Kover | 0.9.11 | GitHub `Kotlin/kotlinx-kover` (2026-09-29) | à figer lors du scaffolding (M3-01) | Même remarque que pour le backend sur le portail des plugins Gradle. |
+| Tests de capture d'écran | Roborazzi 1.76.0 | GitHub `takahirom/roborazzi`, Maven Central (POM du 2026-09-29) | en place (M3-02) | 1.77.0 (POM du 2026-10-22) attend jusqu'au 2026-11-05. Images de référence dans `mobile/androidApp/screenshots/` ; `roborazzi.test.verify=true` fait échouer le build sur une différence. Écartés : Compose Preview Screenshot Testing de Google (0.0.1-alpha16, encore en alpha) et Paparazzi (1.3.5 de 2024-11, 2.0 en alpha). |
+| Robolectric | 4.17 | Maven Central (2026-09-10) | en place (M3-02) | Accepte les qualificatifs `ar-rXB` et `en-rXA` et `@Config(fontScale = …)`, et fournit Android 17. Les tests tournent pourtant en **API 36** (`robolectric.properties`) : Espresso, tiré par les tests Compose (3.5.1, et encore 3.7.0), appelle `InputManager.getInstance()`, supprimée dans Android 17. Sur JDK 25, la JVM des tests reçoit `--add-exports=java.base/jdk.internal.access=ALL-UNNAMED`. Résultats du spike : `docs/specs/M3-02-spike-rtl.md`. |
+| Tests Compose sur la JVM | `androidx.compose.ui:ui-test-junit4` et `ui-test-manifest` 1.12.1 | dépôt Maven de Google (2026-09-09) | en place (M3-01) | Même version que l'UI Compose tirée par CMP 1.12.2. Règles `junit4.v2` (les anciennes sont dépréciées en 1.12). JUnit 4.13.2. |
+| SnakeYAML (tests) | 2.7 | Maven Central (2026-08-30) | en place (M3-01) | Lecture de `translations.yaml` par `TranslationStatusTest` (ADR 0008, point 4). |
+| ktlint / detekt | 1.8.0 (plugin 14.2.0) / 2.0.0-alpha.6 | comme le backend | en place (M3-01) | Mêmes versions et même base de règles que `backend/`. Exceptions mobiles : nommage des fonctions `@Composable`, source set `androidHostTest`. |
+| Kover | 0.9.11 | GitHub `Kotlin/kotlinx-kover` (2026-09-29) | à figer avec la sélection des checklists (M3-04) | Pas ajouté en M3-01 : il n'y a encore aucune règle à couvrir à 100 %, et sa prise en charge des tests `androidHostTest` du plugin `com.android.kotlin.multiplatform.library` reste à vérifier. Même remarque que pour le backend sur le portail des plugins Gradle. |
 | Firebase Android BoM | 35.1.0 | dépôt Maven de Google (2026-10-21) | à figer lors du scaffolding (M3-09) | Auth et Messaging seulement, sans Analytics ni Crashlytics (ADR 0007). |
 
 ## Web (`/web-admin`, `/web-public`)
@@ -116,4 +127,4 @@ StageKamp n'a pas encore de module mobile : ces versions sont choisies ici, et S
 ## Non vérifié
 
 - La date à laquelle Google Play exigera `targetSdk` 37 : aucune source officielle trouvée le 2026-10-28.
-- La compatibilité croisée Kotlin 2.4.21, Compose Multiplatform 1.12.2 et AGP 9.5.0 : à confirmer par le build de M3-01.
+- La compatibilité croisée Kotlin 2.4.21, Compose Multiplatform 1.12.2 et AGP 9.5.0 : non testée. Le build de M3-01 confirme AGP 9.4.1 ; AGP 9.5.0 est à essayer après le 2026-11-11.

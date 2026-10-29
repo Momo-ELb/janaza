@@ -1,0 +1,16 @@
+# Translation status of the UI strings of mobile/androidApp (ADR 0008, point 3).
+#
+# Source, in French: src/main/res/values/strings.xml. Every French key has one entry per other language:
+#   status     a_traduire: no text yet, the app shows the French text;
+#              a_relire: draft not yet reviewed by a native speaker ("text" holds it; Claude Code may propose
+#              one in Dutch only);
+#              relu: reviewed by a native speaker ("reviewer" and "date" required); the text is then copied into
+#              values-<language>/strings.xml, the only place it lives.
+#   fr_sha256  a_relire and relu only: SHA-256 (hex) of the French text the translation starts from. When the
+#              French text changes, it no longer matches and the translation goes back to a_relire.
+# Claude Code never writes Arabic or Turkish text (ADR 0008, point 2). Checked by TranslationStatusTest.
+keys:
+  app_name:
+    nl: {status: a_traduire}
+    ar: {status: a_traduire}
+    tr: {status: a_traduire}

@@ -1,0 +1,5 @@
+# Mobile additions to the root .editorconfig (not root = true: the repository settings still apply).
+
+[*.{kt,kts}]
+# Composable functions are nouns in PascalCase (Compose API guidelines); detekt has the same exception.
+ktlint_function_naming_ignore_when_annotated_with = Composable
