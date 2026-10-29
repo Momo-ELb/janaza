@@ -1,0 +1,83 @@
+name: Content
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - ".github/workflows/content.yml"
+      - "infra/ci/check-ar-tr-authors.sh"
+  pull_request:
+    paths:
+      - "content/**"
+      - ".github/workflows/content.yml"
+      - "infra/ci/check-ar-tr-authors.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate content
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: the base version of content/ and the commits that the AR/TR authors check reads.
+          fetch-depth: 0
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # The commit to compare with (M2-11 spec, section 6): the base of a pull request, the previous head of main on a
+      # push. None on a manual run, nor on the first push (all zeros): the rules of section 5 are then skipped.
+      - name: Find the base commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSH_BEFORE}"
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
+            echo "sha=$base" >> "$GITHUB_OUTPUT"
+          fi
+
+      # An empty folder when the base commit has no content/ yet: every checklist is then new.
+      - name: Extract the base version of content/
+        if: steps.base.outputs.sha != ''
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          mkdir -p backend/build/base-content
+          if git cat-file -e "$BASE:content" 2>/dev/null; then
+            git archive "$BASE" content | tar -x --strip-components=1 -C backend/build/base-content
+          fi
+
+      - name: Validate content
+        working-directory: backend
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          if [ -n "$BASE" ]; then
+            ./gradlew validateContent --args="--content=../content --base=build/base-content"
+          else
+            ./gradlew validateContent --args="--content=../content"
+          fi
+
+      # ADR 0008, point 4: a commit with the trailer Co-Authored-By: Claude adds or changes no Arabic or Turkish text.
+      - name: Check the authors of the AR and TR texts
+        if: steps.base.outputs.sha != ''
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: infra/ci/check-ar-tr-authors.sh "$BASE" "$GITHUB_SHA"

@@ -1,0 +1,27 @@
+# Cas de test FICTIF (M2-11) : la checklist « pas encore décidé », brouillon sans relecteur et sans summary.
+region: BRUSSELS
+destination: UNDECIDED
+status: DRAFT
+reviewers: []
+steps:
+  - id: fictif-choisir-destination
+    moment: NOW
+    title:
+      fr: "Fictif : choisir entre inhumation et rapatriement"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Fictif famille, avec la mosquée choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: FREE
+    calls:
+      - kind: MOSQUE
+    sources:
+      - label: Mosquée Fictif, entretien
+    verified_at: 2026-10-28
+    reviewed_by: []

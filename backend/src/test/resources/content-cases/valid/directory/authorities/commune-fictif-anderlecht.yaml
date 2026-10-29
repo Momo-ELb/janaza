@@ -1,0 +1,24 @@
+# Cas de test FICTIF (M2-11) : la fiche COMMUNE d'Anderlecht du cas.
+type: COMMUNE
+name:
+  fr: Commune Fictif d'Anderlecht
+  nl: Gemeente Fictief Anderlecht
+region: BRUSSELS
+commune: "21001"
+address: Place Fictive 1, 1070 Anderlecht
+location:
+  lat: 50.836
+  lon: 4.308
+contacts:
+  phones:
+    - number: "+3220000001"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "12:00"
+  website: https://www.example.org/etat-civil
+sources:
+  - label: Page Fictif de l'état civil
+    url: https://www.example.org/etat-civil
+verified_at: 2026-10-28

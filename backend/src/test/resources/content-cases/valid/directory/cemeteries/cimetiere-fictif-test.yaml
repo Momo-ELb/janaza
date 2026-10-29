@@ -1,0 +1,48 @@
+# Cas de test FICTIF (M2-11) : cimetière géré par l'intercommunale fictive du cas.
+name:
+  fr: Cimetière Fictif de test
+  nl: Begraafplaats Fictief test
+commune: "21001"
+manager: intercommunale-fictif-test
+status: EXISTING
+plot_type: MULTIFAITH
+address: Avenue Fictive 3, 1070 Anderlecht
+location:
+  lat: 50.818
+  lon: 4.284
+conditions:
+  residents:
+    rule: RESIDENTS_ONLY
+    communes: ["21001", "21012"]
+  concession:
+    rule: REQUIRED
+    bodies: 3
+    durations_years: [30, 50]
+  shroud: UNKNOWN
+  orientation: UNKNOWN
+places:
+  count: 120
+  sources:
+    - label: Rapport annuel Fictif
+      url: https://www.example.org/rapport
+  verified_at: 2026-10-20
+contacts:
+  phones:
+    - number: "+3220000005"
+      label: CEMETERY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "12:00"
+        - days: [SA]
+          opens: "20:00"
+          closes: "24:00"
+note:
+  fr: Fictif précision sur les conditions, à vérifier auprès du gestionnaire.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Page Fictif du gestionnaire
+    url: https://www.example.org/cimetiere
+verified_at: 2026-10-28

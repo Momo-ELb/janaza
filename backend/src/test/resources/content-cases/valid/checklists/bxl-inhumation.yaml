@@ -1,0 +1,174 @@
+# Cas de test FICTIF (M2-11) : une checklist PUBLISHED relue par une pompe funèbre et une mosquée fictives, qui renvoie
+# vers les autres fiches du cas. Textes, relecteurs et sources inventés ; jamais importé.
+region: BRUSSELS
+destination: BURIAL_BE
+status: PUBLISHED
+reviewers:
+  - id: pf-fictif-2026-10
+    type: FUNERAL_HOME
+    name: Pompes funèbres Fictif
+    reviewed_at: 2026-10-28
+  - id: mosquee-fictif-2026-10
+    type: MOSQUE
+    name: Mosquée Fictif
+    reviewed_at: 2026-10-28
+  - id: association-fictif-2026-09
+    type: OTHER
+    name: Association Fictif
+    reviewed_at: 2026-09-15
+retired_step_ids: [fictif-etape-retiree]
+summary:
+  delay:
+    text:
+      fr: Fictif délai habituel entre le décès et l'inhumation.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Pompe funèbre Fictif, entretien
+    verified_at: 2026-10-28
+  cost:
+    cost:
+      kind: RANGE
+      min_eur: 2000
+      max_eur: 2000
+      note:
+        fr: Fictif coût qui dépend de la commune.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Règlement-tarif Fictif
+        url: https://www.example.org/reglement-tarif
+    verified_at: 2026-10-28
+  documents:
+    items:
+      - role: RECEIVE
+        text:
+          fr: Fictif permis d'inhumer
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    sources:
+      - label: Ordonnance Fictif du 29/11/2018, art. 21
+        url: https://www.example.org/ordonnance
+    verified_at: 2026-10-28
+  attendance:
+    text:
+      fr: Fictif règle sur les proches qui peuvent assister.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Gestionnaire Fictif de cimetière, appel
+    verified_at: 2026-10-28
+    to_verify:
+      ask:
+        kind: CEMETERY
+        key: cimetiere-fictif-test
+  reviewed_by: [pf-fictif-2026-10, mosquee-fictif-2026-10]
+steps:
+  - id: fictif-constat
+    moment: NOW
+    death_places: [HOME, OTHER]
+    title:
+      fr: "Fictif : faire constater le décès par un médecin"
+      nl:
+        status: a_relire
+        text: "Fictief: het overlijden laten vaststellen door een arts"
+        fr_hash: fedc910fb0532be4
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: |-
+        Fictif première ligne du détail.
+        Fictif deuxième ligne du détail.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Fictif proche qui fait la démarche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Fictif attestation de décès
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: RANGE
+      min_eur: 0
+      max_eur: 100
+    calls:
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance Fictif du 29/11/2018, art. 3
+        url: https://www.example.org/ordonnance
+    verified_at: 2026-10-28
+    reviewed_by: [pf-fictif-2026-10, mosquee-fictif-2026-10]
+  - id: fictif-declaration
+    moment: WITHIN_24H
+    title:
+      fr: "Fictif : déclarer le décès à la commune"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Fictif proche ou pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Fictif service de l'état civil.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Fictif pièce d'identité du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: FREE
+    calls:
+      - kind: COMMUNE
+      - kind: COMMUNE
+        key: commune-fictif-anderlecht
+      - kind: CONSULATE
+        key: consulat-fictif-test
+    sources:
+      - label: Page régionale Fictif
+        url: https://www.example.org/page-regionale
+    verified_at: 2026-10-28
+    to_verify:
+      ask:
+        kind: INTERCOMMUNALE
+        key: intercommunale-fictif-test
+    reviewed_by: [pf-fictif-2026-10, mosquee-fictif-2026-10]
+  - id: fictif-inhumation
+    moment: WITHIN_72H
+    title:
+      fr: "Fictif : inhumer au cimetière choisi"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Fictif pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+    calls:
+      - kind: CEMETERY
+        key: cimetiere-fictif-test
+    sources:
+      - label: Gestionnaire Fictif de cimetière, appel
+    verified_at: 2026-10-28
+    reviewed_by: [pf-fictif-2026-10, mosquee-fictif-2026-10]

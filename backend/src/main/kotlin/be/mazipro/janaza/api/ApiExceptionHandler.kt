@@ -2,16 +2,25 @@ package be.mazipro.janaza.api
 
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.TypeMismatchException
+import org.springframework.core.MethodParameter
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
+import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.HttpMediaTypeNotAcceptableException
+import org.springframework.web.HttpMediaTypeNotSupportedException
+import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import org.springframework.web.servlet.resource.NoResourceFoundException
@@ -72,7 +81,11 @@ data class ParameterError(
     val message: String,
 )
 
-/** Errors as RFC 9457 problem details (application/problem+json), with one handler per problem type. */
+/**
+ * Errors as RFC 9457 problem details (application/problem+json), with one handler per problem type. Every problem that
+ * Spring MVC would build itself gets a type of the API and a fixed title and detail, never Spring's own message (M2-13,
+ * section 8): the body holds type, title, status, detail and instance, plus errors on a 400.
+ */
 @Suppress("TooManyFunctions")
 @RestControllerAdvice
 class ApiExceptionHandler : ResponseEntityExceptionHandler() {
@@ -187,6 +200,74 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         return ResponseEntity.badRequest().body(invalidParameters(listOf(error)))
     }
 
+    // A required query parameter that the request leaves out, or sends empty.
+    override fun handleMissingServletRequestParameter(
+        ex: MissingServletRequestParameterException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> = ResponseEntity.badRequest().body(invalidParameters(listOf(ParameterError(ex.parameterName, "is required"))))
+
+    // Request parameters that a validation annotation of the controller method refuses (@Min, @Pattern...), each reported
+    // on its own name. A return value that breaks its constraints is a server error: Spring's 500 stays.
+    override fun handleHandlerMethodValidationException(
+        ex: HandlerMethodValidationException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        if (ex.isForReturnValue) return super.handleHandlerMethodValidationException(ex, headers, status, request)
+        val errors =
+            ex.parameterValidationResults
+                .map { ParameterError(requestName(it.methodParameter), "invalid value") }
+                .distinct()
+                .ifEmpty { listOf(ParameterError("parameters", "invalid value")) }
+        return ResponseEntity.badRequest().body(invalidParameters(errors))
+    }
+
+    // A method that an existing route does not accept. Spring's Allow header is kept; the detail does not repeat the method.
+    override fun handleHttpRequestMethodNotSupported(
+        ex: HttpRequestMethodNotSupportedException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> =
+        ResponseEntity
+            .status(HttpStatus.METHOD_NOT_ALLOWED)
+            .headers(headers)
+            .body(problem(HttpStatus.METHOD_NOT_ALLOWED, METHOD_NOT_ALLOWED_TYPE, "Method not allowed", METHOD_NOT_ALLOWED_DETAIL))
+
+    // An Accept header without JSON. The problem itself is application/problem+json whatever the client accepts.
+    override fun handleHttpMediaTypeNotAcceptable(
+        ex: HttpMediaTypeNotAcceptableException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> =
+        ResponseEntity
+            .status(HttpStatus.NOT_ACCEPTABLE)
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problem(HttpStatus.NOT_ACCEPTABLE, NOT_ACCEPTABLE_TYPE, "Not acceptable", NOT_ACCEPTABLE_DETAIL))
+
+    // A request body in another format than JSON. Accept says which one the API reads, not the list of Spring's converters.
+    override fun handleHttpMediaTypeNotSupported(
+        ex: HttpMediaTypeNotSupportedException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any> =
+        ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+            .body(
+                problem(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    UNSUPPORTED_MEDIA_TYPE_TYPE,
+                    "Unsupported media type",
+                    UNSUPPORTED_MEDIA_TYPE_DETAIL,
+                ),
+            )
+
     // An unknown route, whatever its method: the static resource handler answers every path that no controller maps, and
     // Spring's own problem would name it ("No static resource ...").
     override fun handleNoResourceFoundException(
@@ -206,6 +287,25 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
     private fun unknownRoute(headers: HttpHeaders): ResponseEntity<Any> =
         ResponseEntity.status(HttpStatus.NOT_FOUND).headers(headers).body(notFound(UNKNOWN_ROUTE_DETAIL))
+
+    private fun problem(
+        status: HttpStatus,
+        type: URI,
+        title: String,
+        detail: String,
+    ): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(status, detail).apply {
+            this.type = type
+            this.title = title
+        }
+
+    /** The name a client sends a parameter under: the name of its annotation, or else the name in the code. */
+    private fun requestName(parameter: MethodParameter): String {
+        val annotated =
+            parameter.getParameterAnnotation(RequestParam::class.java)?.let { it.name.ifEmpty { it.value } }
+                ?: parameter.getParameterAnnotation(PathVariable::class.java)?.let { it.name.ifEmpty { it.value } }
+        return annotated?.ifEmpty { null } ?: parameter.parameterName ?: "parameter"
+    }
 
     private fun notFound(detail: String): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail).apply {
@@ -245,8 +345,15 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         val LIMIT_REACHED_TYPE: URI = URI.create("/problems/limit-reached")
         val REQUEST_REJECTED_TYPE: URI = URI.create("/problems/request-rejected")
         val SERVICE_UNAVAILABLE_TYPE: URI = URI.create("/problems/service-unavailable")
+        val METHOD_NOT_ALLOWED_TYPE: URI = URI.create("/problems/method-not-allowed")
+        val NOT_ACCEPTABLE_TYPE: URI = URI.create("/problems/not-acceptable")
+        val UNSUPPORTED_MEDIA_TYPE_TYPE: URI = URI.create("/problems/unsupported-media-type")
 
         /** The detail of the not-found problem for a URL that no route maps, whatever the method. */
         const val UNKNOWN_ROUTE_DETAIL = "No resource exists at this URL"
+
+        const val METHOD_NOT_ALLOWED_DETAIL = "This URL does not accept this HTTP method"
+        const val NOT_ACCEPTABLE_DETAIL = "This resource is only available as application/json"
+        const val UNSUPPORTED_MEDIA_TYPE_DETAIL = "The request body must be application/json"
     }
 }
