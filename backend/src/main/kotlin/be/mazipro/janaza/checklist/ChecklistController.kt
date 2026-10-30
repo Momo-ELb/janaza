@@ -6,7 +6,6 @@ import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.IF_NONE_MATCH_D
 import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.NOT_MODIFIED_DESCRIPTION
 import be.mazipro.janaza.api.PROBLEM_JSON
 import be.mazipro.janaza.api.Problem
-import be.mazipro.janaza.api.revalidated
 import be.mazipro.janaza.content.Destination
 import be.mazipro.janaza.content.Language
 import be.mazipro.janaza.content.Region
@@ -71,7 +70,7 @@ class ChecklistController(
         @Parameter(description = "Region of the death") @PathVariable region: Region,
         @Parameter(description = "Burial in Belgium, repatriation, or not decided yet") @PathVariable destination: Destination,
         @Parameter(description = LANG_DESCRIPTION) @RequestParam lang: Language,
-    ): ResponseEntity<ChecklistView> = revalidated(service.checklist(region, destination, lang))
+    ): ResponseEntity<ChecklistView> = ResponseEntity.ok(service.checklist(region, destination, lang))
 
     companion object {
         /** Documentation of the lang parameter of the content routes. */

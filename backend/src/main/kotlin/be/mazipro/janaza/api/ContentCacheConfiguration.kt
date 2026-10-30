@@ -7,15 +7,18 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.CacheControl
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
-import org.springframework.http.ResponseEntity
 import org.springframework.web.filter.ShallowEtagHeaderFilter
 import java.io.InputStream
 
 /**
  * Revalidation of the public content (ADR 0006, amendment of 2026-10-29, point 9; M2-12 spec, section 4): a strong ETag
- * computed on the body of a 200, and 304 without body when If-None-Match is current. The app revalidates its offline copy
- * at every opening and downloads only what changed (N4). Problems get neither ETag nor Cache-Control.
+ * computed on the body of a 200, `Cache-Control: no-cache`, and 304 without body when If-None-Match is current. The app
+ * revalidates its offline copy at every opening and downloads only what changed (N4).
+ *
+ * Both headers are written here, once the answer is known to be a success, never by the controllers: a 406 found while
+ * writing the body, or any other problem, carries neither (M2-12 amendment of 2026-10-29, point 4).
  */
 @Configuration(proxyBeanMethods = false)
 class ContentCacheConfiguration {
@@ -24,8 +27,9 @@ class ContentCacheConfiguration {
         FilterRegistrationBean<ShallowEtagHeaderFilter>(HeadAwareEtagFilter()).apply { addUrlPatterns(*CONTENT_URL_PATTERNS) }
 
     /**
-     * Spring's filter tags the answers to GET only: a HEAD gets the same ETag as the GET it mirrors (and 304 on a current
-     * If-None-Match), its body being computed then dropped by the servlet container.
+     * Spring's filter tags the successful answers to GET only: a HEAD gets the same headers as the GET it mirrors (and
+     * 304 on a current If-None-Match), its body being computed then dropped by the servlet container. An answer that gets
+     * an ETag gets `Cache-Control: no-cache` with it, and keeps it on the 304 derived from it.
      */
     private class HeadAwareEtagFilter : ShallowEtagHeaderFilter() {
         override fun isEligibleForEtag(
@@ -42,7 +46,10 @@ class ContentCacheConfiguration {
                 } else {
                     request
                 }
-            return super.isEligibleForEtag(asGet, response, responseStatusCode, inputStream)
+            val eligible = super.isEligibleForEtag(asGet, response, responseStatusCode, inputStream)
+            // Spring asks this once, right before it writes the ETag: the place where the answer is known to be a success.
+            if (eligible) response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().headerValue)
+            return eligible
         }
     }
 
@@ -71,6 +78,3 @@ class ContentCacheConfiguration {
         const val NOT_MODIFIED_DESCRIPTION = "Not modified: the ETag sent in If-None-Match is still current. No body."
     }
 }
-
-/** A 200 with [body] that a client may keep but must revalidate before use (`Cache-Control: no-cache`). */
-fun <T : Any> revalidated(body: T): ResponseEntity<T> = ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(body)

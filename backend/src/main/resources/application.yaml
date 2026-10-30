@@ -2,8 +2,9 @@ spring:
   application:
     name: janaza-backend
   config:
-    # Local runs (./gradlew bootRun) read the same variables as Compose.
-    import: optional:file:../infra/.env[.properties]
+    # Local runs (./gradlew bootRun) read the same variables as Compose. The tests point JANAZA_ENV_FILE to a file that
+    # does not exist (build.gradle.kts): the developer's settings never change their results (M2-12 amendment, point 5).
+    import: optional:file:${JANAZA_ENV_FILE:../infra/.env}[.properties]
   datasource:
     # Host port 5433 by default: StageKamp's database keeps 5432, so that both stacks run side by side.
     # logServerErrorDetail=false (ADR 0003, point 1): a violated constraint no longer copies the row ("Failing row contains
@@ -59,12 +60,25 @@ janaza:
     serve-drafts: ${JANAZA_CONTENT_SERVE_DRAFTS:false}
     # Commit of the image, recorded in content_import; empty outside an image built with GIT_COMMIT.
     git-commit: ${GIT_COMMIT:}
+    # An import that would withdraw every checklist at once is refused, and the previous content kept, unless this is
+    # true for that deployment only (M2-12 amendment of 2026-10-29, point 3).
+    allow-withdraw-all-checklists: ${JANAZA_CONTENT_ALLOW_WITHDRAW_ALL_CHECKLISTS:false}
 
 logging:
   level:
-    # Spring Security logs requests and authentications at DEBUG and TRACE: never more than INFO, even when the root
-    # level is raised, so that no token reaches a log (N16).
+    # Never more than INFO, even when the root level is raised (LOGGING_LEVEL_ROOT=TRACE on a night of incident): at
+    # DEBUG and TRACE these loggers print request bodies, handler arguments, resolved exceptions, SQL parameters or raw
+    # request bytes, so a report comment, a name, a short id or a token (ADR 0003, point 1; N16; M2-14 amendment of
+    # 2026-10-29, point 3). ReportLogsTests checks it at root TRACE.
     org.springframework.security: INFO
+    org.springframework.web: INFO
+    org.springframework.http: INFO
+    org.springframework.jdbc: INFO
+    org.postgresql: INFO
+    org.apache.coyote: INFO
+    org.apache.tomcat: INFO
+    org.apache.catalina: INFO
+    org.hibernate: INFO
 
 management:
   endpoints:

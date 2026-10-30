@@ -15,6 +15,7 @@ import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -114,10 +115,10 @@ class ReportApiTests
 
         @Test
         fun `M2-14 requires exactly one target`() {
-            val oneTarget = "target" to "exactly one of organizationId, cemeteryKey and announcementId is required"
+            val oneTarget = "target" to "exactly one of organizationId, cemeteryKey and announcementShortId is required"
             assertInvalid("""{"type": "OTHER"}""", oneTarget)
             assertInvalid("""{"organizationId": "$organization", "cemeteryKey": "$CEMETERY", "type": "OTHER"}""", oneTarget)
-            assertInvalid("""{"organizationId": "$organization", "announcementId": "${UUID.randomUUID()}", "type": "OTHER"}""", oneTarget)
+            assertInvalid("""{"organizationId": "$organization", "announcementShortId": "$SHORT_ID", "type": "OTHER"}""", oneTarget)
         }
 
         @Test
@@ -131,16 +132,23 @@ class ReportApiTests
         }
 
         @Test
-        fun `M2-14 C6 an announcement is unknown until M2-16, and a type of the other target is refused`() {
-            val announcement = UUID.randomUUID()
+        fun `M2-14 C6 an announcement is unknown until M2-16, whatever its short id, and a type of the other target is refused`() {
             assertInvalid(
-                """{"announcementId": "$announcement", "type": "NAME_WITHOUT_CONSENT"}""",
-                "announcementId" to "unknown announcement",
+                """{"announcementShortId": "$SHORT_ID", "type": "NAME_WITHOUT_CONSENT"}""",
+                "announcementShortId" to "unknown announcement",
             )
+            // A malformed short id gets the same answer as an unknown, expired or withdrawn one (ADR 0003, amendment).
+            assertInvalid("""{"announcementShortId": "x", "type": "WITHDRAWAL_REQUEST"}""", "announcementShortId" to "unknown announcement")
             assertInvalid(
-                """{"announcementId": "$announcement", "type": "CLOSED"}""",
-                "announcementId" to "unknown announcement",
+                """{"announcementShortId": "$SHORT_ID", "type": "CLOSED"}""",
+                "announcementShortId" to "unknown announcement",
                 "type" to "not a report type for this target",
+            )
+            // The UUID of an announcement is never accepted: the field is gone.
+            assertInvalid(
+                """{"announcementId": "${UUID.randomUUID()}", "type": "WITHDRAWAL_REQUEST"}""",
+                "announcementId" to "unknown property",
+                "target" to "exactly one of organizationId, cemeteryKey and announcementShortId is required",
             )
             assertInvalid(
                 """{"organizationId": "$organization", "type": "NAME_WITHOUT_CONSENT"}""",
@@ -150,16 +158,74 @@ class ReportApiTests
         }
 
         @Test
+        fun `M2-14 C6 a report of a name published without consent never carries a comment, not even a blank one`() {
+            val noComment = "comment" to "must be absent for NAME_WITHOUT_CONSENT"
+            assertInvalid(
+                """{"announcementShortId": "$SHORT_ID", "type": "NAME_WITHOUT_CONSENT", "comment": "Fictif Testeur"}""",
+                "announcementShortId" to "unknown announcement",
+                noComment,
+            )
+            assertInvalid(
+                """{"announcementShortId": "$SHORT_ID", "type": "NAME_WITHOUT_CONSENT", "comment": " "}""",
+                "announcementShortId" to "unknown announcement",
+                noComment,
+            )
+            // Whatever the target: the rule follows the type.
+            assertInvalid(
+                """{"organizationId": "$organization", "type": "NAME_WITHOUT_CONSENT", "comment": "${"x".repeat(501)}"}""",
+                "type" to "not a report type for this target",
+                noComment,
+            )
+        }
+
+        @Test
         fun `M2-14 refuses an unknown type, a missing one, and fields of the wrong JSON type`() {
-            val types =
-                "must be one of WRONG_INFO, CLOSED, WRONG_CONTACT, OTHER, WITHDRAWAL_REQUEST, NAME_WITHOUT_CONSENT, " +
-                    "FALSE_ANNOUNCEMENT"
-            assertInvalid("""{"organizationId": "$organization", "type": "SPAM"}""", "type" to types)
-            assertInvalid("""{"organizationId": "$organization", "type": 1}""", "type" to types)
+            assertInvalid("""{"organizationId": "$organization", "type": "SPAM"}""", "type" to TYPES)
+            assertInvalid("""{"organizationId": "$organization", "type": "other"}""", "type" to TYPES)
+            assertInvalid("""{"organizationId": "$organization", "type": 1}""", "type" to "invalid value")
             assertInvalid("""{"organizationId": "$organization"}""", "type" to "is required")
+            assertInvalid("""{"organizationId": "$organization", "type": null}""", "type" to "is required")
             assertInvalid("""{"organizationId": "mosquee-42", "type": "OTHER"}""", "organizationId" to "invalid value")
             assertInvalid("""{"organizationId": "$organization", "type": "OTHER", "comment": 42}""", "comment" to "invalid value")
             assertInvalid("""{"cemeteryKey": 42, "type": "OTHER"}""", "cemeteryKey" to "invalid value")
+        }
+
+        @Test
+        fun `M2-14 an unknown or missing type no longer hides the other errors`() {
+            assertInvalid(
+                """{"type": "SPAM", "telephone": "+32470000000", "comment": "${"x".repeat(501)}"}""",
+                "type" to TYPES,
+                "telephone" to "unknown property",
+                "target" to "exactly one of organizationId, cemeteryKey and announcementShortId is required",
+                "comment" to "must be at most 500 characters",
+            )
+            assertInvalid(
+                """{"cemeteryKey": "Bad_Key", "email": "fictif.testeur@example.test"}""",
+                "type" to "is required",
+                "email" to "unknown property",
+                "cemeteryKey" to "invalid value",
+            )
+        }
+
+        @Test
+        fun `M2-14 S6 quotes back an unknown property only when its name looks like a property name`() {
+            val sentence = "Fictif Testeur est décédé " + "x".repeat(200)
+            val tooLong = "z".repeat(33)
+            report("""{"organizationId": "$organization", "type": "OTHER", "$sentence": 1, "Fictif-Autre": 2, "$tooLong": 3}""")
+                .andExpect {
+                    status { isBadRequest() }
+                    // One error for all the names that are not quoted.
+                    jsonPath("$.errors.length()") { value(1) }
+                    jsonPath("$.errors[0].parameter") { value("body") }
+                    jsonPath("$.errors[0].message") { value("unknown property") }
+                    content { string(not(containsString("Fictif"))) }
+                    content { string(not(containsString(tooLong))) }
+                }
+            assertInvalid(
+                """{"organizationId": "$organization", "type": "OTHER", "telephone_2": 1, "${"y".repeat(32)}": 2}""",
+                "telephone_2" to "unknown property",
+                "y".repeat(32) to "unknown property",
+            )
         }
 
         @Test
@@ -176,12 +242,13 @@ class ReportApiTests
         @Test
         fun `M2-14 reports every independent error at once, and never quotes a value received`() {
             report(
-                """{"cemeteryKey": "Fictif_Cle_Secrete", "announcementId": "${UUID.randomUUID()}", "type": "OTHER", """ +
+                """{"cemeteryKey": "Fictif_Cle_Secrete", "announcementShortId": "$SHORT_ID", "type": "OTHER", """ +
                     """"comment": "${SECRET.repeat(30)}", "telephone": "+32470000000"}""",
             ).andExpect {
                 status { isBadRequest() }
                 jsonPath("$.errors[*].parameter") { value(containsInAnyOrder("telephone", "target", "comment", "cemeteryKey")) }
                 content { string(not(containsString(SECRET))) }
+                content { string(not(containsString(SHORT_ID))) }
                 content { string(not(containsString("Fictif_Cle_Secrete"))) }
                 content { string(not(containsString("+32470000000"))) }
             }
@@ -220,6 +287,35 @@ class ReportApiTests
                 jsonPath("$.type") { value("/problems/too-many-requests") }
             }
             assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM report", Int::class.java))
+        }
+
+        @Test
+        fun `M2-14 counts every request against the global limit, unreadable, too large and in another format included`() {
+            val sent =
+                listOf(
+                    report("""{"organizationId": "$organization", "type": """),
+                    report("""{"organizationId": "$organization", "type": "SPAM"}"""),
+                    report("""{"organizationId": "$organization", "type": "OTHER", "comment": "${"x".repeat(5 * 1024)}"}"""),
+                    mockMvc.post("/api/v1/reports") {
+                        contentType = MediaType.TEXT_PLAIN
+                        content = "Fictif"
+                    },
+                    mockMvc.get("/api/v1/reports"),
+                ).map { it.andReturn().response.status }
+            assertEquals(listOf(400, 400, 413, 415, 405), sent)
+            repeat(ReportRateLimiter.GLOBAL_LIMIT - sent.size - 1) {
+                report("""{"type": "OTHER"}""").andExpect { status { isBadRequest() } }
+            }
+            report("""{"organizationId": "$organization", "type": "OTHER"}""").andExpect { status { isCreated() } }
+
+            // Beyond the limit, nothing is read: neither the body that is too large nor the valid one.
+            report("""{"organizationId": "$organization", "type": "OTHER", "comment": "${"x".repeat(5 * 1024)}"}""").andExpect {
+                status { isTooManyRequests() }
+                header { exists(HttpHeaders.RETRY_AFTER) }
+                jsonPath("$.type") { value("/problems/too-many-requests") }
+            }
+            report("""{"organizationId": "$organization", "type": "OTHER"}""").andExpect { status { isTooManyRequests() } }
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM report", Int::class.java))
         }
 
         @Test
@@ -273,5 +369,12 @@ class ReportApiTests
             const val WITHDRAWN_CEMETERY = "cimetiere-fictif-retire"
             const val SECRET = "Fictif-Commentaire-Secret"
             const val COMMENT = "Le numéro du service ne répond plus"
+
+            /** An announcement's short id (ADR 0005): 10 base62 characters. */
+            const val SHORT_ID = "Fictif0Sid"
+
+            const val TYPES =
+                "must be one of WRONG_INFO, CLOSED, WRONG_CONTACT, OTHER, WITHDRAWAL_REQUEST, NAME_WITHOUT_CONSENT, " +
+                    "FALSE_ANNOUNCEMENT"
         }
     }

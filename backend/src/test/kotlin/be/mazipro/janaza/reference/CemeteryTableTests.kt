@@ -180,6 +180,41 @@ class CemeteryTableTests
                     arguments("no sources", EXISTING + ("sources" to null), Refusal(SqlStates.NOT_NULL, "sources")),
                     arguments("a key that is not a key", EXISTING + ("key" to "Cimetiere_Fictif"), check("cemetery_key_check")),
                     arguments("a note that is not an object", EXISTING + ("note" to "[]"), check("cemetery_note_check")),
+                ) + refusedArrays()
+
+            /** V7: no NULL nor empty element, one element per value, one dimension (a {30,NULL} made the lists fail). */
+            private fun refusedArrays(): List<Arguments> =
+                listOf(
+                    arguments(
+                        "a NULL resident commune",
+                        EXISTING + ("resident_communes" to "{21001,NULL}"),
+                        check("cemetery_resident_communes_check"),
+                    ),
+                    arguments(
+                        "an empty resident commune",
+                        EXISTING + ("resident_communes" to "{21001,\"\"}"),
+                        check("cemetery_resident_communes_check"),
+                    ),
+                    arguments(
+                        "two resident communes in one element",
+                        EXISTING + ("resident_communes" to "{\"21001,21012\"}"),
+                        check("cemetery_resident_communes_check"),
+                    ),
+                    arguments(
+                        "resident communes in two dimensions",
+                        EXISTING + ("resident_communes" to "{{21001},{21012}}"),
+                        check("cemetery_resident_communes_check"),
+                    ),
+                    arguments(
+                        "a NULL concession duration",
+                        EXISTING + ("concession_years" to "{30,NULL}"),
+                        check("cemetery_concession_years_check"),
+                    ),
+                    arguments(
+                        "concession durations in two dimensions",
+                        EXISTING + ("concession_years" to "{{30},{50}}"),
+                        check("cemetery_concession_years_check"),
+                    ),
                 )
         }
     }

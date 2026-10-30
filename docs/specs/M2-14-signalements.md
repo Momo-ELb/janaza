@@ -160,3 +160,13 @@ Sans Cloudflare (décision du fondateur), la limite **par adresse IP** est celle
 5. La limite globale compte toute requête sur `/api/v1/reports`, y compris un JSON illisible, un type inconnu, un 413 ou un 415 (filtre placé à côté de `RequestBodyLimitFilter`).
 6. Un `type` inconnu ou absent ne masque plus les autres erreurs : il est lu comme du texte et validé avec les autres champs.
 7. Après l'envoi, la réponse 201 est suivie, côté app et page, du contact de l'équipe (M3-08, M2-29).
+
+## Mise en œuvre de l'amendement du 2026-10-29 (commit du 2026-10-30)
+
+La section 3 ci-dessus est remplacée par l'amendement pour les points suivants, tels que livrés :
+- le champ s'appelle `announcementShortId` (motif `^[0-9A-Za-z]{10}$`) ; `announcementId` est une propriété inconnue ;
+- la cible manquante ou multiple répond « exactly one of organizationId, cemeteryKey and announcementShortId is required » ;
+- `type` absent, inconnu ou d'un mauvais type JSON est signalé avec toutes les autres erreurs, dans un seul 400 ;
+- `NAME_WITHOUT_CONSENT` avec un `comment`, même vide : « comment: must be absent for NAME_WITHOUT_CONSENT » ;
+- une propriété inconnue qui n'est pas un identifiant simple répond `body: unknown property` ;
+- la limite globale compte toute requête sur la route, y compris les 400, 405, 413 et 415.

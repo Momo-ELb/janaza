@@ -16,18 +16,51 @@ class DirectorySearchTest {
     }
 
     @Test
-    fun `M2-13 a cursor by distance keeps its exact distance`() {
-        val cursor = DirectoryCursor.ByDistance(1234.567891234, "cimetiere-fictif-test")
+    fun `M2-13 a cursor by distance keeps its exact distance and its origin`() {
+        val cursor = DirectoryCursor.ByDistance(1234.567891234, -50.8123456789, 4.3, "cimetiere-fictif-test")
 
         assertEquals(cursor, DirectoryCursor.decode(cursor.encode()) { true })
     }
 
     @Test
-    fun `M2-13 refuses a cursor of another kind, a negative distance, or an id of another kind of entry`() {
+    fun `M2-13 a cursor by distance matches a search from its own origin only`() {
+        val cursor = DirectoryCursor.ByDistance(1234.5, 50.8, 4.3, "cimetiere-fictif-test").encode()
+        val byName = DirectoryCursor.ByName("Fictif", "cimetiere-fictif-test").encode()
+
+        assertEquals(
+            DirectoryCursor.ByDistance(1234.5, 50.8, 4.3, "cimetiere-fictif-test"),
+            SearchChecks().cursor(cursor, 50.8, 4.3) { true },
+        )
+        listOf(
+            Triple(cursor, 50.81, 4.3),
+            Triple(cursor, 50.8, 4.31),
+            Triple(cursor, null, null),
+            Triple(byName, 50.8, 4.3),
+        ).forEach { (value, lat, lon) ->
+            val checks = SearchChecks()
+            checks.cursor(value, lat, lon) { true }
+            val error = assertFailsWith<InvalidParameterException> { checks.throwIfAny() }
+            assertEquals(listOf("cursor" to "does not match the current search"), error.errors.map { it.parameter to it.message })
+        }
+        // A position half given is reported on lat or lon: a cursor by name is not refused for it.
+        SearchChecks().apply {
+            assertEquals(DirectoryCursor.ByName("Fictif", "cimetiere-fictif-test"), cursor(byName, 50.8, null) { true })
+            throwIfAny()
+        }
+    }
+
+    @Test
+    fun `M2-13 refuses a cursor of another kind, a negative distance, a malformed origin, or an id of another kind of entry`() {
         listOf(
             OpaqueCursor.encode("x", "Fictif", "cimetiere-fictif-test"),
-            OpaqueCursor.encode("d", -1.0, "cimetiere-fictif-test"),
-            OpaqueCursor.encode("d", "NaN", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "-1.0@50.8@4.3", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "NaN@50.8@4.3", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "12.5@NaN@4.3", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "12.5@50.8@Infinity", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "12.5@50.8", "cimetiere-fictif-test"),
+            OpaqueCursor.encode("d", "12.5@50.8@x", "cimetiere-fictif-test"),
+            // A cursor of before the origin was bound to it.
+            OpaqueCursor.encode("d", 12.5, "cimetiere-fictif-test"),
             OpaqueCursor.encode("n", "!!", "cimetiere-fictif-test"),
             DirectoryCursor.ByName("Fictif", "Cimetiere_Fictif").encode(),
         ).forEach { value ->

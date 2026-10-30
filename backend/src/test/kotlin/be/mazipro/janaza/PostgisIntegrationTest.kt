@@ -25,6 +25,8 @@ const val NO_CONTENT = "classpath:no-content/"
         "springdoc.swagger-ui.enabled=true",
         "janaza.firebase.project-id=${TestFirebase.PROJECT_ID}",
         "janaza.content.location=$NO_CONTENT",
+        // The published checklists only, whatever the environment says; a test that serves drafts says so itself.
+        "janaza.content.serve-drafts=false",
     ],
 )
 @AutoConfigureMockMvc

@@ -28,15 +28,18 @@ class ReportController(
             "Anonymous: no account, and neither the IP address, the user agent nor a device id is stored; an " +
                 "Authorization header is ignored. The body is limited to ${ReportWebConfiguration.MAX_BODY_BYTES} bytes " +
                 "and unknown properties are rejected. Rate limits: per IP address at the reverse proxy, then " +
-                "${ReportRateLimiter.GLOBAL_LIMIT} reports per minute in total and ${ReportRateLimiter.TARGET_LIMIT} " +
+                "${ReportRateLimiter.GLOBAL_LIMIT} requests per minute in total, invalid ones included, and " +
+                "${ReportRateLimiter.TARGET_LIMIT} " +
                 "reports per hour on the same entry; beyond them the API answers 429 with a Retry-After header. The " +
                 "report waits for moderation in the back office and never changes an entry by itself.",
     )
     @ApiResponse(
         responseCode = "400",
         description =
-            "No target or several, unknown or withdrawn entry, unknown type or type of another kind of target, comment too " +
-                "long or not valid text, unknown property, or malformed JSON (on `body`). Never quotes a value received.",
+            "No target or several, unknown or withdrawn entry, any announcement (until announcements come), missing or " +
+                "unknown type or type of another kind of target, comment too long, not valid text or sent with " +
+                "NAME_WITHOUT_CONSENT, unknown property (on `body` when its name does not look like a property name), or " +
+                "malformed JSON (on `body`). Every error at once; never quotes a value received.",
         content = [Content(mediaType = PROBLEM_JSON, schema = Schema(implementation = Problem::class))],
     )
     @ApiResponse(

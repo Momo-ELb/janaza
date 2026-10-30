@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.HandlerMapping
@@ -171,6 +172,34 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         request: HttpServletRequest,
     ): ProblemDetail {
         if (exception is AccessDeniedException || exception is AuthenticationException) throw exception
+        return internalError(exception, request)
+    }
+
+    /**
+     * Spring MVC's own server errors (a body it cannot write, a parameter it cannot convert, a path variable missing from
+     * the route, a return value that breaks its constraints) get the same problem as any unexpected exception: their
+     * message names types, values or converters (M2-12 and M2-14 amendments of 2026-10-29). The client errors keep
+     * Spring's handling, and so their own handlers above.
+     */
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val servletRequest = (request as? ServletWebRequest)?.request
+        if (!statusCode.is5xxServerError || servletRequest == null) {
+            return super.handleExceptionInternal(ex, body, headers, statusCode, request)
+        }
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(internalError(ex, servletRequest))
+    }
+
+    /** The 500 problem, with a fixed detail; the log says where and what, never a message. */
+    private fun internalError(
+        exception: Exception,
+        request: HttpServletRequest,
+    ): ProblemDetail {
         // The route pattern, not the path: a path may hold a value.
         val route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE) ?: "an unmapped route"
         log.error("Unexpected error on {} {}: {}", request.method, route, describeSafely(exception))

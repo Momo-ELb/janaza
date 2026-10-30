@@ -15,8 +15,10 @@ import kotlin.test.assertTrue
 
 /** The content files under a resource location (M2-12 spec, section 1): the same as validateContent reads from content/. */
 class ContentLocationTests {
+    // The test classpath holds build/resources/main, the output of processResources, not the jar: the same files as
+    // bootJar packs into BOOT-INF/classes.
     @Test
-    fun `M2-12 the jar embeds the content and the schemas of the repository, nothing else`() {
+    fun `M2-12 processResources embeds the content and the schemas of the repository, nothing else`() {
         val embedded = readContent(ContentProperties.DEFAULT_LOCATION)
         val repository = ContentTree.read(REPOSITORY_CONTENT)
 

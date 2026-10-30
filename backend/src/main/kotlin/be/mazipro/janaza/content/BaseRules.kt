@@ -48,7 +48,10 @@ private fun retiredStepProblems(
     return (removed + unretired).map { Problem(file, "/retired_step_ids", it, "retired-step") }
 }
 
-/** `reviewer-append-only`: a review of the base that is still there is unchanged (N11). */
+/**
+ * `reviewer-append-only`: a review of the base that is still there is unchanged (N11), but for `name_public`, the partner's
+ * consent to be named, which may be given or withdrawn (ADR 0006, amendment of 2026-10-29).
+ */
 private fun reviewerProblems(
     file: String,
     current: JsonNode,
@@ -56,7 +59,7 @@ private fun reviewerProblems(
 ): List<Problem> {
     val before = base.path("reviewers").values().associateBy { it["id"].stringOrNull() }
     return current.path("reviewers").values().mapIndexedNotNull { index, reviewer ->
-        before[reviewer["id"].stringOrNull()]?.takeIf { it != reviewer }?.let {
+        before[reviewer["id"].stringOrNull()]?.takeIf { withoutConsent(it) != withoutConsent(reviewer) }?.let {
             Problem(
                 file,
                 pointer("reviewers", index),
@@ -66,6 +69,11 @@ private fun reviewerProblems(
         }
     }
 }
+
+/** A review session without `name_public`, absent and false alike. */
+private fun withoutConsent(reviewer: JsonNode): JsonNode = reviewer.deepCopy().also { if (it is ObjectNode) it.remove(NAME_PUBLIC) }
+
+private const val NAME_PUBLIC = "name_public"
 
 /** `review-after-change`: a new step, or a step or summary whose reviewed content changed, cites no review of the base (N11). */
 private fun reviewProblems(

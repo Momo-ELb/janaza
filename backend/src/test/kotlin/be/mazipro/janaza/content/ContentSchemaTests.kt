@@ -17,7 +17,8 @@ import kotlin.test.assertTrue
 
 /**
  * The schemas v1 of content/schema/ (M2-11 spec, section 8.1): the four examples are valid, and the 31 mutations that
- * the architect checked with ajv 8.20 on 2026-10-29 give the same result here.
+ * the architect checked with ajv 8.20 on 2026-10-29 give the same result here, with the 3 of the reviewers' consent
+ * (`name_public`, ADR 0006 amendment of the same day).
  */
 class ContentSchemaTests {
     private val schemas = ContentSchemas(REPOSITORY_SCHEMAS)
@@ -189,7 +190,21 @@ class ContentSchemaTests {
                 case("checklist: the date 28/10/2026", ContentKind.CHECKLIST, "/steps/0/verified_at") {
                     it.objectAt("steps", 0).put("verified_at", "28/10/2026")
                 },
-            ) + directoryMutations()
+            ) + reviewerMutations() + directoryMutations()
+
+        /** The consent of a reviewer to be named (ADR 0006, amendment of 2026-10-29): a boolean, false when absent. */
+        private fun reviewerMutations(): List<Arguments> =
+            listOf(
+                case("checklist: name_public written as text", ContentKind.CHECKLIST, "/reviewers/0/name_public") {
+                    it.objectAt("reviewers", 0).put("name_public", "oui")
+                },
+                case("checklist: name_public false on the mosque", ContentKind.CHECKLIST, null) {
+                    it.objectAt("reviewers", 1).put("name_public", false)
+                },
+                case("checklist: name_public null", ContentKind.CHECKLIST, "/reviewers/0/name_public") {
+                    it.objectAt("reviewers", 0).putNull("name_public")
+                },
+            )
 
         /** The mutations of the directory examples: cemetery, consulate, authority. */
         private fun directoryMutations(): List<Arguments> =

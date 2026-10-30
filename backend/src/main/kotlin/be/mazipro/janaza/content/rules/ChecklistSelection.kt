@@ -6,12 +6,14 @@ import be.mazipro.janaza.content.Cost
 import be.mazipro.janaza.content.DeathPlace
 import be.mazipro.janaza.content.Destination
 import be.mazipro.janaza.content.Region
+import be.mazipro.janaza.content.Reviewer
 import be.mazipro.janaza.content.SourcedCost
 import be.mazipro.janaza.content.Step
 import be.mazipro.janaza.content.Summary
 import be.mazipro.janaza.content.view.ChecklistView
 import be.mazipro.janaza.content.view.ComparisonView
 import be.mazipro.janaza.content.view.CostView
+import be.mazipro.janaza.content.view.ReviewerView
 import be.mazipro.janaza.content.view.SourcedCostView
 import be.mazipro.janaza.content.view.StepView
 import be.mazipro.janaza.content.view.SummaryView
@@ -69,7 +71,7 @@ fun checklistView(
         lang = answer.lang,
         fallback = answer.fallback,
         // S7: in the order of the file, as the reviewedBy of the steps and of the summary.
-        reviewers = content.reviewers,
+        reviewers = content.reviewers.map { reviewerView(it) },
         oldestVerifiedAt = answer.oldestVerifiedAt(),
         stale = answer.anyStale(),
         steps = steps,
@@ -101,7 +103,13 @@ private fun AnswerBuilder.step(step: Step): StepView =
 
 /** S8: another destination with its revision, status, reviewers and summary; a destination always has a summary. */
 private fun AnswerBuilder.comparison(other: ChecklistRecord): ComparisonView? =
-    other.content.summary?.let { ComparisonView(other.destination, other.revision, other.status, other.content.reviewers, summary(it)) }
+    other.content.summary?.let {
+        ComparisonView(other.destination, other.revision, other.status, other.content.reviewers.map { reviewerView(it) }, summary(it))
+    }
+
+/** S7: a review session, named only with the partner's written consent (ADR 0006, amendment of 2026-10-29). */
+fun reviewerView(reviewer: Reviewer): ReviewerView =
+    ReviewerView(reviewer.id, reviewer.type, reviewer.name.takeIf { reviewer.namePublic }, reviewer.reviewedAt)
 
 private fun AnswerBuilder.summary(summary: Summary): SummaryView =
     SummaryView(

@@ -17,7 +17,7 @@
       "enum": ["DRAFT", "IN_REVIEW", "PUBLISHED"]
     },
     "reviewers": {
-      "description": "Les séances de relecture par les partenaires (N11), en ajout seul : une nouvelle relecture ajoute une entrée avec un nouvel id, elle ne modifie pas une ancienne. Les étapes y renvoient par reviewed_by.",
+      "description": "Les séances de relecture par les partenaires (N11), en ajout seul : une nouvelle relecture ajoute une entrée avec un nouvel id, elle ne modifie pas une ancienne (sauf name_public, l'accord du partenaire pour être nommé). Les étapes y renvoient par reviewed_by.",
       "type": "array",
       "maxItems": 20,
       "items": { "$ref": "#/$defs/reviewer" }
@@ -69,11 +69,16 @@
         "id": { "$ref": "common.schema.json#/$defs/key" },
         "type": { "enum": ["FUNERAL_HOME", "MOSQUE", "OTHER"] },
         "name": {
-          "description": "Nom de l'organisation partenaire, affiché « Relu par … ». Jamais le nom d'une personne.",
+          "description": "Nom de l'organisation partenaire. Jamais le nom d'une personne. Affiché « Relu par … » seulement si name_public vaut true.",
           "type": "string",
           "minLength": 2,
           "maxLength": 200,
           "pattern": "\\S"
+        },
+        "name_public": {
+          "description": "Accord écrit du partenaire pour que son nom soit affiché (ADR 0006, amendement du 2026-10-29). Absent ou false : l'API renvoie name à null, et l'app affiche « Relu par une mosquée et une pompe funèbre partenaires ». Seul champ d'une séance de relecture qui peut changer après coup : l'accord se donne et se retire.",
+          "type": "boolean",
+          "default": false
         },
         "reviewed_at": { "$ref": "common.schema.json#/$defs/date" }
       }

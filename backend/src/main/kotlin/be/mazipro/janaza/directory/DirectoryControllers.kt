@@ -6,7 +6,6 @@ import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.IF_NONE_MATCH_D
 import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.NOT_MODIFIED_DESCRIPTION
 import be.mazipro.janaza.api.PROBLEM_JSON
 import be.mazipro.janaza.api.Problem
-import be.mazipro.janaza.api.revalidated
 import be.mazipro.janaza.checklist.ChecklistController.Companion.LANG_DESCRIPTION
 import be.mazipro.janaza.content.Language
 import io.swagger.v3.oas.annotations.Operation
@@ -69,7 +68,7 @@ class OrganizationController(
     @GetMapping
     fun search(
         @ParameterObject params: OrganizationSearchParams,
-    ): ResponseEntity<OrganizationPage> = revalidated(service.search(params))
+    ): ResponseEntity<OrganizationPage> = ResponseEntity.ok(service.search(params))
 
     @Operation(summary = "Get an organization", description = "The same entry as in the list, without distance.")
     @Parameter(
@@ -101,7 +100,7 @@ class OrganizationController(
     fun detail(
         @Parameter(description = "Organization id") @PathVariable id: UUID,
         @Parameter(description = LANG_DESCRIPTION) @RequestParam lang: Language,
-    ): ResponseEntity<OrganizationView> = revalidated(service.detail(id, lang))
+    ): ResponseEntity<OrganizationView> = ResponseEntity.ok(service.detail(id, lang))
 }
 
 @RestController
@@ -139,7 +138,7 @@ class CemeteryController(
     @GetMapping
     fun search(
         @ParameterObject params: CemeterySearchParams,
-    ): ResponseEntity<CemeteryPage> = revalidated(service.search(params))
+    ): ResponseEntity<CemeteryPage> = ResponseEntity.ok(service.search(params))
 
     @Operation(summary = "Get a cemetery", description = "The same entry as in the list, without distance; a planned plot too.")
     @Parameter(
@@ -175,5 +174,5 @@ class CemeteryController(
         @Size(max = CemeterySearchParams.MAX_KEY_LENGTH)
         key: String,
         @Parameter(description = LANG_DESCRIPTION) @RequestParam lang: Language,
-    ): ResponseEntity<CemeteryView> = revalidated(service.detail(key, lang))
+    ): ResponseEntity<CemeteryView> = ResponseEntity.ok(service.detail(key, lang))
 }

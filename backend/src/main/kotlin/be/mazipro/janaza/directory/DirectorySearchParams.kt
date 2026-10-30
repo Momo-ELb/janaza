@@ -88,7 +88,7 @@ data class OrganizationSearchParams(
         val onCall = checks.trueWhenPresent("onCall", onCall)
         val origin = checks.origin(lat, lon, radiusKm)
         val limit = checks.limit(limit)
-        val cursor = checks.cursor(cursor, byDistance = lat != null && lon != null, validId = ::isUuid)
+        val cursor = checks.cursor(cursor, lat, lon, validId = ::isUuid)
         checks.throwIfAny()
         return OrganizationQuery(checkNotNull(lang), types, region, commune, country, onCall, origin, cursor, limit)
     }
@@ -174,7 +174,7 @@ data class CemeterySearchParams(
         val shroudAllowed = checks.trueWhenPresent("shroudAllowed", shroudAllowed)
         val origin = checks.origin(lat, lon, radiusKm)
         val limit = checks.limit(limit)
-        val cursor = checks.cursor(cursor, byDistance = lat != null && lon != null, validId = { KEY.matches(it) })
+        val cursor = checks.cursor(cursor, lat, lon, validId = { KEY.matches(it) })
         checks.throwIfAny()
         return CemeteryQuery(checkNotNull(lang), statuses, plotTypes, region, commune, residentOf, shroudAllowed, origin, cursor, limit)
     }

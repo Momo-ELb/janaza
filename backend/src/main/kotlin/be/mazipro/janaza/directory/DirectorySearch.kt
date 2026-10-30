@@ -21,8 +21,14 @@ sealed interface DirectoryCursor {
     /** The id of the entry: an organization's UUID, a cemetery's key. */
     val id: String
 
+    /**
+     * A page sorted by the distance to ([originLat], [originLon]): the cursor carries its origin, so that it is refused
+     * with another one, whose distances would skip or repeat entries (review of sprint 2).
+     */
     data class ByDistance(
         val distanceMeters: Double,
+        val originLat: Double,
+        val originLon: Double,
         override val id: String,
     ) : DirectoryCursor
 
@@ -33,7 +39,8 @@ sealed interface DirectoryCursor {
 
     fun encode(): String =
         when (this) {
-            is ByDistance -> OpaqueCursor.encode(DISTANCE, distanceMeters, id)
+            // Double.toString gives back the same double: the origin compares exactly with the next request's.
+            is ByDistance -> OpaqueCursor.encode(DISTANCE, "$distanceMeters$ORIGIN_SEPARATOR$originLat$ORIGIN_SEPARATOR$originLon", id)
 
             // A name may hold the separator of the cursor's parts: it is encoded on its own.
             is ByName -> OpaqueCursor.encode(NAME, NAME_ENCODER.encodeToString(name.toByteArray()), id)
@@ -43,6 +50,8 @@ sealed interface DirectoryCursor {
         private const val DISTANCE = "d"
         private const val NAME = "n"
         private const val PARTS = 3
+        private const val ORIGIN_SEPARATOR = '@'
+        private const val DISTANCE_PARTS = 3
         private val NAME_ENCODER = Base64.getUrlEncoder().withoutPadding()
 
         /** The cursor of [value], whose id must pass [validId]; an invalid `cursor` parameter otherwise. */
@@ -54,11 +63,23 @@ sealed interface DirectoryCursor {
             return OpaqueCursor.parse {
                 if (!validId(id)) OpaqueCursor.invalid()
                 when (kind) {
-                    DISTANCE -> ByDistance(key.toDouble().takeIf { it.isFinite() && it >= 0 } ?: OpaqueCursor.invalid(), id)
+                    DISTANCE -> byDistance(key, id)
                     NAME -> ByName(String(Base64.getUrlDecoder().decode(key)), id)
                     else -> OpaqueCursor.invalid()
                 }
             }
+        }
+
+        /** `<distance>@<lat>@<lon>`: a finite distance, not negative, from a finite origin. */
+        private fun byDistance(
+            key: String,
+            id: String,
+        ): ByDistance {
+            val parts = key.split(ORIGIN_SEPARATOR)
+            if (parts.size != DISTANCE_PARTS) OpaqueCursor.invalid()
+            val (distance, lat, lon) = parts.map { it.toDouble() }
+            val valid = distance >= 0 && listOf(distance, lat, lon).all { it.isFinite() }
+            return if (valid) ByDistance(distance, lat, lon, id) else OpaqueCursor.invalid()
         }
     }
 }
@@ -169,10 +190,14 @@ class SearchChecks {
         return value
     }
 
-    /** The cursor of the previous page, which must come from the same kind of search (by distance or by name). */
+    /**
+     * The cursor of the previous page, which must come from the same kind of search: by name without [lat] and [lon], by
+     * distance from the same origin with them.
+     */
     fun cursor(
         value: String?,
-        byDistance: Boolean,
+        lat: Double?,
+        lon: Double?,
         validId: (String) -> Boolean,
     ): DirectoryCursor? {
         val cursor =
@@ -184,7 +209,13 @@ class SearchChecks {
                     null
                 }
             }
-        if (cursor != null && (cursor is DirectoryCursor.ByDistance) != byDistance) invalid("cursor", "does not match the current search")
+        val matches =
+            when (cursor) {
+                null -> true
+                is DirectoryCursor.ByName -> lat == null || lon == null
+                is DirectoryCursor.ByDistance -> cursor.originLat == lat && cursor.originLon == lon
+            }
+        if (!matches) invalid("cursor", "does not match the current search")
         return cursor
     }
 

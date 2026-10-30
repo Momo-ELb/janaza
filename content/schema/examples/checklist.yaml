@@ -8,6 +8,8 @@ reviewers:
   - id: pf-fictif-2027-01
     type: FUNERAL_HOME
     name: Pompes funèbres Fictif
+    # Accord écrit du partenaire : son nom est affiché. Sans accord (la mosquée ci-dessous), name_public est absent.
+    name_public: true
     reviewed_at: 2026-10-28
   - id: mosquee-fictif-2027-01
     type: MOSQUE

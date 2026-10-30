@@ -74,6 +74,16 @@ tasks.withType<Test> {
     useJUnitPlatform()
     // The content tests read the schemas and examples of ../content (M2-11): a change there runs them again.
     inputs.dir("../content").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("content")
+    // application.yaml imports ../infra/.env for bootRun: the tests read no such file, so that the developer's settings
+    // (JANAZA_CONTENT_SERVE_DRAFTS=true written by bootstrap.sh) never change their results (M2-12 amendment, point 5).
+    // A system property wins over an environment variable of the same name.
+    systemProperty(
+        "JANAZA_ENV_FILE",
+        layout.buildDirectory
+            .file("tests-read-no-env-file")
+            .get()
+            .asFile.path,
+    )
 }
 
 ktlint {

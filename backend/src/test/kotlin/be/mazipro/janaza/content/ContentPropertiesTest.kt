@@ -35,10 +35,11 @@ class ContentPropertiesTest {
     }
 
     @Test
-    fun `reads the content embedded in the jar and serves only published checklists by default`() {
+    fun `reads the content on the classpath, serves only published checklists and withdraws no checklist by default`() {
         val defaults = ContentProperties()
 
         assertEquals("classpath:content/", defaults.location)
         assertFalse(defaults.serveDrafts)
+        assertFalse(defaults.allowWithdrawAllChecklists)
     }
 }

@@ -27,6 +27,7 @@ import be.mazipro.janaza.content.Summary
 import be.mazipro.janaza.content.ToVerify
 import be.mazipro.janaza.content.Translation
 import be.mazipro.janaza.content.TranslationStatus
+import be.mazipro.janaza.content.view.ReviewerView
 import java.time.Instant
 import java.time.LocalDate
 
@@ -56,10 +57,18 @@ fun text(
 
 val SOURCES = listOf(Source("Page Fictif", "https://www.example.org/fictif"))
 
+/** The funeral home agreed in writing to be named, the mosque did not (ADR 0006, amendment of 2026-10-29). */
 val REVIEWERS =
     listOf(
-        Reviewer("pf-fictif-2026-10", ReviewerType.FUNERAL_HOME, "Pompes funèbres Fictif", VERIFIED),
+        Reviewer("pf-fictif-2026-10", ReviewerType.FUNERAL_HOME, "Pompes funèbres Fictif", VERIFIED, namePublic = true),
         Reviewer("mosquee-fictif-2026-10", ReviewerType.MOSQUE, "Mosquée Fictif", VERIFIED),
+    )
+
+/** [REVIEWERS] as the API serves them: the mosque without its name. */
+val REVIEWER_VIEWS =
+    listOf(
+        ReviewerView("pf-fictif-2026-10", ReviewerType.FUNERAL_HOME, "Pompes funèbres Fictif", VERIFIED),
+        ReviewerView("mosquee-fictif-2026-10", ReviewerType.MOSQUE, null, VERIFIED),
     )
 
 val REVIEWED_BY = REVIEWERS.map { it.id }

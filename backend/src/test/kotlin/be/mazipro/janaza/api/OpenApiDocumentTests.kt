@@ -226,6 +226,35 @@ class OpenApiDocumentTests
             assertFalse(schema["additionalProperties"].asBoolean(), "$body: additionalProperties")
             assertTrue("Do not include personal data" in schema["properties"]["comment"]["description"].asString())
             assertEquals(listOf("type"), schema["required"].values().map { it.asString() })
+            // M2-14 amendment of 2026-10-29: an announcement by the id of its short link, never by its UUID.
+            assertEquals(
+                setOf("organizationId", "cemeteryKey", "announcementShortId", "type", "comment"),
+                schema["properties"].propertyNames().toSet(),
+            )
+            // Read as text so that it hides no other error, documented as the required enumeration it is.
+            val type = schema["properties"]["type"]
+            assertEquals("string", typeOf(type))
+            assertFalse(type["type"].isArray && type["type"].values().any { it.asString() == "null" }, "$type")
+            assertEquals(
+                listOf(
+                    "WRONG_INFO",
+                    "CLOSED",
+                    "WRONG_CONTACT",
+                    "OTHER",
+                    "WITHDRAWAL_REQUEST",
+                    "NAME_WITHOUT_CONSENT",
+                    "FALSE_ANNOUNCEMENT",
+                ),
+                enumOf(type),
+            )
+        }
+
+        @Test
+        fun `M2-12 N11 documents the name of a reviewer as optional, null without the partner's consent`() {
+            val reviewer = document["components"]["schemas"]["ReviewerView"]
+
+            assertEquals(setOf("id", "type", "reviewedAt"), reviewer["required"].values().map { it.asString() }.toSet())
+            assertTrue("agreed in writing" in reviewer["properties"]["name"]["description"].asString(), "$reviewer")
         }
 
         @Test

@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.core.env.ConfigurableEnvironment
 import org.springframework.core.env.Environment
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -91,7 +92,11 @@ class ChecklistApiTests
                     "$.reviewers[*].id",
                 ) { value(contains("pf-fictif-2026-10", "mosquee-fictif-2026-10", "association-fictif-2026-09")) }
                 jsonPath("$.reviewers[0].type") { value("FUNERAL_HOME") }
+                // N11: a partner is named only with its written consent (name_public); the others are not.
                 jsonPath("$.reviewers[0].name") { value("Pompes funèbres Fictif") }
+                jsonPath("$.reviewers[1].name") { value(nullValue()) }
+                jsonPath("$.reviewers[2].name") { value(nullValue()) }
+                jsonPath("$.reviewers[0].namePublic") { doesNotExist() }
                 jsonPath("$.reviewers[0].reviewedAt") { value("2026-10-28") }
                 jsonPath("$.oldestVerifiedAt") { value("2026-10-28") }
                 jsonPath("$.stale") { value(false) }
@@ -201,6 +206,7 @@ class ChecklistApiTests
                 jsonPath("$.comparison[0].revision") { value(1) }
                 jsonPath("$.comparison[0].status") { value("PUBLISHED") }
                 jsonPath("$.comparison[0].reviewers.length()") { value(3) }
+                jsonPath("$.comparison[0].reviewers[*].name") { value(contains("Pompes funèbres Fictif", null, null)) }
                 jsonPath("$.comparison[0].summary.delay.text.text") { value("Fictif délai habituel entre le décès et l'inhumation.") }
                 jsonPath("$.reviewers.length()") { value(0) }
             }
@@ -233,15 +239,22 @@ class ChecklistApiTests
         }
 
         @Test
-        fun `M2-12 answers 405 to a write and 406 without JSON`() {
+        fun `M2-12 answers 405 to a write and 406 without JSON, neither with ETag nor Cache-Control`() {
             mockMvc.post("$BURIAL?lang=FR").andExpect {
                 status { isMethodNotAllowed() }
                 jsonPath("$.type") { value("/problems/method-not-allowed") }
+                noCaching()
             }
+            // D1 of the e2e run: the 406 is found while writing the body of an answer that would have been cached.
             mockMvc.get("$BURIAL?lang=FR") { header(HttpHeaders.ACCEPT, "application/xml") }.andExpect {
                 status { isNotAcceptable() }
                 jsonPath("$.type") { value("/problems/not-acceptable") }
+                noCaching()
             }
+            val notAcceptable = http("GET", HttpHeaders.ACCEPT to "application/xml")
+            assertEquals(406, notAcceptable.statusCode())
+            assertTrue(notAcceptable.headers().firstValue(HttpHeaders.CACHE_CONTROL).isEmpty, "${notAcceptable.headers()}")
+            assertTrue(notAcceptable.headers().firstValue(HttpHeaders.ETAG).isEmpty, "${notAcceptable.headers()}")
         }
 
         @Test
@@ -263,6 +276,7 @@ class ChecklistApiTests
                 status { isNotModified() }
                 content { string("") }
                 header { string(HttpHeaders.ETAG, etag) }
+                header { string(HttpHeaders.CACHE_CONTROL, "no-cache") }
             }
             val dutch =
                 mockMvc
@@ -295,6 +309,28 @@ class ChecklistApiTests
             assertEquals(get.headers().firstValue(HttpHeaders.CACHE_CONTROL), head.headers().firstValue(HttpHeaders.CACHE_CONTROL))
         }
 
+        @Test
+        fun `M2-12 N4 HEAD with a current If-None-Match answers 304, and with an old one 200`() {
+            val etag = http("GET").headers().firstValue(HttpHeaders.ETAG).orElseThrow()
+
+            val current = http("HEAD", HttpHeaders.IF_NONE_MATCH to etag)
+            val old = http("HEAD", HttpHeaders.IF_NONE_MATCH to "\"0${"0".repeat(32)}\"")
+
+            assertEquals(304, current.statusCode())
+            assertEquals("", current.body())
+            assertEquals(etag, current.headers().firstValue(HttpHeaders.ETAG).orElse(null))
+            assertEquals(200, old.statusCode())
+            assertEquals(etag, old.headers().firstValue(HttpHeaders.ETAG).orElse(null))
+        }
+
+        @Test
+        fun `M2-12 the tests read no infra env file, and serve the published checklists only`() {
+            val sources = (environment as ConfigurableEnvironment).propertySources.map { it.name }
+
+            assertTrue(sources.none { ".env" in it }, "$sources")
+            assertEquals(false, environment.getProperty("janaza.content.serve-drafts", Boolean::class.java))
+        }
+
         private fun MockMvcResultMatchersDsl.noCaching() {
             header { doesNotExist(HttpHeaders.ETAG) }
             header { doesNotExist(HttpHeaders.CACHE_CONTROL) }
@@ -303,12 +339,16 @@ class ChecklistApiTests
         private fun idOf(contentKey: String): String =
             checkNotNull(jdbc.queryForObject("SELECT id::text FROM organization WHERE content_key = ?", String::class.java, contentKey))
 
-        private fun http(method: String): HttpResponse<String> {
+        private fun http(
+            method: String,
+            vararg headers: Pair<String, String>,
+        ): HttpResponse<String> {
             val port = environment.getRequiredProperty("local.server.port")
             val request =
                 HttpRequest
                     .newBuilder(URI("http://localhost:$port$BURIAL?lang=FR"))
                     .method(method, HttpRequest.BodyPublishers.noBody())
+                    .apply { headers.forEach { (name, value) -> header(name, value) } }
                     .build()
             return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
         }

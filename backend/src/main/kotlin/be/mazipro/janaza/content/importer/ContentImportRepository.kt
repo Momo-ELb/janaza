@@ -13,13 +13,26 @@ data class ActiveFile(
     val kind: ContentKind,
     val contentKey: String,
     val sha256: String,
+    /** The format its line was imported with; null for a line imported before V7. */
+    val format: ImportFormat? = null,
+)
+
+/**
+ * What an import maps files with (ADR 0006 and M2-12 spec, amendments of 2026-10-29): the version of the mapping from files
+ * to rows, and the fingerprint of the schemas. A file imported with another format is imported again, unchanged or not.
+ */
+data class ImportFormat(
+    val version: Int,
+    val schemasSha256: String,
 )
 
 /**
  * The tables the import writes (V3 to V5): organizations imported from content/ (`managed_by = CONTENT`), cemeteries,
  * checklists and content_import. Every value is a bound parameter; the JSON of the files is bound as text and cast.
- * Times are the transaction's (`now()`), the same for every row of one import.
+ * Times are the transaction's (`now()`), the same for every row of one import. One function per statement of the import
+ * (lock, reads, upserts, withdrawals, the three kinds of lines), hence their number.
  */
+@Suppress("TooManyFunctions")
 @Repository
 class ContentImportRepository(
     private val jdbc: JdbcClient,
@@ -38,8 +51,8 @@ class ContentImportRepository(
         jdbc
             .sql(
                 """
-                SELECT path, kind, content_key, result, sha256 FROM (
-                    SELECT DISTINCT ON (path) path, kind, content_key, result, sha256
+                SELECT path, kind, content_key, result, sha256, format_version, schemas_sha256 FROM (
+                    SELECT DISTINCT ON (path) path, kind, content_key, result, sha256, format_version, schemas_sha256
                     FROM content_import
                     WHERE result IN ('IMPORTED', 'WITHDRAWN')
                     ORDER BY path, imported_at DESC, id DESC
@@ -47,11 +60,14 @@ class ContentImportRepository(
                 WHERE result = 'IMPORTED'
                 """,
             ).query { rs, _ ->
+                val version = rs.getObject("format_version") as Int?
+                val schemas = rs.getString("schemas_sha256")
                 ActiveFile(
                     rs.getString("path"),
                     ContentKind.valueOf(rs.getString("kind")),
                     rs.getString("content_key"),
                     rs.getString("sha256"),
+                    if (version == null || schemas == null) null else ImportFormat(version, schemas),
                 )
             }.list()
             .associateBy { it.path }
@@ -165,25 +181,45 @@ class ContentImportRepository(
             .update()
     }
 
-    /** One IMPORTED or WITHDRAWN line of content_import; [sha256] and [revision] are null for a withdrawal. */
-    fun record(
+    /** One IMPORTED line of content_import: [file] at [revision], mapped with [format]. */
+    fun recordImported(
         file: ActiveFile,
-        result: String,
-        revision: Int?,
+        revision: Int,
+        format: ImportFormat,
         gitCommit: String?,
     ) {
         jdbc
             .sql(
                 """
-                INSERT INTO content_import (path, kind, content_key, result, sha256, revision, git_commit, imported_at)
-                VALUES (:path, :kind, :key, :result, :sha256, :revision, :gitCommit, now())
+                INSERT INTO content_import (path, kind, content_key, result, sha256, revision, format_version, schemas_sha256,
+                                            git_commit, imported_at)
+                VALUES (:path, :kind, :key, 'IMPORTED', :sha256, :revision, :formatVersion, :schemasSha256, :gitCommit, now())
                 """,
             ).param("path", file.path)
             .param("kind", file.kind.name)
             .param("key", file.contentKey)
-            .param("result", result)
-            .param("sha256", file.sha256.takeIf { result == IMPORTED })
+            .param("sha256", file.sha256)
             .param("revision", revision)
+            .param("formatVersion", format.version)
+            .param("schemasSha256", format.schemasSha256)
+            .param("gitCommit", gitCommit)
+            .update()
+    }
+
+    /** One WITHDRAWN line of content_import: no fingerprint, revision nor format. */
+    fun recordWithdrawn(
+        file: ActiveFile,
+        gitCommit: String?,
+    ) {
+        jdbc
+            .sql(
+                """
+                INSERT INTO content_import (path, kind, content_key, result, git_commit, imported_at)
+                VALUES (:path, :kind, :key, 'WITHDRAWN', :gitCommit, now())
+                """,
+            ).param("path", file.path)
+            .param("kind", file.kind.name)
+            .param("key", file.contentKey)
             .param("gitCommit", gitCommit)
             .update()
     }
@@ -209,10 +245,5 @@ class ContentImportRepository(
             .param("errors", errorsJson)
             .param("gitCommit", gitCommit)
             .update()
-    }
-
-    companion object {
-        const val IMPORTED = "IMPORTED"
-        const val WITHDRAWN = "WITHDRAWN"
     }
 }

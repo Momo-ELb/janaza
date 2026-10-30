@@ -8,6 +8,8 @@ reviewers:
     type: FUNERAL_HOME
     name: Pompes funèbres Fictif
     reviewed_at: 2026-10-28
+    # Accord écrit d'être nommé ; la mosquée et l'association ne l'ont pas donné.
+    name_public: true
   - id: mosquee-fictif-2026-10
     type: MOSQUE
     name: Mosquée Fictif

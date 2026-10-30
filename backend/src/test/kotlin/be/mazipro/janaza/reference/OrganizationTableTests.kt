@@ -289,6 +289,53 @@ class OrganizationTableTests
                         check("organization_content_key_check"),
                     ),
                     arguments("revision 0", COMMUNE + ("content_revision" to "0"), check("organization_content_revision_check")),
+                ) + refusedArrays()
+
+            /** V7: no NULL nor empty element, one element per value, one dimension. */
+            private fun refusedArrays(): List<Arguments> =
+                listOf(
+                    arguments("a NULL language", MOSQUE + ("languages" to "{ar,NULL}"), check("organization_languages_check")),
+                    arguments("an empty language", MOSQUE + ("languages" to "{ar,\"\"}"), check("organization_languages_check")),
+                    arguments(
+                        "two languages in one element",
+                        MOSQUE + ("languages" to "{\"ar,fr\"}"),
+                        check("organization_languages_check"),
+                    ),
+                    arguments(
+                        "languages in two dimensions",
+                        MOSQUE + ("languages" to "{{ar},{fr}}"),
+                        check("organization_languages_check"),
+                    ),
+                    arguments(
+                        "a NULL repatriation country",
+                        FUNERAL_HOME + ("repatriation_countries" to "{MA,NULL}"),
+                        check("organization_repatriation_countries_check"),
+                    ),
+                    arguments(
+                        "an empty repatriation country",
+                        FUNERAL_HOME + ("repatriation_countries" to "{\"\"}"),
+                        check("organization_repatriation_countries_check"),
+                    ),
+                    arguments(
+                        "two repatriation countries in one element",
+                        FUNERAL_HOME + ("repatriation_countries" to "{\"MA,TR\"}"),
+                        check("organization_repatriation_countries_check"),
+                    ),
+                    arguments(
+                        "a NULL service",
+                        FUNERAL_HOME + ("services" to "{WASHING,TRANSPORT,REPATRIATION,NULL}"),
+                        check("organization_services_check"),
+                    ),
+                    arguments(
+                        "services in two dimensions",
+                        FUNERAL_HOME + ("services" to "{{WASHING},{TRANSPORT},{REPATRIATION}}"),
+                        check("organization_arrays_one_dimension"),
+                    ),
+                    arguments(
+                        "regions served in two dimensions",
+                        FUNERAL_HOME + ("service_regions" to "{{FLANDERS},{BRUSSELS}}"),
+                        check("organization_arrays_one_dimension"),
+                    ),
                 )
         }
     }

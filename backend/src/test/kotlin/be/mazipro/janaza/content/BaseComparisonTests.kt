@@ -175,6 +175,27 @@ class BaseComparisonTests {
                     error("/reviewers/0", "reviewer-append-only"),
                 ),
                 case(
+                    "reviewer-append-only: the funeral home withdraws its consent to be named",
+                    VALID.edit(CHECKLIST, "    name_public: true\n", "    name_public: false\n"),
+                ),
+                case(
+                    "reviewer-append-only: the funeral home's consent removed, as if never given",
+                    VALID.edit(CHECKLIST, "    name_public: true\n", ""),
+                ),
+                case(
+                    "reviewer-append-only: the mosque gives its consent to be named",
+                    VALID.edit(CHECKLIST, "    name: Mosquée Fictif\n", "    name: Mosquée Fictif\n    name_public: true\n"),
+                ),
+                case(
+                    "reviewer-append-only: the name of a review of the base changed with its consent",
+                    VALID.edit(
+                        CHECKLIST,
+                        "    name: Pompes funèbres Fictif\n    reviewed_at: 2026-10-28\n    # Accord",
+                        "    name: Pompes funèbres Fictif bis\n    reviewed_at: 2026-10-28\n    # Accord",
+                    ),
+                    error("/reviewers/0", "reviewer-append-only"),
+                ),
+                case(
                     "reviewer-append-only: a review of the base that no step cites removed",
                     VALID.edit(
                         CHECKLIST,

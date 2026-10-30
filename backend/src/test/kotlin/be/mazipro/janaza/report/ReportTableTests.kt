@@ -4,6 +4,9 @@ import be.mazipro.janaza.PostgisIntegrationTest
 import be.mazipro.janaza.TEST_NOW
 import be.mazipro.janaza.api.ApiExceptionHandler
 import be.mazipro.janaza.insertOrganization
+import be.mazipro.janaza.reference.Refusal
+import be.mazipro.janaza.reference.RolledBackSql.Companion.rolledBack
+import be.mazipro.janaza.reference.SqlStates
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.postgresql.core.BaseConnection
@@ -62,6 +65,26 @@ class ReportTableTests
         }
 
         @Test
+        fun `M2-14 C6 a report of a name published without consent never stores a comment`() {
+            rolledBack(dataSource) {
+                val row =
+                    mapOf(
+                        "announcement_id" to "0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f",
+                        "type" to "NAME_WITHOUT_CONSENT",
+                        "created_at" to "2026-11-02T08:00:00Z",
+                        "expires_at" to "2026-11-09T08:00:00Z",
+                    )
+                insert("report", COLUMNS, row)
+                insert("report", COLUMNS, row + ("type" to "WITHDRAWAL_REQUEST") + ("comment" to "Fictif commentaire"))
+
+                assertEquals(
+                    Refusal(SqlStates.CHECK, "report_name_without_consent_no_comment"),
+                    refusal("report", COLUMNS, row + ("comment" to "Fictif commentaire")),
+                )
+            }
+        }
+
+        @Test
         fun `M2-14 R4 every connection of the pool asks the driver not to copy the refused row into its errors`() {
             dataSource.connection.use { assertFalse(it.unwrap(BaseConnection::class.java).logServerErrorDetail) }
         }
@@ -105,5 +128,14 @@ class ReportTableTests
 
         private companion object {
             const val SECRET = "Fictif-Commentaire-Secret"
+
+            val COLUMNS =
+                mapOf(
+                    "announcement_id" to "uuid",
+                    "type" to "text",
+                    "comment" to "text",
+                    "created_at" to "timestamptz",
+                    "expires_at" to "timestamptz",
+                )
         }
     }

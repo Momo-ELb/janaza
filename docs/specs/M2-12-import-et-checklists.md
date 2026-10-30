@@ -290,3 +290,9 @@ Fonctions pures dans le paquet `be.mazipro.janaza.content.rules`, sans Spring ni
 3. Un import qui retirerait toutes les checklists d'un coup est refusé, sauf propriété explicite `janaza.content.allow-withdraw-all-checklists=true`.
 4. Une erreur ou un 406 ne porte jamais `Cache-Control` ni `ETag`.
 5. Les tests du backend n'importent pas `infra/.env` ; `serve-drafts` y vaut `false` sauf dans les tests qui le règlent eux-mêmes.
+
+## Mise en œuvre de l'amendement du 2026-10-29 (commit du 2026-10-30)
+
+- `Cache-Control: no-cache` est posé par le filtre d'ETag, seulement sur les réponses 2xx éligibles et sur le 304 qui en découle ; aucune erreur ne porte `Cache-Control` ni `ETag`.
+- La version du format d'import et l'empreinte des schémas sont enregistrées sur les lignes `IMPORTED` de `content_import` (V7). Au premier démarrage après V7, tous les fichiers sont réimportés une fois et chaque révision augmente de 1.
+- `reviewers[].name` vaut `null` sauf si le fichier porte `name_public: true`.

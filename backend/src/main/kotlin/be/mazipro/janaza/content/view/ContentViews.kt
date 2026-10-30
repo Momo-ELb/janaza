@@ -9,7 +9,7 @@ import be.mazipro.janaza.content.DocumentRole
 import be.mazipro.janaza.content.Language
 import be.mazipro.janaza.content.Moment
 import be.mazipro.janaza.content.Region
-import be.mazipro.janaza.content.Reviewer
+import be.mazipro.janaza.content.ReviewerType
 import be.mazipro.janaza.content.Source
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.LocalDate
@@ -134,12 +134,26 @@ data class StepView(
     val reviewedBy: List<String>,
 )
 
+/** A review session of a partner (N11), named only with its written consent (ADR 0006, amendment of 2026-10-29). */
+data class ReviewerView(
+    @Schema(description = "Id of the review session, cited by the reviewedBy of the steps and of the summary")
+    val id: String,
+    val type: ReviewerType,
+    @Schema(
+        description =
+            "Name of the partner organization, only when it agreed in writing to be named; null otherwise, and the app " +
+                "says \"reviewed by a partner mosque and funeral home\"",
+    )
+    val name: String?,
+    val reviewedAt: LocalDate,
+)
+
 /** Another destination of the region, for the "not decided yet" comparison (A6): no ranking, no recommendation (N12). */
 data class ComparisonView(
     val destination: Destination,
     val revision: Int,
     val status: ChecklistStatus,
-    val reviewers: List<Reviewer>,
+    val reviewers: List<ReviewerView>,
     val summary: SummaryView,
 )
 
@@ -156,7 +170,7 @@ data class ChecklistView(
     @Schema(description = "True when the language is not FR and at least one text of the answer is served in French")
     val fallback: Boolean,
     @Schema(description = "Review sessions of the partners, in the order of the file (N11)")
-    val reviewers: List<Reviewer>,
+    val reviewers: List<ReviewerView>,
     @Schema(description = "Oldest verification date of the rules of the answer (steps, summary, comparison)")
     val oldestVerifiedAt: LocalDate,
     @Schema(description = "True when at least one rule of the answer is stale")

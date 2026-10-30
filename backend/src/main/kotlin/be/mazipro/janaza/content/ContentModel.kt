@@ -162,12 +162,17 @@ data class Checklist(
     val steps: List<Step>,
 ) : ContentEntry
 
-/** A review session of a partner (N11), never rewritten once it is in the main branch (rule `reviewer-append-only`). */
+/**
+ * A review session of a partner (N11), never rewritten once it is in the main branch (rule `reviewer-append-only`), but for
+ * [namePublic]: the partner's written consent to be named, which may be given or withdrawn later (ADR 0006, amendment
+ * of 2026-10-29).
+ */
 data class Reviewer(
     val id: String,
     val type: ReviewerType,
     val name: String,
     val reviewedAt: LocalDate,
+    val namePublic: Boolean = false,
 )
 
 data class Cost(

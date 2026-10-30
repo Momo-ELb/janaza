@@ -70,7 +70,7 @@ class OrganizationService(
         val answer = answer(query.lang)
         return OrganizationPage(
             data = page.map { view(it, answer) },
-            pagination = CursorPagination(nextCursor = if (hasMore) page.last().cursor().encode() else null, hasMore = hasMore),
+            pagination = CursorPagination(nextCursor = if (hasMore) page.last().cursor(query.origin).encode() else null, hasMore = hasMore),
         ).also { answer.logMissingKeys("Organizations") }
     }
 
@@ -139,7 +139,7 @@ class CemeteryService(
         val communeRefs = communeRefs()
         return CemeteryPage(
             data = page.map { view(it, answer, communeRefs) },
-            pagination = CursorPagination(nextCursor = if (hasMore) page.last().cursor().encode() else null, hasMore = hasMore),
+            pagination = CursorPagination(nextCursor = if (hasMore) page.last().cursor(query.origin).encode() else null, hasMore = hasMore),
         )
     }
 

@@ -139,6 +139,44 @@ class KotlinRequiredPropertiesConverterTest {
         assertEquals(listOf("name"), schemas.getValue("Owner").required)
     }
 
+    data class LenientBody(
+        @io.swagger.v3.oas.annotations.media.Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED)
+        val type: String? = null,
+        val note: String? = null,
+    )
+
+    @Test
+    fun `M2-14 documents a property read leniently but declared required as required and not nullable`() {
+        val converter = KotlinRequiredPropertiesConverter()
+        val converters =
+            ModelConverters(true).apply {
+                addConverter(converter)
+                addConverter(NullableEverything())
+            }
+        val openApi = OpenAPI().components(Components().schemas(converters.readAll(AnnotatedType(LenientBody::class.java))))
+
+        converter.removeNullability(openApi)
+
+        val schema = openApi.components.schemas.getValue("LenientBody")
+        assertEquals(listOf("type"), schema.required)
+        assertFalse(
+            "null" in
+                schema.properties
+                    .getValue("type")
+                    .types
+                    .orEmpty(),
+            "${schema.properties["type"]}",
+        )
+        assertTrue(
+            "null" in
+                schema.properties
+                    .getValue("note")
+                    .types
+                    .orEmpty(),
+            "${schema.properties["note"]}",
+        )
+    }
+
     @Test
     fun `describes the problem details and their invalid parameters`() {
         val converters = ModelConverters(true).apply { addConverter(KotlinRequiredPropertiesConverter()) }

@@ -4,6 +4,7 @@ import be.mazipro.janaza.AdvisoryLocks
 import be.mazipro.janaza.PostgisIntegrationTest
 import be.mazipro.janaza.content.CaseFiles
 import be.mazipro.janaza.content.ContentCase
+import be.mazipro.janaza.content.ContentFile
 import be.mazipro.janaza.content.ContentProperties
 import be.mazipro.janaza.content.ContentTree
 import be.mazipro.janaza.content.REPOSITORY_SCHEMAS
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
@@ -71,6 +73,118 @@ class ContentImportTests
                 1,
                 count("SELECT count(*) FROM cemetery WHERE key = 'cimetiere-fictif-test' AND revision = 1 AND withdrawn_at IS NULL"),
             )
+        }
+
+        @Test
+        fun `M2-12 each IMPORTED line records the import format and the fingerprint of the schemas, a WITHDRAWN one neither`() {
+            importer.importContent(valid.tree(), COMMIT)
+            importer.importContent(valid.without(CaseFiles.CHECKLIST).tree(), COMMIT)
+
+            val schemas = ContentImporter.schemasSha256(REPOSITORY_SCHEMAS)
+            assertEquals(
+                listOf("IMPORTED:${ContentImporter.IMPORT_FORMAT_VERSION}:$schemas" to 6, "WITHDRAWN:null:null" to 1),
+                jdbc
+                    .query("SELECT result, format_version, schemas_sha256 FROM content_import") { rs, _ ->
+                        "${rs.getString(1)}:${rs.getObject(2)}:${rs.getString(3)}"
+                    }.groupingBy { it }
+                    .eachCount()
+                    .toList(),
+            )
+        }
+
+        @Test
+        fun `M2-12 another import format imports every file again, unchanged ones included`(output: CapturedOutput) {
+            importer.importContent(valid.tree(), COMMIT)
+            // As if the lines had been imported by a backend with another mapping of the files to the rows.
+            jdbc.update("UPDATE content_import SET format_version = format_version + 1")
+
+            assertEquals(ImportResult.Applied(6, 0, 0), importer.importContent(valid.tree(), COMMIT))
+
+            assertEquals(listOf("BURIAL_BE:PUBLISHED:2", "UNDECIDED:DRAFT:2"), checklists())
+            assertEquals(6, count("SELECT count(*) FROM content_import WHERE revision = 2 AND format_version = 1"))
+            assertTrue("the import format or the schemas changed, every file is imported again" in output.out, output.out)
+            assertEquals(ImportResult.Unchanged(6), importer.importContent(valid.tree(), COMMIT))
+        }
+
+        @Test
+        fun `M2-12 changed schemas import every file again`() {
+            importer.importContent(valid.tree(), COMMIT)
+            val common = REPOSITORY_SCHEMAS.single { it.path.endsWith("common.schema.json") }
+            // The same rules, another text: a description changed in a schema.
+            val changed =
+                ContentFile(
+                    common.path,
+                    common.bytes
+                        .decodeToString()
+                        .replaceFirst("\"description\": \"", "\"description\": \"Fictif. ")
+                        .toByteArray(),
+                )
+            val schemas = REPOSITORY_SCHEMAS - common + changed
+
+            assertEquals(ImportResult.Applied(6, 0, 0), importer.importContent(ContentTree(valid.tree().files, schemas), COMMIT))
+
+            assertEquals(6, count("SELECT count(*) FROM content_import WHERE revision = 2"))
+            assertEquals(ImportResult.Unchanged(6), importer.importContent(ContentTree(valid.tree().files, schemas), COMMIT))
+        }
+
+        @Test
+        fun `M2-12 lines imported before V7, without a format, are imported again once`() {
+            importer.importContent(valid.tree(), COMMIT)
+            jdbc.update("UPDATE content_import SET format_version = NULL, schemas_sha256 = NULL")
+
+            assertEquals(ImportResult.Applied(6, 0, 0), importer.importContent(valid.tree(), COMMIT))
+            assertEquals(ImportResult.Unchanged(6), importer.importContent(valid.tree(), COMMIT))
+        }
+
+        @Test
+        fun `M2-12 the import format of a line goes with an IMPORTED result, both or neither`() {
+            importer.importContent(valid.tree(), COMMIT)
+
+            listOf(
+                "UPDATE content_import SET schemas_sha256 = NULL",
+                "UPDATE content_import SET format_version = 0",
+                "UPDATE content_import SET schemas_sha256 = 'not-a-sha'",
+            ).forEach { update ->
+                val refused = runCatching { jdbc.update(update) }.exceptionOrNull()
+                assertTrue(refused is DataIntegrityViolationException, "$update: $refused")
+            }
+            importer.importContent(valid.without(CaseFiles.CHECKLIST).tree(), COMMIT)
+            val refused =
+                runCatching {
+                    jdbc.update(
+                        "UPDATE content_import SET format_version = 1, schemas_sha256 = repeat('a', 64) WHERE result = 'WITHDRAWN'",
+                    )
+                }
+            assertTrue(refused.exceptionOrNull() is DataIntegrityViolationException, "$refused")
+        }
+
+        @Test
+        fun `M2-12 an import that would withdraw every checklist is refused, unless allowed`(output: CapturedOutput) {
+            importer.importContent(valid.tree(), COMMIT)
+            val noChecklist = valid.without(CaseFiles.CHECKLIST).without(CaseFiles.UNDECIDED)
+
+            assertEquals(ImportResult.Rejected(emptyMap()), importer.importContent(noChecklist.tree(), COMMIT))
+
+            assertEquals(0, count("SELECT count(*) FROM checklist WHERE withdrawn_at IS NOT NULL"))
+            assertEquals(0, count("SELECT count(*) FROM content_import WHERE result <> 'IMPORTED'"))
+            assertTrue("Content import rejected: it would withdraw every checklist, previous content kept" in output.out, output.out)
+
+            assertEquals(
+                ImportResult.Applied(0, 2, 4),
+                importer.importContent(noChecklist.tree(), COMMIT, allowWithdrawAllChecklists = true),
+            )
+            assertEquals(2, count("SELECT count(*) FROM checklist WHERE withdrawn_at IS NOT NULL"))
+        }
+
+        @Test
+        fun `M2-12 withdrawing one checklist of two, or importing none at all, needs no permission`() {
+            assertEquals(
+                ImportResult.Applied(4, 0, 0),
+                importer.importContent(valid.without(CaseFiles.CHECKLIST).without(CaseFiles.UNDECIDED).tree(), COMMIT),
+            )
+            importer.importContent(valid.tree(), COMMIT)
+
+            assertEquals(ImportResult.Applied(0, 1, 5), importer.importContent(valid.without(CaseFiles.UNDECIDED).tree(), COMMIT))
         }
 
         @Test
@@ -300,8 +414,8 @@ class ContentImportTests
                 ImportResult.Rejected(emptyMap()),
                 importer.importContent(ContentTree(changed, REPOSITORY_SCHEMAS.drop(1)), COMMIT),
             )
-            // Unchanged files need no schema: nothing to do.
-            assertEquals(ImportResult.Unchanged(6), importer.importContent(ContentTree(valid.tree().files, emptyList()), COMMIT))
+            // Unchanged files without their schemas: another fingerprint of the schemas, so a validation, which fails.
+            assertEquals(ImportResult.Rejected(emptyMap()), importer.importContent(ContentTree(valid.tree().files, emptyList()), COMMIT))
 
             assertEquals(0, count("SELECT count(*) FROM content_import WHERE result <> 'IMPORTED'"))
             assertEquals(0, count("SELECT count(*) FROM checklist WHERE withdrawn_at IS NOT NULL"))
@@ -382,7 +496,7 @@ class ContentImportTests
         }
 
         @Test
-        fun `M2-12 the content of the repository, as embedded in the jar, imports without rejection`() {
+        fun `M2-12 the content of the repository, as processResources embeds it, imports without rejection`() {
             val content = readContent(ContentProperties.DEFAULT_LOCATION)
 
             val result = importer.importContent(content, null)

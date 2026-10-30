@@ -46,6 +46,13 @@ class ContentModelTests {
     }
 
     @Test
+    fun `N11 a reviewer is named only with its consent, false when name_public is absent`() {
+        val checklist = toModel(ContentKind.CHECKLIST, ContentSchemaTests.example(ContentKind.CHECKLIST)) as Checklist
+
+        assertEquals(listOf(true, false), checklist.reviewers.map { it.namePublic })
+    }
+
+    @Test
     fun `the translation statuses keep their names of ADR 0008`() {
         val checklist = toModel(ContentKind.CHECKLIST, ContentSchemaTests.example(ContentKind.CHECKLIST)) as Checklist
         val title = checklist.steps.first().title

@@ -115,6 +115,32 @@ class ApiExceptionHandlerTests
         }
 
         @Test
+        fun `M2-12 M2-14 answers Spring's own server errors with the same 500, logged without their message`(output: CapturedOutput) {
+            val cases =
+                mapOf(
+                    // HttpMessageNotWritableException: the body cannot be written; its message quotes the cause's.
+                    "/probe/not-writable" to "org.springframework.http.converter.HttpMessageNotWritableException",
+                    // ConversionNotSupportedException: no converter from the text of the parameter to its type.
+                    "/probe/not-convertible?value=$SECRET" to
+                        "org.springframework.web.method.annotation.MethodArgumentConversionNotSupportedException",
+                    // MissingPathVariableException: the method names a path variable that its route does not have.
+                    "/probe/missing-variable/x" to "org.springframework.web.bind.MissingPathVariableException",
+                )
+
+            cases.forEach { (path, exception) ->
+                problem(mockMvc.get(path), 500, "/problems/internal-error", "Internal error") {
+                    jsonPath("$.detail") { value("An unexpected error occurred") }
+                    jsonPath("$.length()") { value(5) }
+                    content { string(not(containsString("Exception"))) }
+                    content { string(not(containsString(SECRET))) }
+                }
+                val logged = output.out.lines().last { "Unexpected error on GET" in it }
+                assertTrue(exception in logged, logged)
+            }
+            assertFalse(SECRET in output.toString(), "the message of the exception never reaches a log")
+        }
+
+        @Test
         fun `asks for a bearer token on 401`() {
             problem(mockMvc.get("/probe/throw/unauthenticated"), 401, "/problems/unauthenticated", "Unauthenticated") {
                 header { string(HttpHeaders.WWW_AUTHENTICATE, "Bearer") }
@@ -227,6 +253,18 @@ class ApiExceptionHandlerTests
             val limit: Int = 20,
         )
 
+        /** Jackson cannot write it: its getter fails with a message that must reach neither the answer nor a log. */
+        class NotWritable {
+            @Suppress("unused")
+            val value: String get() = throw IllegalStateException(SECRET)
+        }
+
+        /** No converter, editor nor String constructor: Spring cannot bind a request parameter to it. */
+        data class NotConvertible(
+            val first: Int,
+            val second: Int,
+        )
+
         /** Nested in a test class, so component scanning skips it: only the standalone MockMvc of this test maps it. */
         @RestController
         @RequestMapping("/probe")
@@ -296,5 +334,18 @@ class ApiExceptionHandlerTests
             fun body(
                 @RequestBody body: Body,
             ): Body = body
+
+            @GetMapping("/not-writable")
+            fun notWritable(): NotWritable = NotWritable()
+
+            @GetMapping("/not-convertible")
+            fun notConvertible(
+                @RequestParam value: NotConvertible,
+            ): NotConvertible = value
+
+            @GetMapping("/missing-variable/{id}")
+            fun missingVariable(
+                @PathVariable("other") other: String,
+            ): String = other
         }
     }

@@ -43,8 +43,8 @@ data class OrganizationRow(
     val sources: String?,
     val verifiedAt: LocalDate,
 ) {
-    fun cursor(): DirectoryCursor =
-        distanceMeters?.let { DirectoryCursor.ByDistance(it, id.toString()) } ?: DirectoryCursor.ByName(name, id.toString())
+    /** The cursor after this row: by distance from [origin] when the search has one, by name otherwise. */
+    fun cursor(origin: GeoCircle?): DirectoryCursor = directoryCursor(distanceMeters, origin, name, id.toString())
 }
 
 /** A cemetery as stored, with its commune and its manager. */
@@ -77,7 +77,8 @@ data class CemeteryRow(
     val sources: String,
     val verifiedAt: LocalDate,
 ) {
-    fun cursor(): DirectoryCursor = distanceMeters?.let { DirectoryCursor.ByDistance(it, key) } ?: DirectoryCursor.ByName(name, key)
+    /** The cursor after this row: by distance from [origin] when the search has one, by name otherwise. */
+    fun cursor(origin: GeoCircle?): DirectoryCursor = directoryCursor(distanceMeters, origin, name, key)
 }
 
 @Repository
@@ -317,6 +318,18 @@ private fun distanceTo(
     params["radius"] = origin.radiusMeters
     return "ST_Distance($column, $ORIGIN)"
 }
+
+private fun directoryCursor(
+    distanceMeters: Double?,
+    origin: GeoCircle?,
+    name: String,
+    id: String,
+): DirectoryCursor =
+    if (distanceMeters != null && origin != null) {
+        DirectoryCursor.ByDistance(distanceMeters, origin.lat, origin.lon, id)
+    } else {
+        DirectoryCursor.ByName(name, id)
+    }
 
 /** The rows after [cursor] in the order of the search: by distance, or by name in the collation of the database. */
 private fun keyset(

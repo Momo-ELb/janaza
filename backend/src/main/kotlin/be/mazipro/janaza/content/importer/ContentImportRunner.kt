@@ -25,7 +25,7 @@ class ContentImportRunner(
     override fun run(args: ApplicationArguments) {
         if (properties.gitCommitIgnored) log.warn("GIT_COMMIT is not a git commit (7 to 40 hexadecimal digits): the import records none")
         try {
-            importer.importContent(readContent(properties.location), properties.gitCommit)
+            importer.importContent(readContent(properties.location), properties.gitCommit, properties.allowWithdrawAllChecklists)
         } catch (exception: Exception) {
             log.error("Content import failed, previous content kept: {}", describeSafely(exception))
         }

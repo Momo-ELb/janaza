@@ -133,6 +133,12 @@ class OrganizationApiTests
             assertEquals("Fictif Distance 4", names.last())
             val byDistance = pages.first()["pagination"]["nextCursor"].asString()
             assertInvalid("/api/v1/organizations?lang=FR&cursor=$byDistance", "cursor" to "does not match the current search")
+            // The distances of another origin would skip or repeat entries.
+            assertInvalid(
+                "/api/v1/organizations?lang=FR&lat=$ORIGIN_LAT&lon=${ORIGIN_LON + 0.01}&cursor=$byDistance",
+                "cursor" to "does not match the current search",
+            )
+            page("$search&radiusKm=20&cursor=$byDistance")
             val byName = page("/api/v1/organizations?lang=FR&limit=1")["pagination"]["nextCursor"].asString()
             assertInvalid("$search&cursor=$byName", "cursor" to "does not match the current search")
         }

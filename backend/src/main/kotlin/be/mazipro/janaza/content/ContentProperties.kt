@@ -14,6 +14,11 @@ class ContentProperties(
     val serveDrafts: Boolean = false,
     /** GIT_COMMIT: the commit of the image, recorded in content_import; blank outside an image built with it. */
     gitCommit: String? = null,
+    /**
+     * JANAZA_CONTENT_ALLOW_WITHDRAW_ALL_CHECKLISTS: lets an import withdraw every checklist at once, which is refused
+     * otherwise (M2-12 amendment of 2026-10-29, point 3). For the one deployment that means it, never left on.
+     */
+    val allowWithdrawAllChecklists: Boolean = false,
 ) {
     private val givenCommit: String? = gitCommit?.trim()?.ifEmpty { null }
 

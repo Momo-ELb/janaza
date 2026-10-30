@@ -6,7 +6,6 @@ import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.IF_NONE_MATCH_D
 import be.mazipro.janaza.api.ContentCacheConfiguration.Companion.NOT_MODIFIED_DESCRIPTION
 import be.mazipro.janaza.api.PROBLEM_JSON
 import be.mazipro.janaza.api.Problem
-import be.mazipro.janaza.api.revalidated
 import be.mazipro.janaza.content.Region
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -105,5 +104,5 @@ class CommuneController(
         @Parameter(description = "Region of the communes: BRUSSELS, FLANDERS or WALLONIA.")
         @RequestParam(required = false)
         region: Region?,
-    ): ResponseEntity<CommuneList> = revalidated(CommuneList(repository.findCommunes(region)))
+    ): ResponseEntity<CommuneList> = ResponseEntity.ok(CommuneList(repository.findCommunes(region)))
 }

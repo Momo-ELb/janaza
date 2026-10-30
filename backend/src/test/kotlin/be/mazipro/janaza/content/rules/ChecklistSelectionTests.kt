@@ -105,7 +105,7 @@ class ChecklistSelectionTests {
         assertEquals(listOf(Destination.BURIAL_BE, Destination.REPATRIATION_MA), comparison.map { it.destination })
         assertEquals(listOf(3, 2), comparison.map { it.revision })
         assertEquals(listOf(ChecklistStatus.PUBLISHED, ChecklistStatus.DRAFT), comparison.map { it.status })
-        assertEquals(REVIEWERS, comparison.first().reviewers)
+        assertEquals(REVIEWER_VIEWS, comparison.first().reviewers)
         assertEquals(
             Text("Fictif délai", Language.FR),
             comparison
@@ -198,11 +198,11 @@ class ChecklistSelectionTests {
     }
 
     @Test
-    fun `S7 the reviewers in the order of the file, and the reviewedBy of the steps and the summary as they are`() {
+    fun `S7 N11 the reviewers in the order of the file, named only with their consent, and the reviewedBy as they are`() {
         val view =
             checkNotNull(checklistView(listOf(record(Destination.BURIAL_BE)), Region.BRUSSELS, Destination.BURIAL_BE, false, answer()))
 
-        assertEquals(REVIEWERS, view.reviewers)
+        assertEquals(REVIEWER_VIEWS, view.reviewers)
         assertEquals(REVIEWED_BY, view.steps.single().reviewedBy)
         assertEquals(REVIEWED_BY, checkNotNull(view.summary).reviewedBy)
     }
