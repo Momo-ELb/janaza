@@ -231,7 +231,8 @@ class OpenApiDocumentTests
                 setOf("organizationId", "cemeteryKey", "announcementShortId", "type", "comment"),
                 schema["properties"].propertyNames().toSet(),
             )
-            // Read as text so that it hides no other error, documented as the required enumeration it is.
+            // Read as any JSON value so that it hides no other error (D4), documented as the required enumeration it is.
+            assertFalse(document["components"]["schemas"].has("JsonNode"), "the type is documented as a string")
             val type = schema["properties"]["type"]
             assertEquals("string", typeOf(type))
             assertFalse(type["type"].isArray && type["type"].values().any { it.asString() == "null" }, "$type")

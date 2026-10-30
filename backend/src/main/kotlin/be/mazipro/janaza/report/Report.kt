@@ -3,6 +3,7 @@ package be.mazipro.janaza.report
 import be.mazipro.janaza.api.ParameterError
 import com.fasterxml.jackson.annotation.JsonAnySetter
 import io.swagger.v3.oas.annotations.media.Schema
+import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.UUID
 
@@ -17,7 +18,8 @@ enum class ReportStatus { PENDING, ACCEPTED, REJECTED }
 
 /**
  * Body of POST /api/v1/reports. Unknown properties are rejected, not dropped silently, and never stored. The type is read
- * as text and checked with the other fields, so that an unknown or missing type does not hide the other errors (M2-14
+ * as any JSON value and checked with the other fields, so that a missing type, an unknown one or one of another JSON type
+ * (a number, an object...) does not hide the other errors (D4 of the sprint 2 e2e run; M2-14
  * amendment of 2026-10-29, point 6).
  */
 @Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
@@ -34,16 +36,18 @@ data class ReportRequest(
         pattern = "^[0-9A-Za-z]{10}$",
     )
     val announcementShortId: String? = null,
+    // Any JSON value binds here, without coercion: Jackson refusing a number would answer that error alone (D4).
     @Schema(
         description =
             "On a directory entry: WRONG_INFO, CLOSED, WRONG_CONTACT or OTHER. On an announcement: WITHDRAWAL_REQUEST, " +
                 "NAME_WITHOUT_CONSENT, FALSE_ANNOUNCEMENT or WRONG_INFO.",
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         allowableValues = [
             "WRONG_INFO", "CLOSED", "WRONG_CONTACT", "OTHER", "WITHDRAWAL_REQUEST", "NAME_WITHOUT_CONSENT", "FALSE_ANNOUNCEMENT",
         ],
     )
-    val type: String? = null,
+    val type: JsonNode? = null,
     @Schema(
         description =
             "Optional free text, at most 500 characters once trimmed; a blank comment is stored as null. Never with " +
@@ -63,7 +67,10 @@ data class ReportRequest(
     fun targetCount(): Int = listOfNotNull(organizationId, cemeteryKey, announcementShortId).size
 
     /** The type, or null when it is missing or unknown ([formatErrors] reports it). */
-    fun knownType(): ReportType? = ReportType.entries.firstOrNull { it.name == type }
+    fun knownType(): ReportType? =
+        type?.takeIf { it.isString }?.asString()?.let { name ->
+            ReportType.entries.firstOrNull { it.name == name }
+        }
 
     /** The comment as stored: trimmed, null when blank. */
     fun normalizedComment(): String? = comment?.trim()?.ifEmpty { null }
@@ -87,7 +94,7 @@ data class ReportRequest(
     // in a log, even at DEBUG.
     override fun toString(): String =
         "ReportRequest(organizationId=$organizationId, cemeteryKey=$cemeteryKey, " +
-            "announcementShortId=${redacted(announcementShortId)}, type=$type, comment=${redacted(comment)})"
+            "announcementShortId=${redacted(announcementShortId)}, type=${typeForLog()}, comment=${redacted(comment)})"
 
     private fun targetError(): ParameterError? =
         if (targetCount() == 1) {
@@ -96,9 +103,18 @@ data class ReportRequest(
             ParameterError("target", "exactly one of organizationId, cemeteryKey and announcementShortId is required")
         }
 
+    /** A known type by its name; any other value, which a client may have written a name into, never. */
+    private fun typeForLog(): String =
+        when {
+            knownType() != null -> knownType().toString()
+            type == null || type.isNull -> "null"
+            else -> "<redacted>"
+        }
+
     private fun typeError(): ParameterError? =
         when {
-            type == null -> ParameterError("type", "is required")
+            type == null || type.isNull -> ParameterError("type", "is required")
+            !type.isString -> ParameterError("type", "invalid value")
             knownType() == null -> ParameterError("type", "must be one of ${ReportType.entries.joinToString()}")
             else -> null
         }

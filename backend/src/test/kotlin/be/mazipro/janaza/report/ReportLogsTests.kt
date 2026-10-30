@@ -58,10 +58,12 @@ class ReportLogsTests
                     """{"organizationId": "$organization", "type": "OTHER", "comment": "$SECRET${"x".repeat(500)}"}""",
                     """{"announcementShortId": "$SHORT_ID", "type": "NAME_WITHOUT_CONSENT", "comment": "$SECRET"}""",
                     """{"organizationId": "$organization", "type": "OTHER", "$SECRET clé": 1}""",
+                    """{"organizationId": "$organization", "type": {"$SECRET": "$SECRET"}, "comment": "$SECRET"}""",
+                    """{"organizationId": "$organization", "type": "$SECRET", "comment": "$SECRET"}""",
                     """{"organizationId": "$organization", "type": "OTHER", "comment": "$SECRET""",
                 ).map { post(it).statusCode() }
 
-            assertEquals(listOf(201, 400, 400, 400, 400), statuses)
+            assertEquals(listOf(201, 400, 400, 400, 400, 400, 400), statuses)
             assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM report WHERE comment = ?", Int::class.java, SECRET))
             // The test means something only if TRACE lines were written meanwhile.
             assertTrue(output.out.lines().any { " TRACE " in it }, "no TRACE line: the root level did not change")

@@ -208,6 +208,38 @@ class ReportApiTests
         }
 
         @Test
+        fun `M2-14 D4 a type of another JSON type no longer hides the other errors, and is never quoted back`() {
+            assertInvalid(
+                """{"type": 42, "cemeteryKey": "Bad_Key", "email": "x"}""",
+                "type" to "invalid value",
+                "email" to "unknown property",
+                "cemeteryKey" to "invalid value",
+            )
+            assertInvalid(
+                """{"type": {}, "organizationId": "0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f", "cemeteryKey": "cimetiere-inconnu-fictif"}""",
+                "type" to "invalid value",
+                "target" to "exactly one of organizationId, cemeteryKey and announcementShortId is required",
+            )
+            assertInvalid(
+                """{"type": ["OTHER"], "cemeteryKey": "$CEMETERY", "telephone": "+32470000000"}""",
+                "type" to "invalid value",
+                "telephone" to "unknown property",
+            )
+            assertInvalid(
+                """{"type": true, "organizationId": "${UUID.randomUUID()}", "comment": "${"x".repeat(501)}"}""",
+                "type" to "invalid value",
+                "organizationId" to "unknown organization",
+                "comment" to "must be at most 500 characters",
+            )
+            report("""{"type": {"Fictif Testeur": "$SECRET"}, "organizationId": "$organization"}""").andExpect {
+                status { isBadRequest() }
+                jsonPath("$.errors[*].parameter") { value(containsInAnyOrder("type")) }
+                content { string(not(containsString("Fictif"))) }
+                content { string(not(containsString(SECRET))) }
+            }
+        }
+
+        @Test
         fun `M2-14 S6 quotes back an unknown property only when its name looks like a property name`() {
             val sentence = "Fictif Testeur est décédé " + "x".repeat(200)
             val tooLong = "z".repeat(33)
