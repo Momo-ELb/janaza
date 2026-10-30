@@ -7,6 +7,7 @@ import { deleteUsers } from './db';
 import { createSandbox, Directory, dropSandbox, type Sandbox, sandboxFor } from './directory';
 import { databaseConfig } from './env';
 import { signIdToken, testUid, type TokenOptions } from './firebase';
+import { recordingReports } from './report-budget';
 import { nearBrusselsMidnight } from './time';
 
 // Fixtures shared by the tests. Each fixture that writes test data deletes it after the test, whatever its outcome,
@@ -52,10 +53,11 @@ interface TestFixtures {
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
-  // Every answer of a documented operation is checked against /v3/api-docs before the test reads it
-  // (support/contract.ts).
+  // Every answer of a documented operation is checked against /v3/api-docs before the test reads it, and no problem
+  // may be cached (support/contract.ts). Each request to the report route is recorded, so that the next run waits for
+  // the report rate limit to refill (support/report-budget.ts).
   request: async ({ request }, use) => {
-    await use(contractChecked(request));
+    await use(recordingReports(contractChecked(request)));
   },
   db: [
     // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring to read the fixture's dependencies.

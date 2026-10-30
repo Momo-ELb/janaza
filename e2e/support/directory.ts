@@ -55,6 +55,12 @@ export function pointNorthOf(from: GeoPoint, km: number): GeoPoint {
   return { lat: from.lat + (km * 1000) / metersPerDegree, lon: from.lon };
 }
 
+/** A coordinate written otherwise, as another client might: "50.8" as "50.80", "4" as "4.0". The same number. */
+export function withTrailingZero(coordinate: number): string {
+  const text = String(coordinate);
+  return text.includes('.') ? `${text}0` : `${text}.0`;
+}
+
 /** A new content or cemetery key of the tests: "e2e-" and 12 hexadecimal digits. */
 export function e2eKey(): string {
   return `${E2E_KEY_PREFIX}${randomBytes(6).toString('hex')}`;

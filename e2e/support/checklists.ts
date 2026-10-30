@@ -25,6 +25,8 @@ export interface StoredReviewer {
   id: string;
   type: 'FUNERAL_HOME' | 'MOSQUE' | 'OTHER';
   name: string;
+  /** The partner's written consent to be named (ADR 0006, amendment of 2026-10-29); false when absent. */
+  name_public?: boolean;
   reviewed_at: string;
 }
 

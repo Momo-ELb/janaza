@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto';
+
 import type { APIResponse } from '@playwright/test';
 import type { Pool } from 'pg';
 
 import { type Problem, PROBLEM_JSON } from '../../support/api';
 import { NO_STORE } from '../../support/auth';
+import { expectNotCached, expectRevalidatable } from '../../support/content-api';
 import { contentCemetery, contentOrganization } from '../../support/directory';
 import { baseURL } from '../../support/env';
 import { expect, test } from '../../support/fixtures';
@@ -19,6 +22,26 @@ const SECURITY_HEADERS = {
 
 /** What Spring would put in a problem of its own: the API's problems never name a resource, a handler or a class. */
 const SPRING_INTERNALS = /static resource|endpoint|handler|exception|servlet|spring|org\.|java/i;
+
+interface Route {
+  path: string;
+  params: Record<string, string>;
+}
+
+/** The public read routes, each with a request that gets a 200 (the content of the repository). */
+async function readRoutes(db: Pool): Promise<{ checklist: Route; withLang: Route[]; all: Route[] }> {
+  const organization = await contentOrganization(db, { type: 'COMMUNE' });
+  const cemetery = await contentCemetery(db);
+  const checklist = { path: '/api/v1/checklists/BRUSSELS/BURIAL_BE', params: { lang: 'FR' } };
+  const withLang = [
+    checklist,
+    { path: '/api/v1/organizations', params: { lang: 'FR' } },
+    { path: `/api/v1/organizations/${organization.id}`, params: { lang: 'FR' } },
+    { path: '/api/v1/cemeteries', params: { lang: 'FR' } },
+    { path: `/api/v1/cemeteries/${cemetery.key}`, params: { lang: 'FR' } },
+  ];
+  return { checklist, withLang, all: [...withLang, { path: '/api/v1/communes', params: {} }] };
+}
 
 test.describe('Unknown routes', () => {
   /** The API's own problem for a URL that no route maps, and nothing else. */
@@ -116,28 +139,9 @@ test.describe('Requests the firewall refuses', () => {
 
 // The problems Spring MVC would build itself (missing parameter, 405, 406, 415) carry a type of the API, a fixed title
 // and detail, never Spring's own message (M2-13 spec, section 8): exactly type, title, status, detail and instance, plus
-// errors on a 400. Like every problem, they are never cached (M2-12 spec, section 4).
+// errors on a 400. Like every problem, they are never cached (M2-12 spec, section 4, and amendment of 2026-10-29,
+// point 4): the request fixture checks it on every problem of every test (support/contract.ts), and these tests say it.
 test.describe('Default problems of the existing routes (M2-13, section 8)', () => {
-  interface Route {
-    path: string;
-    params: Record<string, string>;
-  }
-
-  /** The public read routes, each with a request that gets a 200 (the content of the repository). */
-  async function readRoutes(db: Pool): Promise<{ checklist: Route; withLang: Route[]; all: Route[] }> {
-    const organization = await contentOrganization(db, { type: 'COMMUNE' });
-    const cemetery = await contentCemetery(db);
-    const checklist = { path: '/api/v1/checklists/BRUSSELS/BURIAL_BE', params: { lang: 'FR' } };
-    const withLang = [
-      checklist,
-      { path: '/api/v1/organizations', params: { lang: 'FR' } },
-      { path: `/api/v1/organizations/${organization.id}`, params: { lang: 'FR' } },
-      { path: '/api/v1/cemeteries', params: { lang: 'FR' } },
-      { path: `/api/v1/cemeteries/${cemetery.key}`, params: { lang: 'FR' } },
-    ];
-    return { checklist, withLang, all: [...withLang, { path: '/api/v1/communes', params: {} }] };
-  }
-
   /** Exactly the five fields of a problem without errors, and no header that would let a cache keep it. */
   async function expectDefaultProblem(response: APIResponse, expected: Problem): Promise<void> {
     expect(response.status(), await response.text()).toBe(expected.status);
@@ -146,11 +150,7 @@ test.describe('Default problems of the existing routes (M2-13, section 8)', () =
     expect(problem).toEqual(expected);
     expect(problem.detail).not.toMatch(SPRING_INTERNALS);
     expect(JSON.stringify(problem)).not.toMatch(/Request method|about:blank/);
-    // Soft: every route is reported, not only the first one.
-    expect.soft(response.headers().etag, `no ETag on a problem (${expected.instance ?? ''})`).toBeUndefined();
-    expect
-      .soft(response.headers()['cache-control'], `no Cache-Control on a problem (${expected.instance ?? ''})`)
-      .toBeUndefined();
+    expectNotCached(response);
   }
 
   test('answer a missing required parameter with invalid-parameter "is required"', async ({ request, db }) => {
@@ -167,8 +167,7 @@ test.describe('Default problems of the existing routes (M2-13, section 8)', () =
           instance: path,
           errors: [{ parameter: 'lang', message: 'is required' }],
         });
-        expect(response.headers().etag).toBeUndefined();
-        expect(response.headers()['cache-control']).toBeUndefined();
+        expectNotCached(response);
       });
     }
   });
@@ -268,5 +267,67 @@ test.describe('Default problems of the existing routes (M2-13, section 8)', () =
         .allow?.split(',')
         .map((allowed) => allowed.trim()),
     ).toEqual(expect.arrayContaining(['GET', 'HEAD']));
+  });
+});
+
+// A cache that kept an error would serve it to a family after the cause is gone: no problem carries an ETag or
+// Cache-Control, and a problem is never turned into a 304, even for a request that revalidates a copy it keeps (M2-12
+// amendment of 2026-10-29, point 4). The account routes are the exception: their problems are no-store (support/auth.ts).
+test.describe('Problems are never cached (M2-12 amendment of 2026-10-29, point 4)', () => {
+  test('answer a problem of each kind, never a 304, to a request with the current ETag in If-None-Match', async ({
+    request,
+    db,
+  }) => {
+    for (const { path, params } of (await readRoutes(db)).withLang) {
+      const etag = expectRevalidatable(await request.get(path, { params }));
+      const cases: { name: string; status: number; send: (ifNoneMatch: string) => Promise<APIResponse> }[] = [
+        {
+          name: 'lang=EN',
+          status: 400,
+          send: (ifNoneMatch) =>
+            request.get(path, { params: { lang: 'EN' }, headers: { 'if-none-match': ifNoneMatch } }),
+        },
+        {
+          name: 'Accept: application/xml',
+          status: 406,
+          send: (ifNoneMatch) =>
+            request.get(path, { params, headers: { accept: 'application/xml', 'if-none-match': ifNoneMatch } }),
+        },
+        {
+          name: 'DELETE',
+          status: 405,
+          send: (ifNoneMatch) =>
+            request.fetch(path, { method: 'DELETE', params, headers: { 'if-none-match': ifNoneMatch } }),
+        },
+      ];
+      for (const { name, status, send } of cases) {
+        for (const ifNoneMatch of [etag, '*']) {
+          await test.step(`${path} ${name}, If-None-Match: ${ifNoneMatch === '*' ? '*' : 'its ETag'}`, async () => {
+            const response = await send(ifNoneMatch);
+
+            expect(response.status(), await response.text()).toBe(status);
+            expect(response.headers()['content-type']).toBe(PROBLEM_JSON);
+            expectNotCached(response);
+          });
+        }
+      }
+    }
+  });
+
+  test('answer not-found without ETag nor Cache-Control on every content route', async ({ request }) => {
+    const notFound = [
+      { path: '/api/v1/checklists/WALLONIA/REPATRIATION_OTHER', params: { lang: 'FR' } },
+      { path: `/api/v1/organizations/${randomUUID()}`, params: { lang: 'FR' } },
+      { path: '/api/v1/cemeteries/cimetiere-inconnu-fictif', params: { lang: 'FR' } },
+    ];
+    for (const { path, params } of notFound) {
+      await test.step(path, async () => {
+        const response = await request.get(path, { params, headers: { 'if-none-match': '*' } });
+
+        expect(response.status(), await response.text()).toBe(404);
+        expect(response.headers()['content-type']).toBe(PROBLEM_JSON);
+        expectNotCached(response);
+      });
+    }
   });
 });

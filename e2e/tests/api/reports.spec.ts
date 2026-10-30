@@ -1,24 +1,23 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { Pool } from 'pg';
 
-import { expectInvalidParameters, expectProblem, PROBLEM_JSON, UUID_V7 } from '../../support/api';
+import { expectInvalidParameters, expectProblem, UUID_V7 } from '../../support/api';
 import { E2E_COMMENT_MARKER } from '../../support/db';
-import { contentCemetery } from '../../support/directory';
+import { contentCemetery, type Directory } from '../../support/directory';
 import { expect, test } from '../../support/fixtures';
-import { recordReportsSent } from '../../support/report-budget';
+import { REPORTS } from '../../support/report-budget';
 import { ISO_UTC_INSTANT } from '../../support/time';
 
 // POST /api/v1/reports (M2-14, B6): an anonymous report on an entry of the directory, in two taps. The comment is free
 // text that may hold a name (ADR 0003): every comment of these tests holds a fictitious name and number, and the marker
 // E2E-COMMENT-, so that the e2e workflow fails if one ever reaches the logs of the backend or of PostgreSQL (N16).
 //
-// Rate limits (spec section 4): 60 reports a minute in total, counted on the requests that reach the service, and 20 an
-// hour per entry. The tests of a run stay under the global limit (about 45 requests, 22 of them for the 429 test); the
-// next run waits for it to refill (support/report-budget.ts).
-
-const REPORTS = '/api/v1/reports';
+// Rate limits (spec section 4 and amendment of 2026-10-29, point 5): 60 requests a minute in total on the route, invalid
+// ones included, and 20 reports an hour per entry. This file sends 36 requests; with problems.spec.ts and
+// contract.spec.ts the api project stays under the global limit. The 429 is checked once every other test is done
+// (tests/last/report-limit.spec.ts), and the next run waits for the limit to refill (support/report-budget.ts).
 
 interface Report {
   id: string;
@@ -87,10 +86,6 @@ async function reportCount(db: Pool, cemeteryKey: string): Promise<number> {
 }
 
 test.describe('POST /api/v1/reports (M2-14, B6)', () => {
-  test.afterAll(() => {
-    recordReportsSent();
-  });
-
   test('records a pending report on an organization and on a cemetery, of each type, comment trimmed', async ({
     request,
     directory,
@@ -179,97 +174,164 @@ test.describe('POST /api/v1/reports (M2-14, B6)', () => {
     );
   });
 
+  /** The answer to a body without exactly one target. */
+  const TARGET = {
+    parameter: 'target',
+    message: 'exactly one of organizationId, cemeteryKey and announcementShortId is required',
+  };
+  const TYPES =
+    'must be one of WRONG_INFO, CLOSED, WRONG_CONTACT, OTHER, WITHDRAWAL_REQUEST, NAME_WITHOUT_CONSENT, FALSE_ANNOUNCEMENT';
+  const NOT_FOR_TARGET = { parameter: 'type', message: 'not a report type for this target' };
+  const UNKNOWN_ANNOUNCEMENT = { parameter: 'announcementShortId', message: 'unknown announcement' };
+  const NO_COMMENT = { parameter: 'comment', message: 'must be absent for NAME_WITHOUT_CONSENT' };
+  /** An unknown property is quoted when its name is a plain identifier of at most 32 characters (amendment, point 4). */
+  const PLAIN_NAME_32 = `p${'q'.repeat(31)}`;
+  const NAME_33 = 'r'.repeat(33);
+
+  interface Targets {
+    organizationId: string;
+    cemeteryKey: string;
+    withdrawnId: string;
+    withdrawnKey: string;
+    /** The id of a short link (^[0-9A-Za-z]{10}$): every announcement is unknown until M2-16. */
+    shortId: string;
+  }
+
+  // Every body holds the comment marker where it may hold a comment, so that the test sees any value quoted back.
   const invalid: {
     name: string;
-    body: (ids: { organizationId: string; cemeteryKey: string; withdrawnId: string; withdrawnKey: string }) => object;
+    body: (targets: Targets) => Record<string, unknown>;
     errors: { parameter: string; message: string }[];
+    /** The spec sets no order among these errors (several unknown properties). */
+    anyOrder?: boolean;
   }[] = [
-    {
-      name: 'no target',
-      body: () => ({ type: 'OTHER' }),
-      errors: [
-        { parameter: 'target', message: 'exactly one of organizationId, cemeteryKey and announcementId is required' },
-      ],
-    },
+    { name: 'no target', body: () => ({ type: 'OTHER', comment: comment() }), errors: [TARGET] },
     {
       name: 'two targets',
-      body: ({ organizationId, cemeteryKey }) => ({ organizationId, cemeteryKey, type: 'OTHER' }),
-      errors: [
-        { parameter: 'target', message: 'exactly one of organizationId, cemeteryKey and announcementId is required' },
-      ],
+      body: ({ organizationId, cemeteryKey }) => ({ organizationId, cemeteryKey, type: 'OTHER', comment: comment() }),
+      errors: [TARGET],
     },
     {
       name: 'a type of announcement on a directory entry',
-      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'NAME_WITHOUT_CONSENT' }),
-      errors: [{ parameter: 'type', message: 'not a report type for this target' }],
+      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'FALSE_ANNOUNCEMENT', comment: comment() }),
+      errors: [NOT_FOR_TARGET],
     },
     {
-      name: 'an unknown property (email)',
+      name: 'NAME_WITHOUT_CONSENT with a comment, on a directory entry',
+      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'NAME_WITHOUT_CONSENT', comment: comment() }),
+      errors: [NO_COMMENT, NOT_FOR_TARGET],
+    },
+    {
+      name: 'unknown properties: a plain name is quoted, any other is reported on body, once',
       body: ({ cemeteryKey }) => ({
         cemeteryKey,
         type: 'OTHER',
         email: `fictif.${E2E_COMMENT_MARKER}@example.invalid`,
+        [PLAIN_NAME_32]: 1,
+        [`Fictif Testeur ${E2E_COMMENT_MARKER}`]: 'a name written as a key',
+        'contact.phone': '+32 000 00 00 00',
+        [NAME_33]: 1,
+        _private: true,
       }),
-      errors: [{ parameter: 'email', message: 'unknown property' }],
+      errors: [
+        { parameter: 'email', message: 'unknown property' },
+        { parameter: PLAIN_NAME_32, message: 'unknown property' },
+        { parameter: 'body', message: 'unknown property' },
+      ],
+      anyOrder: true,
+    },
+    {
+      name: 'announcementId, the field before short links, which is now unknown',
+      body: () => ({ announcementId: randomUUID(), type: 'WITHDRAWAL_REQUEST', comment: comment() }),
+      errors: [{ parameter: 'announcementId', message: 'unknown property' }, TARGET],
     },
     {
       name: 'an unknown organization',
-      body: () => ({ organizationId: randomUUID(), type: 'CLOSED' }),
+      body: () => ({ organizationId: randomUUID(), type: 'CLOSED', comment: comment() }),
       errors: [{ parameter: 'organizationId', message: 'unknown organization' }],
     },
     {
       name: 'a withdrawn organization',
-      body: ({ withdrawnId }) => ({ organizationId: withdrawnId, type: 'CLOSED' }),
+      body: ({ withdrawnId }) => ({ organizationId: withdrawnId, type: 'CLOSED', comment: comment() }),
       errors: [{ parameter: 'organizationId', message: 'unknown organization' }],
     },
     {
       name: 'an unknown cemetery',
-      body: () => ({ cemeteryKey: 'cimetiere-inconnu-fictif', type: 'CLOSED' }),
+      body: () => ({ cemeteryKey: 'cimetiere-inconnu-fictif', type: 'CLOSED', comment: comment() }),
       errors: [{ parameter: 'cemeteryKey', message: 'unknown cemetery' }],
     },
     {
       name: 'a withdrawn cemetery',
-      body: ({ withdrawnKey }) => ({ cemeteryKey: withdrawnKey, type: 'CLOSED' }),
+      body: ({ withdrawnKey }) => ({ cemeteryKey: withdrawnKey, type: 'CLOSED', comment: comment() }),
       errors: [{ parameter: 'cemeteryKey', message: 'unknown cemetery' }],
     },
     {
       name: 'a malformed cemetery key',
-      body: () => ({ cemeteryKey: 'Bad_Key', type: 'CLOSED' }),
+      body: () => ({ cemeteryKey: 'Bad_Key', type: 'CLOSED', comment: comment() }),
       errors: [{ parameter: 'cemeteryKey', message: 'invalid value' }],
     },
     {
-      name: 'an announcement (none before M2-16)',
-      body: () => ({ announcementId: randomUUID(), type: 'NAME_WITHOUT_CONSENT' }),
-      errors: [{ parameter: 'announcementId', message: 'unknown announcement' }],
+      name: 'an announcement by its short id (none before M2-16)',
+      body: ({ shortId }) => ({ announcementShortId: shortId, type: 'NAME_WITHOUT_CONSENT' }),
+      errors: [UNKNOWN_ANNOUNCEMENT],
     },
     {
       name: 'an announcement with a type of directory entry',
-      body: () => ({ announcementId: randomUUID(), type: 'CLOSED' }),
+      body: ({ shortId }) => ({ announcementShortId: shortId, type: 'CLOSED', comment: comment() }),
+      errors: [UNKNOWN_ANNOUNCEMENT, NOT_FOR_TARGET],
+    },
+    {
+      name: 'NAME_WITHOUT_CONSENT with a comment (ADR 0003: it could only repeat the name)',
+      body: ({ shortId }) => ({ announcementShortId: shortId, type: 'NAME_WITHOUT_CONSENT', comment: comment() }),
+      errors: [NO_COMMENT, UNKNOWN_ANNOUNCEMENT],
+    },
+    {
+      name: 'NAME_WITHOUT_CONSENT with an empty comment',
+      body: ({ shortId }) => ({ announcementShortId: shortId, type: 'NAME_WITHOUT_CONSENT', comment: '' }),
+      errors: [NO_COMMENT, UNKNOWN_ANNOUNCEMENT],
+    },
+    {
+      name: 'an unknown type, with the other errors of the body',
+      body: () => ({ cemeteryKey: 'cimetiere-inconnu-fictif', type: 'SPAM', comment: comment() }),
       errors: [
-        { parameter: 'announcementId', message: 'unknown announcement' },
-        { parameter: 'type', message: 'not a report type for this target' },
+        { parameter: 'type', message: TYPES },
+        { parameter: 'cemeteryKey', message: 'unknown cemetery' },
       ],
     },
     {
-      name: 'an unknown type',
-      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'SPAM' }),
+      name: 'no type, with the other errors of the body',
+      body: ({ organizationId, cemeteryKey }) => ({
+        organizationId,
+        cemeteryKey,
+        comment: comment(),
+        email: `fictif.${E2E_COMMENT_MARKER}@example.invalid`,
+      }),
       errors: [
-        {
-          parameter: 'type',
-          message:
-            'must be one of WRONG_INFO, CLOSED, WRONG_CONTACT, OTHER, WITHDRAWAL_REQUEST, NAME_WITHOUT_CONSENT, FALSE_ANNOUNCEMENT',
-        },
+        { parameter: 'email', message: 'unknown property' },
+        TARGET,
+        { parameter: 'type', message: 'is required' },
       ],
     },
     {
-      name: 'a comment that holds a NUL character',
-      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'OTHER', comment: `${comment()}\u0000` }),
-      errors: [{ parameter: 'comment', message: 'must not contain NUL characters' }],
+      name: 'a null type, with the other errors of the body',
+      body: ({ withdrawnId }) => ({
+        organizationId: withdrawnId,
+        type: null,
+        comment: `${comment()} ${'x'.repeat(500)}`,
+      }),
+      errors: [
+        { parameter: 'type', message: 'is required' },
+        { parameter: 'comment', message: 'must be at most 500 characters' },
+        { parameter: 'organizationId', message: 'unknown organization' },
+      ],
     },
     {
-      name: 'a comment that holds an unpaired surrogate',
-      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'OTHER', comment: `${comment()}\ud800` }),
-      errors: [{ parameter: 'comment', message: 'must be valid Unicode text (unpaired surrogate)' }],
+      name: 'a comment that holds a NUL character and an unpaired surrogate',
+      body: ({ cemeteryKey }) => ({ cemeteryKey, type: 'OTHER', comment: `${comment()}\u0000 \ud800` }),
+      errors: [
+        { parameter: 'comment', message: 'must not contain NUL characters' },
+        { parameter: 'comment', message: 'must be valid Unicode text (unpaired surrogate)' },
+      ],
     },
     {
       name: 'a comment that is not a string',
@@ -287,40 +349,89 @@ test.describe('POST /api/v1/reports (M2-14, B6)', () => {
       }),
       errors: [
         { parameter: 'email', message: 'unknown property' },
-        { parameter: 'target', message: 'exactly one of organizationId, cemeteryKey and announcementId is required' },
+        TARGET,
         { parameter: 'cemeteryKey', message: 'invalid value' },
       ],
     },
   ];
 
-  for (const { name, body, errors } of invalid) {
-    test(`refuses ${name} with invalid-parameter, without echoing a value`, async ({ request, directory, db }) => {
-      const organization = await directory.organization({ label: 'Mosquée Fictive' });
-      const cemetery = await directory.cemetery();
-      const withdrawn = await directory.organization({ label: 'Mosquée Fictive Retirée', withdrawn: true });
-      const withdrawnCemetery = await directory.cemetery({ label: 'Cimetière Fictif Retiré', withdrawn: true });
-      const sent = {
-        comment: comment(),
-        ...body({
-          organizationId: organization.id,
-          cemeteryKey: cemetery.key,
-          withdrawnId: withdrawn.id,
-          withdrawnKey: withdrawnCemetery.key,
-        }),
-      };
+  /** The entries of a test, and the id of a short link (10 letters and digits, "Fictif" for the log check). */
+  async function targets(directory: Directory): Promise<Targets> {
+    const organization = await directory.organization({ label: 'Mosquée Fictive' });
+    const cemetery = await directory.cemetery();
+    const withdrawn = await directory.organization({ label: 'Mosquée Fictive Retirée', withdrawn: true });
+    const withdrawnCemetery = await directory.cemetery({ label: 'Cimetière Fictif Retiré', withdrawn: true });
+    return {
+      organizationId: organization.id,
+      cemeteryKey: cemetery.key,
+      withdrawnId: withdrawn.id,
+      withdrawnKey: withdrawnCemetery.key,
+      shortId: `Fictif${randomBytes(2).toString('hex')}`,
+    };
+  }
 
-      const response = await postReport(request, sent);
+  /** Nothing the request held is in the answer: no comment, key, property name or short id (ADR 0003, point 1). */
+  async function expectNothingQuoted(response: APIResponse, sent: Targets): Promise<void> {
+    const text = await response.text();
+    for (const value of [E2E_COMMENT_MARKER, 'Bad_Key', 'Fictif', NAME_33, 'contact.phone', sent.shortId]) {
+      expect(text, `no value received is quoted (${value})`).not.toContain(value);
+    }
+  }
 
-      const problem = await expectInvalidParameters(
-        response,
-        errors.map((error) => error.parameter),
+  /** The errors as listed, or sorted by parameter when their order is free. */
+  const ordered = (errors: { parameter: string; message: string }[] | undefined, anyOrder = false) =>
+    anyOrder ? [...(errors ?? [])].sort((a, b) => a.parameter.localeCompare(b.parameter)) : errors;
+
+  for (const { name, body, errors, anyOrder } of invalid) {
+    test(`refuses ${name} with invalid-parameter, without quoting a value`, async ({ request, directory, db }) => {
+      const sent = await targets(directory);
+
+      const response = await postReport(request, body(sent));
+
+      const problem = await expectProblem(response, {
+        status: 400,
+        type: '/problems/invalid-parameter',
+        title: 'Invalid parameter',
+      });
+      expect(ordered(problem.errors, anyOrder)).toEqual(ordered(errors, anyOrder));
+      expect(problem.detail, 'the errors, in the order of errors').toBe(
+        (problem.errors ?? []).map((error) => `${error.parameter}: ${error.message}`).join('; '),
       );
-      expect(problem.errors).toEqual(errors);
-      expect(await response.text(), 'no value received is quoted').not.toContain(E2E_COMMENT_MARKER);
-      expect(await response.text()).not.toContain('Bad_Key');
-      expect(await reportCount(db, cemetery.key)).toBe(0);
+      await expectNothingQuoted(response, sent);
+      expect(await reportCount(db, sent.cemeteryKey)).toBe(0);
     });
   }
+
+  // M2-14 amendment of 2026-10-29, point 6, as delivered: "type absent, inconnu ou d'un mauvais type JSON est signalé
+  // avec toutes les autres erreurs, dans un seul 400".
+  test('refuses a type of the wrong JSON type with the other errors of the body, in one problem', async ({
+    request,
+    directory,
+  }) => {
+    const sent = await targets(directory);
+
+    for (const type of [42, ['OTHER']]) {
+      await test.step(`type: ${JSON.stringify(type)}`, async () => {
+        const response = await postReport(request, {
+          cemeteryKey: 'Bad_Key',
+          type,
+          comment: comment(),
+          email: `fictif.${E2E_COMMENT_MARKER}@example.invalid`,
+        });
+
+        const problem = await expectProblem(response, {
+          status: 400,
+          type: '/problems/invalid-parameter',
+          title: 'Invalid parameter',
+        });
+        expect(
+          problem.errors?.map((error) => error.parameter).sort(),
+          'the type and every other error of the body',
+        ).toEqual(['cemeteryKey', 'email', 'type']);
+        await expectNothingQuoted(response, sent);
+      });
+    }
+  });
 
   test('refuses malformed JSON on body', async ({ request }) => {
     for (const raw of ['{"type":', '[]', 'null', `"${comment()}"`]) {
@@ -345,53 +456,10 @@ test.describe('POST /api/v1/reports (M2-14, B6)', () => {
     expect(await reportCount(db, cemetery.key)).toBe(0);
   });
 
-  test('refuses a body that is not JSON with unsupported-media-type (415)', async ({ request }) => {
-    const response = await postRaw(request, comment(), 'text/plain');
-
-    expect(response.status()).toBe(415);
-    expect(response.headers()).toMatchObject({ 'content-type': PROBLEM_JSON, accept: 'application/json' });
-    expect(await response.json()).toEqual({
-      type: '/problems/unsupported-media-type',
-      title: 'Unsupported media type',
-      status: 415,
-      detail: 'The request body must be application/json',
-      instance: REPORTS,
-    });
-  });
-
-  // The spec leaves the 429 to the backend tests (section 7): this one spends 22 of the 60 reports a minute of the
-  // global limit, on entries of its own, so that the other tests of the run still pass.
-  test('answers too-many-requests with Retry-After from the 21st report in an hour on the same entry', async ({
-    request,
-    directory,
-    db,
-  }) => {
-    const cemetery = await directory.cemetery({ label: 'Cimetière Fictif Très Signalé' });
-    const other = await directory.cemetery({ label: 'Cimetière Fictif Autre' });
-
-    for (let index = 1; index <= 20; index++) {
-      await expectCreated(await postReport(request, { cemeteryKey: cemetery.key, type: 'OTHER' }));
-    }
-    const response = await postReport(request, { cemeteryKey: cemetery.key, type: 'OTHER', comment: comment() });
-
-    const problem = await expectProblem(response, {
-      status: 429,
-      type: '/problems/too-many-requests',
-      title: 'Too many requests',
-    });
-    const retryAfter = response.headers()['retry-after'] ?? '';
-    expect(retryAfter, 'Retry-After in whole seconds').toMatch(/^\d+$/);
-    // 20 reports an hour: a new one every 3 minutes.
-    expect(Number(retryAfter)).toBeGreaterThanOrEqual(1);
-    expect(Number(retryAfter)).toBeLessThanOrEqual(180);
-    expect(JSON.stringify(problem)).not.toContain(cemetery.key);
-    expect(await response.text()).not.toContain(E2E_COMMENT_MARKER);
-    expect(await reportCount(db, cemetery.key), 'the refused report is not stored').toBe(20);
-
-    await test.step('another entry is not limited', async () => {
-      await expectCreated(await postReport(request, { cemeteryKey: other.key, type: 'OTHER' }));
-    });
-  });
+  // 415 (a body that is not JSON) and 405 on this route: problems.spec.ts. 429: tests/last/report-limit.spec.ts, once
+  // every other test of the run is done, since it spends the global limit. The 429 per entry (21 reports in an hour) is
+  // left to the backend tests, whose clock is fixed (spec section 7): 21 requests would take a third of the global
+  // limit that the whole run shares.
 
   test('stores nothing about the sender: the report table has the columns of V6 only (M2-14, section 5)', async ({
     db,

@@ -6,6 +6,7 @@ import {
   expectProblem,
   getAllPages,
   getJson,
+  type Page,
 } from '../../support/api';
 import {
   expectRevalidatable,
@@ -24,6 +25,7 @@ import {
   reviewed,
   type SeededOrganization,
   toReview,
+  withTrailingZero,
 } from '../../support/directory';
 import { expect, skipNearBrusselsMidnight, test } from '../../support/fixtures';
 import { todayInBrussels } from '../../support/time';
@@ -240,6 +242,29 @@ test.describe('GET /api/v1/organizations (M2-13)', () => {
         'cursor',
         'does not match the current search',
       );
+    });
+
+    await test.step('a cursor of a search by distance is refused from another origin, taken from the same one', async () => {
+      const byDistance = pages[0]?.pagination.nextCursor ?? '';
+
+      // From another origin, the distances of the cursor would skip or repeat entries (review of sprint 2).
+      for (const origin of [
+        { lat: center.lat + 0.001, lon: center.lon },
+        { lat: center.lat, lon: center.lon - 0.001 },
+      ]) {
+        await expectInvalidParameter(
+          await request.get(ORGANIZATIONS, { params: { ...params, ...origin, cursor: byDistance } }),
+          'cursor',
+          'does not match the current search',
+        );
+      }
+      // The same origin, written with a trailing zero: the same number, the next page.
+      const next = await getJson<Page<OrganizationView>>(request, ORGANIZATIONS, {
+        ...params,
+        lat: withTrailingZero(center.lat),
+        cursor: byDistance,
+      });
+      expect(ids(next.data)).toEqual(ids(pages[1]?.data ?? []));
     });
   });
 

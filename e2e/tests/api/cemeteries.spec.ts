@@ -1,4 +1,11 @@
-import { expectInvalidParameter, expectInvalidParameters, expectProblem, getAllPages } from '../../support/api';
+import {
+  expectInvalidParameter,
+  expectInvalidParameters,
+  expectProblem,
+  getAllPages,
+  getJson,
+  type Page,
+} from '../../support/api';
 import {
   CEMETERIES,
   type CemeteryView,
@@ -7,7 +14,15 @@ import {
   repeated,
   searchCemeteries,
 } from '../../support/content-api';
-import { daysAgo, E2E_SOURCE, localized, pointNorthOf, reviewed, type SeededCemetery } from '../../support/directory';
+import {
+  daysAgo,
+  E2E_SOURCE,
+  localized,
+  pointNorthOf,
+  reviewed,
+  type SeededCemetery,
+  withTrailingZero,
+} from '../../support/directory';
 import { expect, skipNearBrusselsMidnight, test } from '../../support/fixtures';
 
 // GET /api/v1/cemeteries and /api/v1/cemeteries/{key} (M2-13, B1, B5). The cemeteries of a test are in its worker's
@@ -214,6 +229,28 @@ test.describe('GET /api/v1/cemeteries (M2-13)', () => {
 
       expect(pages.map((page) => page.data.length)).toEqual([2, 2, 1]);
       expect(pages.flatMap((page) => keys(page.data))).toEqual([...sortedKeys([b1, b2]), d.key, c.key, a.key]);
+
+      // A cursor carries the origin of its search: from another one, its distances would skip or repeat entries.
+      const byDistance = pages[0]?.pagination.nextCursor ?? '';
+      const params = { lang: 'FR', lat: center.lat, lon: center.lon, limit: 2 };
+      for (const origin of [
+        { lat: center.lat - 0.001, lon: center.lon },
+        { lat: center.lat, lon: center.lon + 0.001 },
+      ]) {
+        await expectInvalidParameter(
+          await request.get(CEMETERIES, { params: { ...params, ...origin, cursor: byDistance } }),
+          'cursor',
+          'does not match the current search',
+        );
+      }
+      const next = await getJson<Page<CemeteryView>>(request, CEMETERIES, {
+        ...params,
+        lon: withTrailingZero(center.lon),
+        cursor: byDistance,
+      });
+      expect(keys(next.data), 'the same origin with a trailing zero: the next page').toEqual(
+        keys(pages[1]?.data ?? []),
+      );
     });
   });
 

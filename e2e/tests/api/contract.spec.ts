@@ -115,8 +115,8 @@ const recipes: Record<string, Recipe> = {
 
 /** Documented responses deliberately not triggered here, with the test that covers them instead. */
 const coveredElsewhere: Record<string, Record<string, string>> = {
-  // 21 reports on one entry, which also spend a third of the global limit (60 a minute) shared by the whole run.
-  'POST /api/v1/reports': { 429: 'reports.spec.ts, 429 from the 21st report on the same entry' },
+  // The global limit (60 requests a minute) is shared by the whole run: it is spent once every other test is done.
+  'POST /api/v1/reports': { 429: 'tests/last/report-limit.spec.ts, 429 once the global limit is spent' },
 };
 
 /** The content paths: read only, written by the import and, later, the back office under /api/v1/admin/. */

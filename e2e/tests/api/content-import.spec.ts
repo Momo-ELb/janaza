@@ -11,6 +11,10 @@ import { expect, test } from '../../support/fixtures';
 // content of its commit, and imports each new or changed file once, recording its SHA-256, its revision and the commit
 // (GIT_COMMIT, set by infra/bootstrap.sh). The e2e stack is built from this checkout: what it imported must be exactly
 // the files of content/, whatever the import that brought each of them in.
+// Since V7, each import line also records the import format (format version and fingerprint of the schemas): when it
+// changes, every file is imported again, once, at its next revision. A volume that predates V7 holds lines without
+// format, so its first start after V7 imports every file again (M2-12 amendment, as delivered). The tests below hold
+// on a new volume as on a reused one: they check the history of each file, never a revision number.
 
 const REPOSITORY = path.resolve(__dirname, '..', '..', '..');
 const CONTENT = path.join(REPOSITORY, 'content');
@@ -58,18 +62,52 @@ interface ImportRow {
   revision: number | null;
   errors: string[] | null;
   gitCommit: string | null;
+  /** V7: the version of the mapping from files to rows, on IMPORTED lines; null on the lines of before V7. */
+  formatVersion: number | null;
+  /** V7: the fingerprint of content/schema/ the file was imported with. */
+  schemasSha256: string | null;
 }
+
+const IMPORT_COLUMNS = `path, kind, content_key as "contentKey", result, sha256, revision, errors, git_commit as "gitCommit",
+  format_version as "formatVersion", schemas_sha256 as "schemasSha256"`;
 
 /** The last state of each path the import ever wrote: its latest IMPORTED or WITHDRAWN line (spec section 3, step 2). */
 async function lastStates(db: Pool): Promise<ImportRow[]> {
   const { rows } = await db.query<ImportRow>(
-    `select distinct on (path) path, kind, content_key as "contentKey", result, sha256, revision, errors,
-            git_commit as "gitCommit"
+    `select distinct on (path) ${IMPORT_COLUMNS}
      from content_import where result in ('IMPORTED', 'WITHDRAWN')
      order by path, imported_at desc, id desc`,
   );
   return rows;
 }
+
+/** Every IMPORTED and WITHDRAWN line of each path, oldest first. */
+async function histories(db: Pool): Promise<Map<string, ImportRow[]>> {
+  const { rows } = await db.query<ImportRow>(
+    `select ${IMPORT_COLUMNS} from content_import where result in ('IMPORTED', 'WITHDRAWN')
+     order by path, imported_at, id`,
+  );
+  const byPath = new Map<string, ImportRow[]>();
+  for (const row of rows) byPath.set(row.path, [...(byPath.get(row.path) ?? []), row]);
+  return byPath;
+}
+
+/**
+ * The fingerprint of the schemas of content/schema/, as the backend computes it (ContentImporter.schemasSha256): the
+ * SHA-256 of "<path>\0<SHA-256 of the file>\n" for each schema, in the order of the paths.
+ */
+function schemasFingerprint(): string {
+  const lines = readdirSync(path.join(CONTENT, 'schema'))
+    .filter((name) => name.endsWith('.schema.json'))
+    .map((name) => `schema/${name}`)
+    .sort()
+    .map((schema) => `${schema}\u0000${sha256(readFileSync(path.join(CONTENT, schema)))}\n`);
+  return sha256(Buffer.from(lines.join(''), 'utf8'));
+}
+
+/** Two import lines of the same bytes with the same import format. */
+const sameImport = (a: ImportRow, b: ImportRow): boolean =>
+  a.sha256 === b.sha256 && a.formatVersion === b.formatVersion && a.schemasSha256 === b.schemasSha256;
 
 /** The bytes of a content file at a commit of the repository, or undefined without git or without that commit. */
 function fileAtCommit(commit: string, file: string): Buffer | undefined {
@@ -137,6 +175,49 @@ test.describe('Content import at startup (M2-12, ADR 0006)', () => {
     );
 
     expect(rows).toEqual([]);
+  });
+
+  test('records on the last import of each file the import format of the backend and the schemas of content/', async ({
+    db,
+  }) => {
+    const imported = (await lastStates(db)).filter((state) => state.result === 'IMPORTED');
+    expect(imported.length).toBeGreaterThan(0);
+
+    const versions = new Set(imported.map((state) => state.formatVersion));
+    expect([...versions], "one import format for every file, the running backend's").toHaveLength(1);
+    expect(Number.isInteger(imported[0]?.formatVersion)).toBe(true);
+    expect(imported[0]?.formatVersion).toBeGreaterThanOrEqual(1);
+    const fingerprint = schemasFingerprint();
+    for (const state of imported) {
+      expect(state.schemasSha256, `${state.path}: imported with the schemas of content/schema/`).toBe(fingerprint);
+    }
+  });
+
+  test('imports a file again only when its bytes or the import format change, at the next revision', async ({ db }) => {
+    const byPath = await histories(db);
+    expect(byPath.size).toBeGreaterThan(0);
+
+    for (const [file, lines] of byPath) {
+      await test.step(file, () => {
+        // A revision never goes back nor skips a number, through every restart, rollback and the re-import of V7.
+        const revisions = lines.filter((line) => line.result === 'IMPORTED').map((line) => line.revision ?? 0);
+        const first = revisions[0] ?? 1;
+        expect(first).toBeGreaterThanOrEqual(1);
+        expect(revisions, 'revisions of the IMPORTED lines, oldest first').toEqual(
+          revisions.map((_, index) => first + index),
+        );
+        // A restart imports nothing that is already imported: an IMPORTED line right after another one changes the
+        // bytes or the import format. A file withdrawn and added back again is imported again, unchanged or not.
+        lines.forEach((line, index) => {
+          const previous = lines[index - 1];
+          if (line.result !== 'IMPORTED' || previous?.result !== 'IMPORTED') return;
+          expect(
+            sameImport(line, previous),
+            `revision ${line.revision ?? '?'} imports again what revision ${previous.revision ?? '?'} imported`,
+          ).toBe(false);
+        });
+      });
+    }
   });
 
   test('stores each file in its table, active, at the revision of its last import', async ({ db }) => {

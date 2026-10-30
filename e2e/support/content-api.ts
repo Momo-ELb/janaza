@@ -84,7 +84,8 @@ export interface StepView {
 export interface Reviewer {
   id: string;
   type: string;
-  name: string;
+  /** The partner's name only with its written consent (name_public), null otherwise (M2-12 amendment, point 1). */
+  name: string | null;
   reviewedAt: string;
 }
 
@@ -225,7 +226,10 @@ export function expectRevalidatable(response: APIResponse): string {
   return headers.etag ?? '';
 }
 
-/** A problem never carries an ETag nor Cache-Control (M2-12 spec, section 4). */
+/**
+ * A problem never carries an ETag nor Cache-Control (M2-12 spec, section 4, and amendment of 2026-10-29, point 4). The
+ * request fixture checks it on every problem of every test too (support/contract.ts).
+ */
 export function expectNotCached(response: APIResponse): void {
   const headers = response.headers();
   expect(headers.etag, `no ETag on a ${response.status()}`).toBeUndefined();

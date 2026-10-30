@@ -1,6 +1,7 @@
 import { type APIRequestContext, type APIResponse, expect } from '@playwright/test';
 
 import { PROBLEM_JSON } from './api';
+import { NO_STORE } from './auth';
 import { baseURL } from './env';
 import { API_DOCS, type OpenApiDocument, operationsOf, schemaValidator } from './openapi';
 
@@ -16,6 +17,10 @@ import { API_DOCS, type OpenApiDocument, operationsOf, schemaValidator } from '.
 //   content (a 304) has neither;
 // - each header the response documents (ETag, Cache-Control, Retry-After) is present.
 // HEAD is checked against the GET operation of the same path, without a body.
+//
+// And for every problem of the backend, documented operation or not (an unknown route, a 405, a refused URL): no ETag,
+// and no Cache-Control, so that no cache keeps an error (M2-12 amendment of 2026-10-29, point 4). The account routes are
+// the one exception: Spring Security makes every answer there, problems included, no-store (support/auth.ts).
 
 /** Statuses any operation may answer without documenting them, with the problem type they carry. */
 const CROSS_CUTTING_PROBLEMS: Record<string, string> = {
@@ -24,6 +29,22 @@ const CROSS_CUTTING_PROBLEMS: Record<string, string> = {
 };
 
 const PROBLEM_SCHEMA = { $ref: '#/components/schemas/Problem' };
+
+/** The account routes (backend SecurityConfiguration.ACCOUNT_PATHS), a path parameter after "me" included. */
+const ACCOUNT_PATH = /^\/api\/v1\/me(?:[/;]|$)/;
+
+/** A problem is never kept by a cache: no ETag, and no Cache-Control but the no-store of the account routes. */
+function expectProblemNotCached(method: string, pathname: string, response: APIResponse): void {
+  const headers = response.headers();
+  if (headers['content-type'] !== PROBLEM_JSON) return;
+  const where = `${method} ${pathname}: the ${response.status()} problem`;
+  const account = ACCOUNT_PATH.test(pathname);
+  expect(headers.etag, `${where} carries no ETag`).toBeUndefined();
+  expect(
+    headers['cache-control'],
+    account ? `${where} is no-store, as every answer of an account route` : `${where} carries no Cache-Control`,
+  ).toBe(account ? NO_STORE['cache-control'] : undefined);
+}
 
 /** The documented operation of a method and a path ("/api/v1/cemeteries/e2e-1a2b"), if any. */
 interface Matched {
@@ -61,6 +82,7 @@ class Contract {
 
   async check(method: string, response: APIResponse): Promise<void> {
     const pathname = new URL(response.url()).pathname;
+    expectProblemNotCached(method, pathname, response);
     const operation = this.find(method, pathname);
     if (operation === undefined) return;
     const where = `contract of ${operation.key} (${method} ${pathname})`;

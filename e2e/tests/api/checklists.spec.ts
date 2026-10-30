@@ -12,6 +12,7 @@ import {
   FUNERAL_HOME_REVIEWER,
   MOSQUE_REVIEWER,
   step,
+  type StoredReviewer,
   summary,
   TEST_REGION,
 } from '../../support/checklists';
@@ -21,6 +22,7 @@ import {
   expectRevalidatable,
   expectRevalidation,
   type Language,
+  type Reviewer,
   type Text,
 } from '../../support/content-api';
 import { contentCemetery, contentOrganization, daysAgo, localized, reviewed, toReview } from '../../support/directory';
@@ -47,13 +49,13 @@ function textsOf(value: unknown): Text[] {
   return Object.values(object).flatMap(textsOf);
 }
 
-/** The reviewers as the API writes them (camelCase). */
-const REVIEWERS = [FUNERAL_HOME_REVIEWER, MOSQUE_REVIEWER].map(({ id, type, name, reviewed_at }) => ({
-  id,
-  type,
-  name,
-  reviewedAt: reviewed_at,
-}));
+/** A reviewer as the API writes it (camelCase): named only when the file says name_public: true. */
+function reviewerView({ id, type, name, name_public, reviewed_at }: StoredReviewer): Reviewer {
+  return { id, type, name: name_public === true ? name : null, reviewedAt: reviewed_at };
+}
+
+/** The reviewers of the tests' checklists, as the API writes them: neither has agreed to be named. */
+const REVIEWERS = [FUNERAL_HOME_REVIEWER, MOSQUE_REVIEWER].map(reviewerView);
 
 /** Every French text of a stored checklist reviewed in Dutch ("NL " and the French text). */
 function reviewedInDutch<T>(value: T): T {
@@ -299,6 +301,67 @@ test.describe('GET /api/v1/checklists/{region}/{destination} (M2-12)', () => {
       textsOf(view.steps).every((text) => text.lang === 'NL'),
       'the steps of UNDECIDED are in Dutch',
     ).toBe(true);
+  });
+
+  test('names a reviewer only with its written consent (name_public), in the comparison too (S7, N11)', async ({
+    request,
+    checklists,
+  }) => {
+    const named: StoredReviewer = {
+      id: 'pf-fictif-nommee',
+      type: 'FUNERAL_HOME',
+      name: 'Pompes funèbres Fictives Nommées',
+      name_public: true,
+      reviewed_at: '2026-10-21',
+    };
+    const refused: StoredReviewer = {
+      id: 'mosquee-fictive-discrete',
+      type: 'MOSQUE',
+      name: 'Mosquée Fictive Discrète',
+      name_public: false,
+      reviewed_at: '2026-10-23',
+    };
+    // No name_public at all: not named either.
+    const silent: StoredReviewer = {
+      id: 'association-fictive-muette',
+      type: 'OTHER',
+      name: 'Association Fictive Muette',
+      reviewed_at: '2026-10-24',
+    };
+    const reviewers = [named, refused, silent];
+    const reviewedBy = reviewers.map((reviewer) => reviewer.id);
+    await checklists.insert(
+      checklist('BURIAL_BE', {
+        reviewers,
+        summary: { ...summary('BURIAL_BE'), reviewed_by: reviewedBy },
+        steps: [step('etape-relue', { reviewed_by: reviewedBy })],
+      }),
+    );
+    await checklists.insert(checklist('UNDECIDED', { reviewers: [silent, named] }));
+
+    const response = await request.get(checklistPath('BURIAL_BE'), { params: { lang: 'FR' } });
+    expect(response.status(), await response.text()).toBe(200);
+    const view = (await response.json()) as ChecklistView;
+
+    expect(view.reviewers).toEqual([
+      { id: named.id, type: 'FUNERAL_HOME', name: 'Pompes funèbres Fictives Nommées', reviewedAt: '2026-10-21' },
+      { id: refused.id, type: 'MOSQUE', name: null, reviewedAt: '2026-10-23' },
+      { id: silent.id, type: 'OTHER', name: null, reviewedAt: '2026-10-24' },
+    ]);
+    expect(view.steps[0]?.reviewedBy, 'the steps cite the review sessions by id').toEqual(reviewedBy);
+    expect(view.summary?.reviewedBy).toEqual(reviewedBy);
+    const body = await response.text();
+    expect(body, 'a partner that did not agree is named nowhere').not.toContain(refused.name);
+    expect(body).not.toContain(silent.name);
+
+    await test.step('UNDECIDED: its own reviewers, and those of the destination it compares', async () => {
+      const undecided = await getChecklist(request, 'UNDECIDED', 'FR');
+
+      expect(undecided.reviewers).toEqual([silent, named].map(reviewerView));
+      expect(undecided.comparison?.map((compared) => compared.reviewers)).toEqual([reviewers.map(reviewerView)]);
+      expect(JSON.stringify(undecided)).not.toContain(refused.name);
+      expect(JSON.stringify(undecided)).not.toContain(silent.name);
+    });
   });
 
   test('compares nothing for UNDECIDED when the region has no other destination (S8)', async ({
