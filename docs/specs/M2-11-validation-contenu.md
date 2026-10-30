@@ -220,3 +220,85 @@ Pas de changement d'`OpenApiDocumentTests` ni de l'e2e : M2-11 n'ajoute aucun en
 - L'export lisible pour la relecture des partenaires (ADR 0006, point 4) : page HTML ou PDF générée depuis le YAML, à planifier avant la relecture de janvier.
 - La détection de noms de personnes : aucune heuristique fiable. La consigne est dans les descriptions des schémas, et la revue du diff la vérifie.
 - Les fichiers `translations.yaml` de l'UI (ADR 0008, point 3) : ils arrivent avec chaque module.
+
+## Amendement du 2026-10-30 : contrôle d'auteur des textes AR et TR étendu à `mobile/` et à l'écriture arabe
+
+Sources : revue tech-lead du sprint 2 ; ADR 0008, point 4 (« à compléter quand chaque module arrive »), amendement du 2026-10-29 (point 4) et amendement du 2026-10-30 (statut `relu` réservé aux humains). Cet amendement remplace la section 7 et complète la section 8.4. Les fichiers `translations.yaml` de l'UI ne sont plus hors périmètre (section 9) pour ce contrôle.
+
+### Ce qui change
+
+La section 7 décrivait un contrôle limité à `content/**/*.yaml`, qui comparait des ensembles de valeurs `text` et laissait un commit de Claude changer un statut. Désormais :
+- le contrôle couvre `content/` et `mobile/` ;
+- il compte les textes (un doublon est un ajout) au lieu de comparer des ensembles ;
+- il refuse qu'un commit de Claude enregistre une relecture.
+
+### Règle
+
+Sont contrôlés les commits de la plage dont le message contient une ligne `Co-Authored-By: Claude` (sans tenir compte de la casse ; un co-auteur en `@anthropic.com` compte aussi). Pour chacun, le script lit les fichiers ajoutés, modifiés ou renommés sous `content/` et `mobile/` et les compare à leur parent (à l'ancien chemin pour un fichier renommé). Une fusion est comparée à chacun de ses parents : ce qu'un parent avait déjà n'est pas nouveau.
+
+1. **TEXT** : les textes AR et TR sont comptés avec leur langue, sur l'ensemble des fichiers que le commit modifie. Après le commit, ils ne doivent pas être plus nombreux qu'avant.
+   - Permis : retirer un texte ; déplacer un texte entre deux fichiers modifiés par le même commit. Exemple : le FR a changé, et un texte TR relu de `values-tr/strings.xml` revient en brouillon dans `translations.yaml`.
+   - Refusé : ajouter, modifier, copier ou dupliquer un texte, ou le faire passer d'une langue à l'autre.
+   - Ce qui compte comme texte :
+     - dans `content/**/*.y(a)ml` et `mobile/**/translations.y(a)ml` : toute valeur sous une clé `ar` ou `tr`, sauf les métadonnées (`status`, `fr_hash`, `reviewed_by`, `reviewed_at`, `reviewer`, `date`, et `fr_sha256` du premier format mobile). Un champ inconnu compte comme un texte ;
+     - dans tout fichier XML d'un dossier `mobile/**/values-ar…` ou `values-tr…`, qualificatifs compris (`values-ar-rMA`, `values-b+tr+TR`, `values-mcc206-tr`) : le contenu de chaque `<string>` et `<item>` tel qu'il est écrit, balisage et chaînes vides compris, et tout autre nœud texte. Android et Compose Multiplatform lisent en effet tous les fichiers XML d'un dossier `values`.
+2. **REVIEWED** (amendement du 2026-10-30 de l'ADR 0008) : la règle porte sur les mêmes fichiers YAML, dans `content/` comme dans `mobile/`.
+   - Une traduction AR ou TR dont le statut n'est ni `a_traduire` ni `a_relire` (statut absent compris) compte tout entière : son statut, son relecteur, sa date, son empreinte et, dans `content/`, son texte.
+   - Ces traductions ne doivent pas être plus nombreuses après le commit qu'avant. Un commit de Claude ne peut donc ni faire passer une traduction à `relu`, ni changer le relecteur, la date ou l'empreinte d'une traduction relue, ni transférer une relecture d'un texte à un autre.
+   - Permis : déplacer une traduction relue avec son texte (clé renommée, étape déplacée) ; la repasser à `a_relire` ou à `a_traduire`.
+   - Modifier le texte d'une traduction relue enfreint TEXT et REVIEWED à la fois.
+3. **SCRIPT** : la règle porte sur tout fichier sous `content/` et `mobile/`, où que soit la ligne (sous `fr`, dans un libellé, un commentaire YAML, du code, un test).
+   - Refusé : une ligne que le fichier n'avait pas déjà et qui contient un point de code d'écriture arabe, tel quel ou échappé (`\uXXXX`, paire de substitution UTF-16, `\UXXXXXXXX`, `\u{X}`, `&#xX;`, `&#N;`). Un nom de fichier qui en contient un est refusé aussi.
+   - Les lignes sont comparées sans leur indentation : réindenter, déplacer une ligne dans son fichier ou renommer le fichier est permis.
+   - Blocs couverts : U+0600–06FF, 0750–077F, 0870–08FF, FB50–FDFF, FE70–FEFE, 10E60–10E7F, 10EC0–10EFF, 1EC70–1ECBF, 1ED00–1ED4F et 1EE00–1EEFF. U+FEFF, la marque d'ordre des octets, n'est pas de l'arabe.
+   - Le turc n'a pas d'écriture propre : seule la règle TEXT le couvre.
+4. **Fichier illisible** : il est refusé, car le contrôle ne peut pas prouver qu'il n'ajoute aucun texte. Sont concernés :
+   - un YAML ou un XML que le script ne peut pas analyser ;
+   - un XML avec `DOCTYPE` ou `ENTITY` ;
+   - un fichier texte (d'après son extension) qui n'est ni en UTF-8 ni en UTF-16/32 avec marque d'ordre des octets.
+
+   Les fichiers binaires (images, polices, jars) sont ignorés.
+
+Ce qui reste permis à un commit de Claude :
+- créer `{ status: a_traduire }` ;
+- repasser une traduction AR ou TR à `a_relire`, avec la nouvelle empreinte, ou à `a_traduire`, sans changer son texte ;
+- retirer un texte ;
+- déplacer un texte, ou une traduction relue avec son texte, entre des fichiers que le même commit modifie ;
+- tout changer en FR et en NL.
+
+Seul un commit sans le trailer, fait par un humain, ajoute un texte AR ou TR ou enregistre une relecture.
+
+### Sortie, outillage et CI
+
+- La sortie donne le commit, le fichier et la règle, jamais le texte ; un caractère arabe dans un nom de fichier s'affiche « ? ». Les codes de sortie restent 0, 1 et 2.
+- Analyseur YAML : PyYAML, ou à défaut yq v4. Python lit le XML avec sa bibliothèque standard.
+- `content.yml` (sur `content/**`) et `mobile.yml` (job « Authors of the AR and TR texts », sur `mobile/**`) lancent le même script, avec `fetch-depth: 0`, la même logique de base et de tête, et l'autotest d'abord. Chacun contrôle tous les commits de la plage, sous les deux dossiers.
+
+### Tests (complète la section 8.4)
+
+- `check-ar-tr-authors.sh --self-test` rejoue 73 cas avec chaque analyseur présent. Tous les textes de test sont des substituts français fictifs ; les points de code arabes sont des chiffres, des signes de ponctuation ou des diacritiques isolés, créés à l'exécution dans le dépôt temporaire.
+  - Cas de la section 8.4, toujours valables.
+  - `mobile/`, ressources XML : `values-ar` et `values-tr` avec leurs qualificatifs ; un autre fichier XML de `values-tr` ; `plurals` ; `string-array` ; balisage ajouté ; chaîne vide ; texte dupliqué sous une autre clé ; XML illisible ou avec `DOCTYPE`.
+  - `mobile/`, `translations.yaml` : brouillons AR et TR ajoutés ou modifiés ; brouillon passé à `relu` ; relecteur ou empreinte modifiés ; clé renommée ; texte TR repassé en brouillon (permis) ou copié (refusé).
+  - `content/`, REVIEWED : brouillon AR passé à `relu` par Claude (refusé), le même passage sans trailer (permis) ; `reviewed_by`, `reviewed_at` ou `fr_hash` changés sur une traduction relue ; traduction relue écrite depuis `a_traduire` ; relecture transférée entre deux textes TR de même texte FR.
+  - SCRIPT :
+    - caractère arabe sous `fr`, dans un libellé, dans un commentaire YAML, dans un commentaire de `translations.yaml` ;
+    - échappements YAML, Kotlin et Swift, références de caractère XML, fichier UTF-16, nom de fichier ;
+    - ligne humaine réindentée et fichier renommé (permis), ligne copiée dans un autre fichier (refusé) ;
+    - fichier hors périmètre (permis), fichier binaire (ignoré), fichier texte qui n'est pas en UTF-8 (refusé), marque d'ordre des octets (permise) ;
+    - fusion qui apporte une ligne humaine (permise).
+  - Bornes de chaque bloc d'écriture arabe et leurs voisins immédiats, sous six formes.
+  - Fusions qui modifient ou dupliquent un texte que les deux parents avaient.
+- Test de mutation fait par devops le 2026-10-30 : 23 mutants du script (une règle désactivée, un bloc retiré, U+FEFF ajouté, échappements ignorés, statut absent non compté…) ; l'autotest les tue tous.
+- Lancé sur le dépôt réel le 2026-10-30, sur `main..HEAD` et `--all HEAD`, avec PyYAML et yq : aucune violation.
+
+### Limites connues
+
+- Non détectés :
+  - un texte turc placé hors des fichiers de la règle TEXT (sous `fr`, dans du code Kotlin, dans un commentaire XML de `values-tr`) ;
+  - de l'arabe construit à l'exécution (`Char(0x627)`) ou encodé en pourcentage dans une URL ;
+  - les attributs XML.
+- Dans `mobile/`, une traduction relue n'a pas de texte dans `translations.yaml` : son texte est dans `values-*/strings.xml`. Une relecture peut donc passer d'une clé à une autre clé de même texte FR, si leurs textes changent de place en même temps. Pour fermer ce cas, il faudrait relier chaque clé de `translations.yaml` à son texte dans les ressources du module.
+- Un texte qui quitte un fichier supprimé par le commit, ou un fichier renommé que git ne reconnaît pas (plus de 50 % modifié), est refusé. Le contrôle est alors plus strict, pas moins : il faut faire le renommage et la réécriture dans deux commits.
+- `web-admin/` et `web-public/` ne sont pas encore contrôlés : il faudra les ajouter à leur arrivée (ADR 0008, point 4).
+- Le contrôle repose sur le trailer, qui est une convention et non une garantie technique (ADR 0008, conséquences).

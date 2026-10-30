@@ -19,10 +19,14 @@
 #              values-mcc...-ar too: Android and Compose Multiplatform read every XML file of a values directory): the
 #              content of each <string> and <item> (plurals, string-array) as written, markup included, empty ones too,
 #              and any other text node.
-# REVIEWED   mobile/**/translations.yaml: no AR or TR translation becomes reviewed. Every entry whose status is neither
-#            a_traduire nor a_relire counts with its metadata: a key may be renamed or moved, but no status may become
-#            relu, and no reviewer, date or fr_hash of a reviewed entry may change. (In content/, the amendment of
-#            ADR 0008, point 4, lets such a commit change a status: not checked there.)
+# REVIEWED   The same YAML files, content/ and mobile/ (ADR 0008, amendment of 2026-10-30): no AR or TR translation
+#            becomes reviewed. Every entry whose status is neither a_traduire nor a_relire (a missing status included)
+#            counts whole, with its status, reviewer (reviewed_by, reviewer), date (reviewed_at, date), fingerprint
+#            (fr_hash) and, in content/, its text. Such entries may not outnumber those of the same files before the
+#            commit: no status may become relu, no reviewer, date or fingerprint of a reviewed entry may change, and a
+#            review may not pass to another text; a reviewed entry may be moved with its text (a key renamed, a step
+#            moved), or go back to a_relire or a_traduire. Changing the text of a reviewed entry breaks TEXT and
+#            REVIEWED both.
 # SCRIPT     Every file under content/ and mobile/: no line with an Arabic-script code point, as is or as an escape
 #            (\uXXXX, a UTF-16 surrogate pair, \UXXXXXXXX, \u{X}, &#xX;, &#N;), that the file did not already hold.
 #            Lines are compared without their indentation: re-indenting, moving a line inside its file or renaming the
@@ -286,7 +290,8 @@ def freeze(value):
 
 
 def yaml_reviews(docs):
-    """Every AR and TR translation whose status is neither a_traduire nor a_relire, with its metadata."""
+    """Every AR and TR translation whose status is neither a_traduire nor a_relire, whole: status, reviewer, date,
+    fingerprint and, in content/, the reviewed text, so that a review cannot pass from one text to another."""
     found = Counter()
     for lang, value in lang_entries(docs):
         if not isinstance(value, Pairs):
@@ -294,7 +299,7 @@ def yaml_reviews(docs):
         statuses = [v for k, v in value if k == "status"]
         if statuses and all(isinstance(s, str) and s.strip() in UNREVIEWED for s in statuses):
             continue
-        found[(lang, freeze(Pairs((k, v) for k, v in value if k != "text")))] += 1
+        found[(lang, freeze(value))] += 1
     return found
 
 
@@ -436,9 +441,7 @@ class Git:
 def rules_for(path, load):
     """(rule, extractor of the counted items of one version of the file) for each rule that applies to the path."""
     rules = []
-    if CONTENT_YAML.match(path):
-        rules.append(("text", lambda data: yaml_texts(load(data))))
-    elif TRANSLATIONS_YAML.match(path):
+    if CONTENT_YAML.match(path) or TRANSLATIONS_YAML.match(path):
         rules.append(("text", lambda data: yaml_texts(load(data))))
         rules.append(("reviewed", lambda data: yaml_reviews(load(data))))
     else:
@@ -749,12 +752,13 @@ def build_cases(box, base):
     c = box.commit("content(bxl): reword the TR text", CLAUDE)
     box.write(DIRECTORY_FILE, DIRECTORY_YAML)
     box.commit("content(directory): human change after")
-    case("trailer, existing TR text changed: refused, that commit only", {(c, CHECKLIST, "text")})
+    case("trailer, text of a reviewed TR translation changed: refused, that commit only",
+         {(c, CHECKLIST, "text"), (c, CHECKLIST, "reviewed")})
 
     box.start("lowercase-trailer", base)
     box.edit(CHECKLIST, f"{SECRET}-TR-1 texte", f"{SECRET}-TR-2 texte")
     c = box.commit("content(bxl): reword", "co-authored-by: claude <noreply@anthropic.com>")
-    case("trailer in lower case: refused", {(c, CHECKLIST, "text")})
+    case("trailer in lower case: refused", {(c, CHECKLIST, "text"), (c, CHECKLIST, "reviewed")})
 
     box.start("tr-removed-with-trailer", base)
     text = box.read(CHECKLIST)
@@ -771,8 +775,8 @@ def build_cases(box, base):
     box.start("copied-with-trailer", base)
     box.write("content/checklists/wal-inhumation.yaml", box.read(CHECKLIST).replace("BRUSSELS", "WALLONIA"))
     c = box.commit("content(wal): start from the Brussels checklist", CLAUDE)
-    case("trailer, human TR text copied into a new file: refused",
-         {(c, "content/checklists/wal-inhumation.yaml", "text")})
+    case("trailer, reviewed human TR text copied into a new file: refused",
+         {(c, "content/checklists/wal-inhumation.yaml", "text"), (c, "content/checklists/wal-inhumation.yaml", "reviewed")})
 
     box.start("moved-with-trailer", base)
     box.write("content/checklists/wal-inhumation.yaml", box.read(CHECKLIST).replace("BRUSSELS", "WALLONIA"))
@@ -790,7 +794,8 @@ def build_cases(box, base):
     box.start("yml-with-trailer", base)
     box.write("content/schema/examples/fictif.yml", f"text:\n  fr: Fictif\n  tr: {{ text: {SECRET}-TR-3 }}\n")
     c = box.commit("content(schema): example", CLAUDE)
-    case("trailer, TR text in a .yml file: refused", {(c, "content/schema/examples/fictif.yml", "text")})
+    case("trailer, TR text without a status in a .yml file: refused (a missing status counts as reviewed)",
+         {(c, "content/schema/examples/fictif.yml", "text"), (c, "content/schema/examples/fictif.yml", "reviewed")})
 
     box.start("duplicate-key-with-trailer", base)
     box.edit(CHECKLIST, "      tr:\n", f"      tr: {{ status: a_relire, text: {SECRET}-TR-4, fr_hash: {HASH} }}\n      tr:\n")
@@ -845,7 +850,65 @@ def build_cases(box, base):
     box.write(CHECKLIST, box.read(CHECKLIST) + "  - id: etape-fictive-2\n    title:\n      fr: Fictif autre étape\n"
               "      nl: { status: a_traduire }\n      ar: { status: a_traduire }\n" + TR_TRANSLATION)
     c = box.commit("Merge the human translation, TR text duplicated", CLAUDE)
-    case("trailer on a merge that duplicates a TR text both parents had: refused", {(c, CHECKLIST, "text")})
+    case("trailer on a merge that duplicates a reviewed TR text both parents had: refused",
+         {(c, CHECKLIST, "text"), (c, CHECKLIST, "reviewed")})
+
+    # ---- content/: REVIEWED (ADR 0008, amendment of 2026-10-30): only a human records a review.
+    box.start("content-ar-flipped", human)
+    box.edit(CHECKLIST, "        status: a_relire\n", "        status: relu\n")
+    box.edit(CHECKLIST, f"{SECRET}-AR-6 texte d'un traducteur\n        fr_hash: {HASH}\n",
+             f"{SECRET}-AR-6 texte d'un traducteur\n        fr_hash: {HASH}\n"
+             "        reviewed_by: traducteur natif AR, agence Fictif\n        reviewed_at: 2026-10-30\n")
+    c = box.commit("content(bxl): the AR translation is reviewed", CLAUDE)
+    case("content, trailer, human AR draft marked relu: refused", {(c, CHECKLIST, "reviewed")})
+
+    box.start("content-ar-flipped-without-trailer", human)
+    box.edit(CHECKLIST, "        status: a_relire\n", "        status: relu\n")
+    box.edit(CHECKLIST, f"{SECRET}-AR-6 texte d'un traducteur\n        fr_hash: {HASH}\n",
+             f"{SECRET}-AR-6 texte d'un traducteur\n        fr_hash: {HASH}\n"
+             "        reviewed_by: traducteur natif AR, agence Fictif\n        reviewed_at: 2026-10-30\n")
+    box.commit("content(bxl): record the AR review")
+    case("content, no trailer, human AR draft marked relu: allowed")
+
+    box.start("content-reviewer-changed", base)
+    box.edit(CHECKLIST, "reviewed_by: traducteur natif TR, agence Fictif", "reviewed_by: traducteur natif TR, agence Fictif 2")
+    c = box.commit("content(bxl): reviewer", CLAUDE)
+    case("content, trailer, reviewer of a reviewed TR translation changed: refused", {(c, CHECKLIST, "reviewed")})
+
+    box.start("content-reviewed-at-changed", base)
+    box.edit(CHECKLIST, "reviewed_at: 2026-10-28", "reviewed_at: 2026-10-30")
+    c = box.commit("content(bxl): review date", CLAUDE)
+    case("content, trailer, date of a reviewed TR translation changed: refused", {(c, CHECKLIST, "reviewed")})
+
+    box.start("content-hash-kept-relu", base)
+    box.edit(CHECKLIST, "fr: Fictif titre de l'étape", "fr: Fictif nouveau titre")
+    box.edit(CHECKLIST, f"fr_hash: {HASH}", "fr_hash: fedcba9876543210")
+    c = box.commit("content(bxl): new FR title, fingerprint updated", CLAUDE)
+    case("content, trailer, FR changed and fr_hash of a relu TR translation updated: refused",
+         {(c, CHECKLIST, "reviewed")})
+
+    box.start("content-relu-created", base)
+    box.edit(CHECKLIST, AR_TRANSLATION, f"      ar:\n        status: relu\n        text: {SECRET}-AR-R1 texte\n"
+                                        f"        fr_hash: {HASH}\n        reviewed_by: traducteur natif AR, agence Fictif\n"
+                                        "        reviewed_at: 2026-10-30\n")
+    c = box.commit("content(bxl): reviewed AR text", CLAUDE)
+    case("content, trailer, reviewed AR translation written from a_traduire: refused",
+         {(c, CHECKLIST, "text"), (c, CHECKLIST, "reviewed")})
+
+    # Two steps with the same FR text: the review of the first may not pass to the human draft of the second.
+    box.start("content-review-swapped", base)
+    box.write(CHECKLIST, box.read(CHECKLIST) + "  - id: etape-fictive-2\n    title:\n      fr: Fictif titre de l'étape\n"
+              "      nl: { status: a_traduire }\n      ar: { status: a_traduire }\n"
+              f"      tr:\n        status: a_relire\n        text: {SECRET}-TR-Y brouillon humain\n        fr_hash: {HASH}\n")
+    box.commit("content(bxl): import a TR draft")
+    box.edit(CHECKLIST, f"        status: a_relire\n        text: {SECRET}-TR-Y brouillon humain\n        fr_hash: {HASH}\n",
+             f"        status: relu\n        text: {SECRET}-TR-Y brouillon humain\n        fr_hash: {HASH}\n"
+             "        reviewed_by: traducteur natif TR, agence Fictif\n        reviewed_at: 2026-10-28\n")
+    box.edit(CHECKLIST, TR_TRANSLATION, f"      tr:\n        status: a_relire\n        text: {SECRET}-TR-1 texte d'un "
+                                        f"relecteur humain\n        fr_hash: {HASH}\n")
+    c = box.commit("content(bxl): swap the reviews", CLAUDE)
+    case("content, trailer, review moved from one TR text to another with the same FR text: refused",
+         {(c, CHECKLIST, "reviewed")})
 
     # ---- mobile/: TEXT in the XML resources of ar and tr
     box.start("mobile-tr-xml-changed", base)
