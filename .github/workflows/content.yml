@@ -92,8 +92,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash infra/ci/check-ar-tr-authors.sh --self-test
 
-      # ADR 0008, point 4: a commit with the trailer Co-Authored-By: Claude adds or changes no Arabic or Turkish text.
-      # It reports commit and file, never the text.
+      # ADR 0008, point 4: a commit with the trailer Co-Authored-By: Claude adds or changes no Arabic or Turkish text and
+      # marks none as reviewed, under content/ and mobile/ (mobile.yml runs it too, on mobile/ changes). It reports
+      # commit and file, never the text.
       - name: Check the authors of the AR and TR texts
         if: ${{ !cancelled() }}
         env:

@@ -8,6 +8,11 @@ name: janaza
 services:
   postgres:
     image: docker.io/postgis/postgis:18-3.6
+    # The image's command (postgres) with its defaults, plus terse error messages: no DETAIL, HINT, QUERY or CONTEXT
+    # line, so that a refused statement never logs its row ("Failing row contains (...)", which may hold a name; N16).
+    # The SQLSTATE still reaches the client, and the backend reads the constraint from the exception, not from the log.
+    # The entrypoint passes these arguments to the temporary server of the first start too (initdb, PostGIS scripts).
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}

@@ -70,8 +70,10 @@ jobs:
       # device tokens start with e2e-, the fake FCM's access tokens hold it (ya29.e2e-...), and the backend's OAuth
       # assertions are JWTs. Every deceased name of the tests starts with "Fictif" (infra/ci/check-fictitious-names.sh),
       # so any "Fictif" in the logs is a deceased name that leaked. Every report comment holds a "Fictif" name and the
-      # marker E2E-COMMENT- (M2-14): free text that may hold a name. PostgreSQL logs a refused statement with its row
-      # ("Failing row contains ..."), so its log is checked as well as the backend's.
+      # marker E2E-COMMENT- (M2-14): free text that may hold a name. PostgreSQL would log a refused statement with its
+      # row ("Failing row contains ..."): compose.yaml runs it with log_error_verbosity=terse, and its log is checked as
+      # well as the backend's, so that a change of that setting or of the logged statements is caught.
+      # Each log must hold its service's startup line: an empty or wrong capture fails instead of passing unchecked.
       - name: No token, UID, e-mail, deceased name or report comment in the backend and PostgreSQL logs
         if: ${{ !cancelled() }}
         working-directory: infra
@@ -79,6 +81,14 @@ jobs:
           leaked=0
           for service in backend postgres; do
             docker compose -f compose.yaml -f compose.e2e.yaml logs --no-color "$service" > "$service.log"
+            case "$service" in
+              backend) started='Started JanazaApplication' ;;
+              postgres) started='database system is ready to accept connections' ;;
+            esac
+            if ! grep -q "$started" "$service.log"; then
+              echo "::error::The $service log lacks \"$started\": it was not captured, so it cannot be checked."
+              leaked=1
+            fi
             if grep -nE 'eyJ[A-Za-z0-9_-]{8,}\.|(^|[^A-Za-z0-9-])e2e-[A-Za-z0-9]|@example\.invalid|Fictif|E2E-COMMENT-' "$service.log"; then
               echo "::error::The $service logs show a token, a test UID, a test e-mail, a deceased name or a report comment (lines above)."
               leaked=1

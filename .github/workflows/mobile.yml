@@ -7,10 +7,12 @@ on:
     paths:
       - "mobile/**"
       - ".github/workflows/mobile.yml"
+      - "infra/ci/check-ar-tr-authors.sh"
   pull_request:
     paths:
       - "mobile/**"
       - ".github/workflows/mobile.yml"
+      - "infra/ci/check-ar-tr-authors.sh"
 
 permissions:
   contents: read
@@ -20,6 +22,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # ADR 0008, point 4: a commit with the trailer Co-Authored-By: Claude adds or changes no Arabic or Turkish text and
+  # marks none as reviewed, in mobile/ as in content/ (values-ar*/values-tr* resources, translations.yaml, and any
+  # Arabic-script character anywhere). The same script runs in content.yml; it checks every commit of the range, under
+  # both folders. It reports commit and file, never the text.
+  ar-tr-authors:
+    name: Authors of the AR and TR texts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: the commits of the range and their parents.
+          fetch-depth: 0
+
+      # As in content.yml (M2-11 spec, section 6). base: the base of a pull request, the previous head of the branch on
+      # a push; none on a manual run or on the first push (all zeros), and the check then reads the whole history.
+      # head: the head of the pull request (its own commits; GITHUB_SHA is GitHub's merge commit), the pushed commit on
+      # a push.
+      - name: Find the base and head commits
+        id: range
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-$PUSH_BEFORE}"
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
+            echo "base=$base" >> "$GITHUB_OUTPUT"
+          fi
+          echo "head=${PR_HEAD:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # The check first proves, in a throwaway repository, that it still refuses and allows what it must, with the YAML
+      # parsers of the runner (PyYAML and/or yq v4).
+      - name: Self-test of the AR and TR authors check
+        run: bash infra/ci/check-ar-tr-authors.sh --self-test
+
+      - name: Check the authors of the AR and TR texts
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: |
+          if [ -n "$BASE" ]; then
+            bash infra/ci/check-ar-tr-authors.sh "$BASE" "$HEAD_SHA"
+          else
+            bash infra/ci/check-ar-tr-authors.sh --all "$HEAD_SHA"
+          fi
+
   build:
     name: Lint, test and screenshots
     runs-on: ubuntu-latest
