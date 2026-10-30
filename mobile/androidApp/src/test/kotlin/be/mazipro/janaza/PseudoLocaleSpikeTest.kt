@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.ResolvedTextDirection
@@ -18,6 +17,7 @@ import be.mazipro.janaza.shared.ui.step.FICTITIOUS_PHONE_NUMBER
 import be.mazipro.janaza.shared.ui.step.PhoneNumberText
 import be.mazipro.janaza.shared.ui.theme.JanazaTheme
 import be.mazipro.janaza.testing.PseudoLocales
+import be.mazipro.janaza.testing.createRobolectricComposeRule
 import org.jetbrains.compose.resources.stringResource
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +34,7 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 class PseudoLocaleSpikeTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createRobolectricComposeRule()
 
     private val frenchTitle = "Les premières 72 heures"
 

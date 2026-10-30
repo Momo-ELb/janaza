@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -31,6 +30,7 @@ import be.mazipro.janaza.shared.ui.theme.JanazaDimens
 import be.mazipro.janaza.shared.ui.theme.JanazaTheme
 import be.mazipro.janaza.testing.AR_XB
 import be.mazipro.janaza.testing.PHONE
+import be.mazipro.janaza.testing.createRobolectricComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +42,7 @@ import kotlin.test.assertEquals
 @Config(qualifiers = PHONE)
 class EntryScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createRobolectricComposeRule()
 
     private fun setScreen(state: EntryState = EntryState()) {
         compose.setContent { JanazaTheme(darkTheme = false) { EntryScreen(state, onIntent = {}, onContinue = {}) } }

@@ -49,7 +49,12 @@ class TranslationStatusTest {
             Catalog("androidApp", File("translations.yaml"), File("src/main/res/values")),
         )
     private val languages = listOf("nl", "ar", "tr")
-    private val knownStatuses = setOf("a_traduire", "a_relire", "relu")
+    private val allowedKeys =
+        mapOf(
+            "a_traduire" to setOf("status"),
+            "a_relire" to setOf("status", "text", "fr_hash"),
+            "relu" to setOf("status", "reviewer", "date", "fr_hash"),
+        )
 
     @Test
     fun `ADR 0008 every French key has a status in nl, ar and tr, and no other key has one`() {
@@ -72,23 +77,62 @@ class TranslationStatusTest {
             catalog.statuses().forEach { (key, byLanguage) ->
                 byLanguage.forEach { (language, entry) ->
                     val where = "${catalog.name}: $key.$language"
-                    val status = entry["status"]
-                    assertTrue(status in knownStatuses, "$where: unknown status $status")
-                    when (status) {
-                        "a_traduire" -> {
-                            assertEquals(setOf("status"), entry.keys, "$where: a_traduire has no text")
-                        }
+                    assertEquals(emptyList(), problems(entry, french.getValue(key)), where)
+                }
+            }
+        }
+    }
 
-                        "a_relire" -> {
-                            assertTrue(entry["text"] is String, "$where: a_relire holds the draft")
-                            assertEquals(sha256(french.getValue(key)), entry["fr_sha256"], "$where: French text changed")
-                        }
+    @Test
+    fun `ADR 0008 fr_hash is the fingerprint used by content`() {
+        // Same text and fingerprint as backend/src/test/resources/content-cases/valid/checklists/bxl-inhumation.yaml.
+        assertEquals("fedc910fb0532be4", frHash("Fictif : faire constater le décès par un médecin"))
+    }
 
-                        "relu" -> {
-                            assertTrue(entry["reviewer"] is String && entry["date"] != null, "$where: reviewer and date")
-                            assertEquals(sha256(french.getValue(key)), entry["fr_sha256"], "$where: French text changed")
-                        }
-                    }
+    @Test
+    fun `ADR 0008 the status check refuses what each status forbids`() {
+        val french = "Fictif : les premières 72 heures"
+        val hash = frHash(french)
+        val reviewed = mapOf("status" to "relu", "reviewer" to "traducteur natif NL, agence fictive", "date" to "2027-01-15")
+
+        assertEquals(emptyList(), problems(mapOf("status" to "a_traduire"), french))
+        assertEquals(emptyList(), problems(mapOf("status" to "a_relire", "text" to "Fictief", "fr_hash" to hash), french))
+        assertEquals(emptyList(), problems(reviewed + ("fr_hash" to hash), french))
+
+        assertEquals(listOf("unknown status traduit"), problems(mapOf("status" to "traduit"), french))
+        assertEquals(listOf("a_traduire has no text"), problems(mapOf("status" to "a_traduire", "text" to "Fictief"), french))
+        assertEquals(listOf("a_relire holds the draft"), problems(mapOf("status" to "a_relire", "fr_hash" to hash), french))
+        assertEquals(listOf("relu needs reviewer and date"), problems(mapOf("status" to "relu", "fr_hash" to hash), french))
+        assertEquals(
+            listOf("French text changed: update the translation, set status a_relire, fr_hash $hash"),
+            problems(reviewed + ("fr_hash" to frHash("Fictif : texte précédent")), french),
+        )
+        // The full SHA-256 under its former name is refused: one fingerprint for the whole project.
+        assertEquals(
+            listOf("unexpected keys [fr_sha256]", "French text changed: update the translation, set status a_relire, fr_hash $hash"),
+            problems(reviewed + ("fr_sha256" to "0".repeat(SHA256_HEX_LENGTH)), french),
+        )
+    }
+
+    /** What is wrong with the status [entry] of a translation of [french] (ADR 0008, points 3 and 4). */
+    private fun problems(
+        entry: Map<String, Any?>,
+        french: String,
+    ): List<String> {
+        val status = entry["status"]
+        val allowedKeys = allowedKeys[status] ?: return listOf("unknown status $status")
+        val unexpected = entry.keys - allowedKeys
+        return buildList {
+            if (unexpected.isNotEmpty() && status != "a_traduire") add("unexpected keys ${unexpected.sorted()}")
+            when (status) {
+                "a_traduire" -> if (unexpected.isNotEmpty()) add("a_traduire has no text")
+                "a_relire" -> if (entry["text"] !is String) add("a_relire holds the draft")
+                "relu" -> if (entry["reviewer"] !is String || entry["date"] == null) add("relu needs reviewer and date")
+            }
+            if (status != "a_traduire") {
+                val expected = frHash(french)
+                if (entry["fr_hash"] != expected) {
+                    add("French text changed: update the translation, set status a_relire, fr_hash $expected")
                 }
             }
         }
@@ -106,6 +150,19 @@ class TranslationStatusTest {
         }
     }
 
-    private fun sha256(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+    /**
+     * `fr_hash` (ADR 0008, amendment of 2026-10-29, point 2): the first 16 hex characters of the SHA-256 of the UTF-8
+     * bytes of the French text, as the XML parser reads it from values/strings.xml. Same definition as /content.
+     */
+    private fun frHash(french: String): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(french.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(FR_HASH_LENGTH)
+
+    private companion object {
+        const val FR_HASH_LENGTH = 16
+        const val SHA256_HEX_LENGTH = 64
+    }
 }

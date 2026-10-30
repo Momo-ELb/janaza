@@ -6,8 +6,10 @@
 #              one in Dutch only);
 #              relu: reviewed by a native speaker ("reviewer" and "date" required); the text is then copied into
 #              values-<language>/strings.xml, the only place it lives.
-#   fr_sha256  a_relire and relu only: SHA-256 (hex) of the French text the translation starts from. When the
-#              French text changes, it no longer matches and the translation goes back to a_relire.
+#   fr_hash    a_relire and relu only: fingerprint of the French text the translation starts from, the first 16
+#              hex characters of the SHA-256 of its UTF-8 bytes (ADR 0008, amendment of 2026-10-29, point 2; the same
+#              as in /content). When the French text changes, it no longer matches and the translation goes back to
+#              a_relire; TranslationStatusTest gives the expected fingerprint.
 # Claude Code never writes Arabic or Turkish text (ADR 0008, point 2). Checked by TranslationStatusTest.
 keys:
   app_name:

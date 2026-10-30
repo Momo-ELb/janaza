@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -17,6 +16,7 @@ import be.mazipro.janaza.shared.ui.step.StepTags
 import be.mazipro.janaza.shared.ui.step.fictitiousStep
 import be.mazipro.janaza.shared.ui.theme.JanazaTheme
 import be.mazipro.janaza.testing.PHONE
+import be.mazipro.janaza.testing.createRobolectricComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 @Config(qualifiers = PHONE)
 class StepCardTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createRobolectricComposeRule()
 
     private var dialled: String? = null
 

@@ -10,6 +10,7 @@ import be.mazipro.janaza.shared.data.cache.CacheMetadataStore
 import be.mazipro.janaza.shared.data.cache.CachedVersion
 import be.mazipro.janaza.shared.ui.entry.ENTRY_CONTINUE_TAG
 import be.mazipro.janaza.shared.ui.step.StepTags
+import be.mazipro.janaza.testing.allowColdSandboxStart
 import io.ktor.client.HttpClient
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +36,7 @@ class AppWiringTest {
         }
 
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createAndroidComposeRule<MainActivity>().also { allowColdSandboxStart() }
 
     @Test
     fun `A1 A5 the app opens on the entry screen, leads to the step card and back`() {

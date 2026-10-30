@@ -1,6 +1,5 @@
 package be.mazipro.janaza.screenshots
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import be.mazipro.janaza.shared.domain.journey.Destination
 import be.mazipro.janaza.shared.domain.journey.PlaceOfDeath
 import be.mazipro.janaza.shared.domain.journey.Region
@@ -9,6 +8,7 @@ import be.mazipro.janaza.shared.ui.entry.EntryState
 import be.mazipro.janaza.testing.AR_XB
 import be.mazipro.janaza.testing.PHONE
 import be.mazipro.janaza.testing.captureScreen
+import be.mazipro.janaza.testing.createRobolectricComposeRule
 import be.mazipro.janaza.testing.setJourneyContent
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = PHONE)
 class EntryScreenScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createRobolectricComposeRule()
 
     /** Both questions answered: selected and unselected rows, and the enabled button with its arrow. */
     private val answered = EntryState(Region.BRUSSELS, PlaceOfDeath.HOSPITAL, Destination.REPATRIATION_MOROCCO)

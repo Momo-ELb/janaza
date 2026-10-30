@@ -21,12 +21,13 @@ Le spike devait établir, sans texte arabe et sans émulateur :
 - **Deux écrans**, dans `mobile/shared` (code commun), avec un contenu FR fictif lu dans `composeResources` :
   - l'écran d'entrée A1 (`EntryScreen`, état et intentions dans `EntryViewModel`) : région, lieu (hôpital ou domicile), destination ;
   - une carte d'étape (`StepCard`, dans `StepScreen`) : moment, titre, qui appeler et bouton « Appeler maintenant » de 56 dp au moins, puis qui, où et quels documents.
-- **Un point de passage unique pour les textes d'UI** : `uiText(Res.string.…)` lit la ressource puis applique `LocalTextTransform`, l'identité dans l'app. Les données (numéro de téléphone, plus tard le contenu des checklists) n'y passent pas.
+- **Un point de passage unique pour les textes d'UI** : `uiText(Res.string.…)` lit la ressource puis applique `LocalTextTransform`, l'identité dans l'app. Les données (numéro de téléphone, plus tard le contenu des checklists) n'y passent pas : avec des arguments, `uiText(Res.string.…, args)` transforme seulement le modèle, puis y insère les arguments tels quels (`%1$s`, `%2$d`, comme Compose Multiplatform). Corrigé après la revue : les arguments passaient auparavant par la transformation.
 - **Des tests sur la JVM** dans `mobile/androidApp/src/test/`, sous Robolectric 4.17 avec Roborazzi 1.76.0 :
   - `PseudoLocaleSpikeTest` : ce que les pseudo-locales atteignent ;
   - `EntryScreenScreenshotTest` et `StepScreenScreenshotTest` : les captures de référence ;
   - `EntryScreenTest` et `StepCardTest` : sémantique TalkBack, tailles de cible, inversion des positions ;
-  - `RtlDirectionGuardTest` : le code d'UI n'utilise que start et end.
+  - `RtlDirectionGuardTest` : le code d'UI n'utilise que start et end, et lit ses textes par `uiText()` ;
+  - `UiTextTest` et `FormatTemplateTest` : la transformation ne touche que le modèle, jamais les arguments.
 
 ## 3. Ce qui marche
 
@@ -63,7 +64,7 @@ C'est le repli prévu par l'ADR 0008, point 7 : un fournisseur de textes réserv
 
 - **Dans l'app** (`shared`) : `uiText()` lit la ressource CMP puis applique `LocalTextTransform`, une `CompositionLocal` qui vaut l'identité. Les ressources restent dans `composeResources`, partagées avec iOS en M5.
 - **Dans les tests** (`androidApp/src/test/.../testing/PseudoLocales.kt`), `ArXbFallback` allonge le texte comme `en-XA`, puis l'inverse mot par mot comme `ar-XB`. Le test pose le qualificatif `ar-rXB`, ce qui donne la mise en page RTL d'Android : la direction n'est pas forcée par du code de test.
-- **Règle qui en découle** : tout texte d'UI passe par `uiText()`, jamais par `stringResource()` directement. Un texte qui contourne `uiText()` resterait en français, dans le sens normal, dans les captures RTL, et le défaut passerait inaperçu.
+- **Règle qui en découle** : tout texte d'UI passe par `uiText()`, jamais par `stringResource()` directement. Un texte qui contourne `uiText()` resterait en français, dans le sens normal, dans les captures RTL, et le défaut passerait inaperçu. `RtlDirectionGuardTest` refuse `stringResource`, `pluralStringResource` et `stringArrayResource` (appel ou import) partout sauf dans `UiText.kt`.
 
 ## 6. Captures de référence
 
@@ -92,11 +93,51 @@ Oui, par une section datée, sans réécrire la décision. Propositions, à réd
 2. **Point 7, essai manuel** : en `ar-XB` sur un téléphone, seule la mise en page est vérifiée. Pour voir aussi les textes inversés à la main, il faudrait un réglage réservé au build de debug qui applique le repli dans l'app. Ce réglage n'est pas fait ; à décider.
 3. **Point 7** : les tests Robolectric tournent en API 36 tant qu'androidx.test n'accepte pas l'API 37 (section 4).
 4. **Point 6, isolation** : un numéro de téléphone, une heure ou une URL seuls utilisent `TextDirection.Ltr`. Insérés dans une phrase, ils sont isolés par **LRI**…PDI (U+2066), et non par FSI : FSI prend la direction du premier caractère fort, et un numéro n'en a pas. FSI…PDI reste le bon choix pour un nom ou un lieu en alphabet latin (`Bidi.ltr` et `Bidi.firstStrong` dans `shared`).
-5. **Point 6, contrôle** : la « règle detekt ou contrôle de CI » est un test JVM, `RtlDirectionGuardTest`. Il refuse dans le code d'UI : `Left`, `Right` et `Absolute`, les arguments `left =` et `right =`, un `LocalLayoutDirection` imposé, et les icônes directionnelles hors `AutoMirrored`. Il se teste lui-même sur des exemples.
+5. **Point 6, contrôle** : la « règle detekt ou contrôle de CI » est un test JVM, `RtlDirectionGuardTest`. Il lit le code ligne par ligne et refuse dans le code d'UI :
+   - `Left`, `Right` et tout identifiant `Absolute…` (dont `BiasAbsoluteAlignment` et `AbsoluteRoundedCornerShape`), `Arrangement.Absolute`, `absolutePadding` et `absoluteOffset` ;
+   - les arguments `left =` et `right =` ;
+   - toute mention de `LocalLayoutDirection` autre que la lecture de `LocalLayoutDirection.current` (donc `provides`, `.provides(…)`, `providesDefault`, un alias d'import) ;
+   - les icônes directionnelles hors `AutoMirrored`, par leur import (`icons.filled.ArrowBack`) comme par leur usage (`Icons.Filled.ArrowBack`, `Icons.Default.ArrowBack`, avec un import `icons.filled.*`) ;
+   - `stringResource()` hors de `UiText.kt` (section 5).
+
+   Il se teste lui-même : chaque forme interdite doit être attrapée par sa règle, et les formes permises (`Icons.AutoMirrored…`, `uiText(…)`, `LocalLayoutDirection.current`, les commentaires) passent. Limite connue : une forme coupée sur plusieurs lignes n'est vue que si la ligne garde le nom refusé ; c'est le cas de `LocalLayoutDirection`, seul exemple réaliste.
 6. **Point 3** : le mobile a deux fichiers de statut, et non un seul :
    - `mobile/shared/translations.yaml` pour `composeResources` ;
    - `mobile/androidApp/translations.yaml` pour les ressources Android. Le libellé du lanceur `app_name` doit y rester, car le système le lit avant Compose.
 
    Le contrôle CI du point 4 existe pour le mobile : `TranslationStatusTest` vérifie les clés, la cohérence des statuts, et que `values-nl`, `values-ar` et `values-tr` ne contiennent que des textes `relu`. Ces trois fichiers existent mais restent vides : une chaîne vide y remplacerait le repli FR par un texte vide.
 
+   L'empreinte du FR porte le même nom et la même définition que dans `/content` (amendement du 2026-10-29, point 2) : `fr_hash`, les 16 premiers caractères hexadécimaux du SHA-256 des octets UTF-8 du texte FR, tel que le lit le parseur XML dans `values/strings.xml`. Le nom `fr_sha256` (empreinte complète) des premiers fichiers `translations.yaml` est abandonné, et refusé par le test. Comme `validateContent`, le test donne l'empreinte attendue quand elle ne correspond plus.
+
 **Hors ADR, à confirmer par le rôle `ux-designer`** : la carte d'étape place « qui appeler » et le bouton « Appeler maintenant » juste sous le titre, avant qui, où et quels documents. C'est le premier besoin de la persona Samira (« qui appeler maintenant »). Cet ordre permet aussi de voir le bouton sans faire défiler l'écran, même à 200 %.
+
+## 9. Test instable : `AppNotIdleException` (revue du 2026-10-29)
+
+**Constat** (journal `ci-sim-tolerance.log` du devops) : dans un conteneur Ubuntu 24.04 limité à 2 CPU, le premier test de `EntryScreenScreenshotTest` (`ar-XB`, sombre) a échoué une fois sur 13 avec `AppNotIdleException`, après 60 s. Ce passage a duré 185 s, contre 30 à 40 s pour les autres. Le second échec du même journal (`A1 entry in French, dark`) est une `AssertionError` sur la ligne de capture, c'est-à-dire une différence d'image : il relève de l'essai de tolérance que menait ce passage, pas de l'attente de Compose.
+
+**Mécanisme**, lu dans le code de `androidx.compose.ui:ui-test` 1.12.1 (`RobolectricIdlingStrategy`) :
+- sous Robolectric, Compose n'attend pas le repos par l'`UiController` d'Espresso mais par sa propre boucle : `Espresso.onIdle()`, qui exécute la file du thread principal (composition, mesure, mise en page, dessin), puis l'état de Compose ;
+- la boucle ne sort qu'après deux tours consécutifs au repos, donc après deux tours au moins ;
+- avant chaque tour, elle compare le temps **réel** écoulé (`System.currentTimeMillis()`, pas l'horloge simulée de Robolectric) à la politique maîtresse d'Espresso, 60 s par défaut, et lève `AppNotIdleException` au-delà.
+
+Si le premier tour dure plus de 60 s, l'exception part donc au deuxième, même si Compose est au repos. Or le premier test du bac à sable `GraphicsMode.NATIVE` (les deux classes de captures ; les autres classes sont dans le bac à sable `LEGACY`) charge et instrumente à froid, dans ce premier tour, les classes de Compose, d'Android et du rendu natif. Les vidages de threads montrent ce travail (définition de classes par le `SandboxClassLoader`, liaison des sites `invokedynamic`) jusque dans les passes de mesure.
+
+**Mesures**, même conteneur (Ubuntu 24.04, Temurin 25, 2 CPU, 8 Go), tâche `:androidApp:testDebugUnitTest` relancée :
+
+| Charge ajoutée dans le conteneur | Passages | Échecs | Durée du premier test de captures |
+| --- | --- | --- | --- |
+| aucune | 40 | 0 | 3,8 et 4,3 s (mesurée sur 2 passages) |
+| 3 processus qui occupent le CPU | 1 | 0 | 30,6 s |
+| 6 processus qui occupent le CPU | 2 | 0 | 51,5 s et 46,6 s |
+
+L'exception n'a pas été reproduite dans le temps imparti. La durée du premier test croît avec la concurrence pour le CPU et approche 60 s avec 6 processus concurrents. Le passage échoué exécutait les mêmes tâches que les passages réussis : ses 150 s de trop viennent donc de l'hôte, probablement d'autres builds lancés en même temps. La cause retenue, **probable mais non reproduite** : un premier tour à froid de plus de 60 s, sur un CPU partagé.
+
+**Ce qui est écarté** :
+- **une boucle de composition infinie ou une animation sans fin** : hors du premier test, chaque capture se stabilise en 0,1 à 0,2 s, et l'écran de captures est sans état ni effet (`EntryScreen` reçoit un état figé) ;
+- **le ramasse-miettes** : les journaux GC de 6 passages montrent des pauses de 0,21 s au plus ;
+- **les ressources de CMP** : `stringResource` est synchrone sur Android (`runBlocking` dans `rememberResourceState`), sans chargement en arrière-plan ;
+- **l'`UiController` d'Espresso** : sous Robolectric, c'est `LocalUiController`, dont le dépassement lève `IdlingResourceTimeoutException`, pas `AppNotIdleException`. Seule la boucle de Compose lève celle-ci.
+
+**Correction** : les tests Robolectric créent leur règle Compose par `createRobolectricComposeRule()` (ou appellent `allowColdSandboxStart()` pour `AppWiringTest`), qui porte la politique maîtresse d'Espresso à 5 minutes (`androidApp/src/test/.../testing/ComposeRules.kt`). Ce n'est pas une nouvelle tentative : un test qui échoue reste un échec, et une vraie boucle de composition infinie échoue toujours, au bout de 5 minutes au lieu d'une. Le message d'erreur de Compose propose lui-même ce réglage. Espresso est déclaré en dépendance de test, à la version 3.5.1 que `ui-test-junit4` résolvait déjà, pour atteindre `IdlingPolicies`.
+
+**À suivre** : si l'exception réapparaît malgré ce délai, c'est qu'un tour dure plus de 5 minutes ou que Compose ne se stabilise jamais. Le vidage de threads du test bloqué (`jcmd <pid> Thread.print`) départagera les deux. Autre levier, côté CI (rôle `devops`) : éviter que `lint` et les tests tournent en parallèle sur les 2 CPU du runner.

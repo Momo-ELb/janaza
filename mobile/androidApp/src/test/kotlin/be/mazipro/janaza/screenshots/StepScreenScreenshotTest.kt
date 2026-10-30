@@ -1,11 +1,11 @@
 package be.mazipro.janaza.screenshots
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import be.mazipro.janaza.shared.ui.step.StepScreen
 import be.mazipro.janaza.shared.ui.step.fictitiousStep
 import be.mazipro.janaza.testing.AR_XB
 import be.mazipro.janaza.testing.PHONE
 import be.mazipro.janaza.testing.captureScreen
+import be.mazipro.janaza.testing.createRobolectricComposeRule
 import be.mazipro.janaza.testing.setJourneyContent
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = PHONE)
 class StepScreenScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createRobolectricComposeRule()
 
     private fun capture(
         name: String,
