@@ -1,0 +1,33 @@
+# Commune de Koekelberg (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Koekelberg"
+  nl: "Gemeente Koekelberg"
+region: BRUSSELS
+commune: "21011"
+address: "Place Henri Vanhuffel 6, 1081 Koekelberg"
+location:
+  lat: 50.86083
+  lon: 4.33122
+contacts:
+  phones:
+    - number: "+3226001522"
+      label: CIVIL_REGISTRY
+  website: "https://www.koekelberg.be/w/index.php?cont=3140&lgn=1"
+note:
+  fr: >-
+    Selon la commune, l'entrepreneur de pompes funèbres se charge généralement de la déclaration, mais
+    la famille peut aussi s'en charger. Déclaration gratuite. Koekelberg est associée à l'Intercommunale
+    d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Koekelberg, page « Déclaration de décès »"
+    url: "https://www.koekelberg.be/w/index.php?cont=3140&lgn=1"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Place%20Henri%20Vanhuffel%206%2C%201081%20Koekelberg"
+verified_at: 2026-10-29

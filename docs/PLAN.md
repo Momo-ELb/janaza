@@ -481,3 +481,19 @@ Le texte transcrit des sections 1 à 13 n'est pas modifié. Ces passages sont d�
 - Section 7, flux, étapes 5 et 7 : la date de prière peut être reportée vers plus tard. Le nom est effacé le lendemain de la prière, l'annonce à J+7 (ADR 0003).
 - Section 5, C4 : la page publique propose, outre « Ajouter à mon agenda », le partage et le retrait par un proche, sans commentaire, réaction ni compteur (ADR 0005).
 - Section 8 et schéma d'architecture : Firebase n'est pas « EU » mais une exception hors UE documentée ; Sentry aussi ; pas de Grafana Cloud ni de Cloudflare en V1 (ADR 0007).
+
+### Décisions du fondateur du 2026-10-29 (questions de l'architecte, sprint 2)
+
+- Bêta fermée : si la relecture N11 n'est pas terminée, les checklists en brouillon peuvent être servies pendant la bêta, avec un bandeau « Version en cours de relecture — vérifiez auprès de votre pompe funèbre ». Le lancement public exige des checklists relues (ADR 0006, amendement du 2026-10-29).
+- Cimetières prévus mais pas encore ouverts : non affichés dans l'app en V1. Ils restent dans les sources et l'API ne les renvoie que sur demande explicite.
+- Zones couvertes par les pompes funèbres : décrites au niveau de la région en V1.
+- Relecteurs des checklists (N11) : nommés publiquement s'ils donnent leur accord écrit ; sinon « Relu par une mosquée et une pompe funèbre partenaires ». La question est posée aux partenaires pendant les entretiens M0.
+
+### Décisions du fondateur du 2026-10-29 (relecture privacy des signalements, M2-14)
+
+- Signalement « nom publié sans accord » : aucun commentaire libre (règle en base) ; le nom est masqué immédiatement.
+- Rappel d'une famille : le signalement reste anonyme ; après l'envoi, l'app et la page affichent le contact de l'équipe. Aucune coordonnée de la famille n'est stockée.
+- Signalements sur une fiche de l'annuaire : supprimés 30 jours après la décision de l'équipe, et au plus tard 90 jours après leur création.
+- Signalement d'une annonce : il désigne l'annonce par l'identifiant de son lien court, connu seulement des abonnés et des détenteurs du lien, jamais par son identifiant interne.
+
+Choix par défaut : le commentaire d'un signalement sur une annonce est purgé avec le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe ; aucun environnement n'est joignable depuis Internet avant que la purge des signalements existe (M2-20).

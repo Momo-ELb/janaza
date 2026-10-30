@@ -1,0 +1,36 @@
+# Commune de Jette (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Jette"
+  nl: "Gemeente Jette"
+region: BRUSSELS
+commune: "21010"
+address: "Chaussée de Wemmel 100, 1090 Jette"
+location:
+  lat: 50.87580
+  lon: 4.32423
+contacts:
+  phones:
+    - number: "+3224231270"
+      label: CIVIL_REGISTRY
+  email: etat.civil@jette.brussels
+  website: "https://jette.brussels/fr/guichets-demandes/demandes-guichets/deces"
+  # Adresse de service publiée par la commune sur sa page officielle (pas une adresse personnelle).
+  confirmed_public: ["etat.civil@jette.brussels"]
+note:
+  fr: >-
+    Selon la commune, l'entreprise de pompes funèbres se charge notamment de la déclaration de décès. La
+    commune ne publie pas de parcelle confessionnelle dans son cimetière. Jette n'est pas associée à
+    l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Jette, page « Décès »"
+    url: "https://jette.brussels/fr/guichets-demandes/demandes-guichets/deces"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Chauss%C3%A9e%20de%20Wemmel%20100%2C%201090%20Jette"
+verified_at: 2026-10-29

@@ -1,0 +1,131 @@
+# Consulat général de Türkiye à Bruxelles (M1-04, B4). Faits de docs/sources/consulats-rapatriement.md (M0-03).
+# Page de contact revérifiée le 2026-10-29. Les fiches de démarche (konsolosluk.gov.tr) ne s'affichent plus hors
+# navigateur : compétence pour le transfert et documents gardent la date M0 du 2026-10-28 ; traduction de travail.
+# Non repris en attendant la confirmation de l'entretien M0 : le numéro de garde mobile publié par le consulat.
+name:
+  fr: Consulat général de Türkiye à Bruxelles
+country: TR
+region: BRUSSELS
+commune: "21004"
+address: Rue Montoyer 4, 1000 Bruxelles
+location:
+  lat: 50.84189
+  lon: 4.36753
+contacts:
+  phones:
+    - number: "+3225489340"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "12:00"
+        - days: [MO, TU, WE, TH, FR]
+          opens: "13:00"
+          closes: "16:00"
+    - number: "+903122922929"
+      label: CALL_CENTER
+      always_open: true
+  email: consulat.bruxelles@mfa.gov.tr
+  website: https://bruksel-bk.mfa.gov.tr/Mission/Contact
+  # Adresse de service publiée par le consulat sur sa page de contact officielle (pas une adresse personnelle).
+  confirmed_public: ["consulat.bruxelles@mfa.gov.tr"]
+jurisdiction:
+  text:
+    fr: >-
+      Pour le transfert d'une dépouille vers la Türkiye et l'enregistrement du décès, la demande peut
+      être faite auprès de toute représentation turque du pays du décès, sans tenir compte des
+      circonscriptions. Pour les autres démarches, le consulat général à Bruxelles est compétent pour
+      la Région de Bruxelles-Capitale et les provinces du Brabant flamand, du Brabant wallon, de Liège,
+      de Namur, du Hainaut et du Luxembourg.
+    nl: { status: a_traduire }
+    ar: { status: a_traduire }
+    tr: { status: a_traduire }
+  sources:
+    - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (cenaze nakil belgesi)
+      url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+    - label: Consulat général de Türkiye à Bruxelles, page « Contact » (circonscription)
+      url: https://bruksel-bk.mfa.gov.tr/Mission/Contact
+  verified_at: 2026-10-28
+documents:
+  items:
+    - role: BRING
+      text:
+        fr: Requête écrite (formulaire de transfert de dépouille et d'enregistrement du décès)
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Carte d'identité turque du demandeur, original et copie
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Acte ou certificat de décès délivré par les autorités belges, original et copie
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: "En cas d'autopsie : permis d'inhumer ou rapport d'autopsie, avec traduction turque certifiée, et copie"
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Carte d'identité turque du défunt, original et copie
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Passeport du défunt, original et copie
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Formulaire d'information sur la dépouille, établi par l'entreprise de transport funéraire, et copie
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: BRING
+      text:
+        fr: Laissez-passer mortuaire délivré en Belgique (Accord de Strasbourg)
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    - role: RECEIVE
+      text:
+        fr: Certificat de transfert de dépouille
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+  sources:
+    - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (traduction de travail)
+      url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+    - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'Accord de Strasbourg »
+      url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+  verified_at: 2026-10-28
+  # Traduction de la liste, devise des frais et délai de délivrance : à confirmer auprès du consulat (M0-03).
+  to_verify:
+    ask:
+      kind: CONSULATE
+      key: consulat-general-turquie-bruxelles
+note:
+  fr: >-
+    Démarches en personne, sur rendez-vous, à prendre sur le site du consulat ou sur
+    konsolosluk.gov.tr. Paiement par carte uniquement : apportez votre carte et votre lecteur de carte.
+    En dehors des heures de bureau, le standard renvoie vers le centre d'appels consulaire, joignable
+    24 h/24 et 7 j/7. Frais du certificat de transfert affichés : 10,00, sans devise. Délai de
+    délivrance non publié. Listes de documents traduites du turc : à confirmer auprès du consulat.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Consulat général de Türkiye à Bruxelles, page « Contact » (adresse, téléphones, horaires, rendez-vous, paiement)
+    url: https://bruksel-bk.mfa.gov.tr/Mission/Contact
+  - label: UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse
+    url: https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Rue%20Montoyer%204%2C%201000%20Bruxelles
+verified_at: 2026-10-29

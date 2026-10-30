@@ -1,0 +1,47 @@
+# Commune d'Evere (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune d'Evere"
+  nl: "Gemeente Evere"
+region: BRUSSELS
+commune: "21006"
+address: "Square S. Hoedemaekers 10, 1140 Evere"
+location:
+  lat: 50.87252
+  lon: 4.40330
+contacts:
+  phones:
+    - number: "+3222476445"
+      label: CIVIL_REGISTRY
+    - number: "+3222476222"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:00"
+          closes: "12:30"
+        - days: [TU]
+          opens: "16:00"
+          closes: "19:30"
+  email: etat.civil@evere.brussels
+  website: "https://evere.brussels/fr/contacts"
+  # Adresse de service publiée par la commune sur sa page officielle (pas une adresse personnelle).
+  confirmed_public: ["etat.civil@evere.brussels"]
+note:
+  fr: >-
+    La commune ne publie pas de démarche « déclaration de décès » : demandez au service État civil. Le
+    cimetière multiconfessionnel de l'Intercommunale d'inhumation est situé à Evere (voir sa fiche) ;
+    Evere y est associée.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune d'Evere, page « Contacts » (service État civil, administration communale)"
+    url: "https://evere.brussels/fr/contacts"
+  - label: "Commune d'Evere, page « Démarches A > Z état civil » (aucune démarche décès)"
+    url: "https://evere.brussels/fr/demarches/etat-civil/demarches-a-z-etat-civil"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Square%20S.%20Hoedemaekers%2010%2C%201140%20Evere"
+verified_at: 2026-10-29

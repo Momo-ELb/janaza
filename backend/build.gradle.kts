@@ -1,4 +1,6 @@
 import dev.detekt.gradle.plugin.getSupportedKotlinVersion
+import kotlinx.kover.gradle.plugin.dsl.AggregationType
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 
 plugins {
     kotlin("jvm") version "2.3.21"
@@ -8,6 +10,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
     id("dev.detekt") version "2.0.0-alpha.6"
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
 }
 
 group = "be.mazipro"
@@ -35,7 +38,13 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
-    runtimeOnly("org.postgresql:postgresql")
+    // Content validation (M2-11, ADR 0006): JSON Schema 2020-12 on Jackson 3, and a YAML 1.2 parser whose events show
+    // anchors, aliases and tags. 3.0.6 is the last release built on Jackson 3.1, the line Spring Boot 4.1 manages.
+    implementation("com.networknt:json-schema-validator:3.0.6")
+    implementation("org.snakeyaml:snakeyaml-engine:3.0.1")
+    // Compile scope: the error handler and the content import read the SQLSTATE and the constraint of a violation
+    // (PSQLException.serverErrorMessage), never its message (ADR 0003, point 1).
+    implementation("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -63,6 +72,18 @@ allOpen {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // The content tests read the schemas and examples of ../content (M2-11): a change there runs them again.
+    inputs.dir("../content").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("content")
+    // application.yaml imports ../infra/.env for bootRun: the tests read no such file, so that the developer's settings
+    // (JANAZA_CONTENT_SERVE_DRAFTS=true written by bootstrap.sh) never change their results (M2-12 amendment, point 5).
+    // A system property wins over an environment variable of the same name.
+    systemProperty(
+        "JANAZA_ENV_FILE",
+        layout.buildDirectory
+            .file("tests-read-no-env-file")
+            .get()
+            .asFile.path,
+    )
 }
 
 ktlint {
@@ -84,6 +105,54 @@ configurations.matching { it.name == "detekt" }.configureEach {
     }
 }
 
+// The content of the repository is embedded in the jar (ADR 0006, point 6; M2-12 spec, section 1): the import at startup
+// reads classpath:content/, so that the jar carries the content of its commit and a rollback re-imports its own.
+tasks.processResources {
+    from("../content") {
+        include("checklists/**", "directory/**", "schema/*.schema.json")
+        into("content")
+    }
+}
+
+// Coverage rules by package of rules, never a global percentage (M2-12 spec, section 6; CLAUDE.md: checklist selection,
+// expiry and anonymisation at 100 %). Each package of rules has its own variant of the jvm variant, filtered on that
+// package, with a 100 % bound on lines and on branches; `check` runs its verification.
+kover {
+    currentProject {
+        createVariant("rules") {
+            add("jvm")
+        }
+    }
+    reports {
+        variant("rules") {
+            filters {
+                includes {
+                    // Checklist selection and freshness (M2-12, M2-13).
+                    packages("be.mazipro.janaza.content.rules")
+                }
+            }
+            verify {
+                rule("rules packages are covered at 100 %") {
+                    bound {
+                        minValue = 100
+                        coverageUnits = CoverageUnit.LINE
+                        aggregationForGroup = AggregationType.COVERED_PERCENTAGE
+                    }
+                    bound {
+                        minValue = 100
+                        coverageUnits = CoverageUnit.BRANCH
+                        aggregationForGroup = AggregationType.COVERED_PERCENTAGE
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn("koverVerifyRules")
+}
+
 // Only the executable jar is shipped (container image, deployment).
 tasks.jar {
     enabled = false
@@ -91,4 +160,25 @@ tasks.jar {
 
 tasks.bootJar {
     archiveFileName = "app.jar"
+}
+
+// The content validation below adds its own main function: the application keeps its own.
+springBoot {
+    mainClass = "be.mazipro.janaza.JanazaApplicationKt"
+}
+
+// Content validation (M2-11 spec, section 3; ADR 0006), run from backend/ like bootRun, without network or database:
+// ./gradlew validateContent
+// ./gradlew validateContent --args="--content=../content --base=build/base-content"
+val validateContent by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Validates content/ (schemas v1 and the rules of the M2-11 spec): 0 without error, 1 with errors, 2 on a wrong usage."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "be.mazipro.janaza.content.ValidateContentKt"
+    workingDir = projectDir
+}
+
+// ./gradlew build validates the content of the repository too.
+tasks.check {
+    dependsOn(validateContent)
 }

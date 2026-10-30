@@ -1,0 +1,43 @@
+# Commune de Woluwe-Saint-Pierre (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Woluwe-Saint-Pierre"
+  nl: "Gemeente Sint-Pieters-Woluwe"
+region: BRUSSELS
+commune: "21019"
+address: "Avenue Charles Thielemans 93, 1150 Bruxelles"
+location:
+  lat: 50.83726
+  lon: 4.42711
+contacts:
+  phones:
+    - number: "+3227730511"
+      label: MAIN
+    - number: "+3227730570"
+      label: CEMETERY
+  email: etat.civil@woluwe1150.be
+  website: "https://woluwe1150.be/services-communaux/etat-civil-et-population/deces/"
+  # Adresse de service publiée par la commune sur sa page officielle (pas une adresse personnelle).
+  confirmed_public: ["etat.civil@woluwe1150.be"]
+note:
+  fr: >-
+    Selon la commune, la déclaration est effectuée par l'entreprise des pompes funèbres au service État
+    civil de la commune où le décès a été constaté. Guichets du lundi au vendredi de 8 h 30 à 13 h. Le
+    deuxième numéro est celui du cimetière (responsable administratif). Woluwe-Saint-Pierre n'est pas
+    associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Woluwe-Saint-Pierre, page « Déclaration de décès »"
+    url: "https://woluwe1150.be/services-communaux/etat-civil-et-population/deces/"
+  - label: "Commune de Woluwe-Saint-Pierre, page « État civil – Population – Étrangers »"
+    url: "https://woluwe1150.be/services-communaux/etat-civil-et-population/"
+  - label: "Commune de Woluwe-Saint-Pierre, page « Cimetière »"
+    url: "https://woluwe1150.be/services-communaux/etat-civil-et-population/cimetiere/"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Avenue%20Charles%20Thielemans%2093%2C%201150%20Woluwe-Saint-Pierre"
+verified_at: 2026-10-29

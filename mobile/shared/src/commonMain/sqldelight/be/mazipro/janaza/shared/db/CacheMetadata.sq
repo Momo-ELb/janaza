@@ -1,0 +1,17 @@
+-- Offline cache (N4), M3-01 placeholder: which version of each public dataset (checklists, directory) the phone holds,
+-- for the silent update. Public data only: the checklist state and first names (N6) get their own tables, and the
+-- whole database is excluded from Android backup (ADR 0007, data_extraction_rules.xml).
+CREATE TABLE cache_metadata (
+    dataset TEXT NOT NULL PRIMARY KEY,
+    version TEXT NOT NULL,
+    fetched_at_epoch_ms INTEGER NOT NULL
+);
+
+upsert:
+INSERT OR REPLACE INTO cache_metadata (dataset, version, fetched_at_epoch_ms)
+VALUES (?, ?, ?);
+
+selectByDataset:
+SELECT dataset, version, fetched_at_epoch_ms
+FROM cache_metadata
+WHERE dataset = ?;

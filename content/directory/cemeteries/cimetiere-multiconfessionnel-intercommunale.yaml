@@ -1,0 +1,73 @@
+# Cimetière multiconfessionnel de l'Intercommunale d'inhumation, à Evere (M1-04, B1). Vérifié le 2026-10-29 sur le
+# site et le règlement (en vigueur depuis le 15/09/2025) de l'intercommunale, et sur la page de Schaerbeek.
+# Conditions :
+# - residents OPEN : les non-habitants des communes associées sont acceptés au tarif majoré de 80 % (art. 19.3) ;
+# - concession REQUIRED : aucune inhumation sans concession entièrement payée (art. 11 et 19.1), 25 ou 50 ans,
+#   individuelle (1 corps) ou familiale (2 corps) : bodies omis, les deux existent ;
+# - shroud ALLOWED : le règlement prévoit la niche creusée « si le défunt est enterré en linceul » (art. 14) et
+#   l'enveloppe mortuaire conforme à l'arrêté du 20/12/2018 (art. 15) ; 81,85 % des inhumations de 2025 en linceul ;
+# - orientation UNKNOWN : le règlement dit « orienté dans le respect de la confession du défunt » sans nommer la
+#   qibla ; la fiche cite la phrase et ne l'interprète pas (N12). À confirmer par l'intercommunale.
+# Aucun nombre de places disponibles n'est publié (rapport d'activité 2025 : occupation décrite, pas de total).
+name:
+  fr: Cimetière multiconfessionnel de l'Intercommunale d'inhumation
+commune: "21006"
+manager: intercommunale-inhumation
+status: EXISTING
+plot_type: MULTIFAITH
+address: Rue d'Evere 4, 1140 Evere
+# UrbIS trouve la rue, pas le numéro 4 : position de la rue, approximative.
+location:
+  lat: 50.87113
+  lon: 4.42469
+conditions:
+  residents:
+    rule: OPEN
+  concession:
+    rule: REQUIRED
+    durations_years: [25, 50]
+  shroud: ALLOWED
+  orientation: UNKNOWN
+contacts:
+  phones:
+    - number: "+3227263343"
+      label: CEMETERY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "16:00"
+  email: info@cmb.brussels
+  website: https://www.cmb.brussels/
+note:
+  fr: >-
+    Situé derrière le cimetière communal de Schaerbeek, dans ses parcelles 13, 20, 21, 22 et 26 :
+    plusieurs parcelles musulmanes, une parcelle chrétienne et une parcelle juive. Inhumation au plus
+    tôt 24 heures après le décès, les jours ouvrables entre 10 h 30 et 15 h 30 ; aucune inhumation le
+    week-end ni les jours fériés. La pompe funèbre réserve au plus tard la veille. Concession obligatoire,
+    payée entièrement avant l'inhumation : individuelle ou familiale (2 personnes), pour 25 ou 50 ans.
+    Tombe adulte individuelle pour les habitants des 12 communes associées : 1 500 € (25 ans) ou 2 530 €
+    (50 ans) ; pour les autres, tarif majoré de 80 % (2 700 € ou 4 540 €). Le règlement prévoit
+    l'inhumation en linceul ; en 2025, 81,85 % des inhumations ont eu lieu en linceul. Selon le
+    règlement, tout corps est « orienté dans le respect de la confession du défunt » ; pour les
+    questions de rite, demandez à la mosquée choisie. Les proches peuvent, le cas échéant, déposer le
+    corps et combler la tombe. Ouvert au public du lundi au vendredi de 8 h à 16 h 15, le week-end et les
+    jours fériés à partir de 8 h 30. Extension décidée le 22/09/2026 (voir sa fiche).
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 2, 3, 11 à 15 et 19
+    url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+  - label: Intercommunale d'inhumation, page « Tarifs »
+    url: https://www.cmb.brussels/services/preparation-of-the-body/
+  - label: Intercommunale d'inhumation, page « Cimetière et parcelles »
+    url: https://www.cmb.brussels/services/paul-raynolds-3/
+  - label: Intercommunale d'inhumation, page « Contact / Horaires / Accès »
+    url: https://www.cmb.brussels/services/mourning-service/
+  - label: Intercommunale d'inhumation, rapport d'activité 2025 (inhumations en linceul)
+    url: https://www.cmb.brussels/wp-content/uploads/2026/06/Rapport-dactivite-2025-.pdf
+  - label: Commune de Schaerbeek, page « Cimetière multiconfessionnel »
+    url: https://www.1030.be/fr/lieu-culture-religion/cimetiere-multiconfessionnel
+  - label: UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de la rue
+    url: https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=rue%20d%27Evere%204%201140
+verified_at: 2026-10-29

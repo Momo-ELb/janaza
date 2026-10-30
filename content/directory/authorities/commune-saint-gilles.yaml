@@ -1,0 +1,38 @@
+# Commune de Saint-Gilles (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Saint-Gilles"
+  nl: "Gemeente Sint-Gillis"
+region: BRUSSELS
+commune: "21013"
+address: "Place M. Van Meenen 39, 1060 Saint-Gilles"
+location:
+  lat: 50.82486
+  lon: 4.34589
+contacts:
+  phones:
+    - number: "+3225360251"
+      label: CIVIL_REGISTRY
+  email: deces@stgilles.brussels
+  website: "https://stgilles.brussels/procedures/deces/"
+note:
+  fr: >-
+    Selon la commune, la déclaration de décès se fait immédiatement et le permis d'inhumer est délivré
+    en 24 à 48 heures. Documents : modèle III C, carte d'identité du défunt, éventuellement son carnet
+    de mariage. Déclaration et actes de décès gratuits. Les horaires des guichets changent à partir du 2
+    novembre 2026 : voir le site de la commune. Saint-Gilles est associée à l'Intercommunale
+    d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Saint-Gilles, page « Décès »"
+    url: "https://stgilles.brussels/procedures/deces/"
+  - label: "Commune de Saint-Gilles, page « État civil » (adresse)"
+    url: "https://stgilles.brussels/places/etat-civil/"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Place%20Maurice%20Van%20Meenen%2039%2C%201060%20Saint-Gilles"
+verified_at: 2026-10-29

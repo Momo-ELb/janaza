@@ -1,9 +1,14 @@
 package be.mazipro.janaza.api
 
 import be.mazipro.janaza.PostgisIntegrationTest
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
@@ -23,11 +28,16 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.util.UUID
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** A marker in the message of an unexpected exception: it must never reach a log (ADR 0003, point 1). */
+private const val SECRET = "Fictif-Commentaire-Secret"
 
 /**
  * Errors as RFC 9457 problem details (CLAUDE.md, API conventions), rendered by the application's [ApiExceptionHandler]
  * with its JSON settings (strict scalars and enums). The requests go to [Probe], a controller of this test only.
  */
+@ExtendWith(OutputCaptureExtension::class)
 class ApiExceptionHandlerTests
     @Autowired
     constructor(
@@ -62,7 +72,7 @@ class ApiExceptionHandlerTests
         @Test
         fun `answers the domain exceptions with their status and problem type`() {
             problem(mockMvc.get("/probe/throw/not-found"), 404, "/problems/not-found", "Not found") {
-                jsonPath("$.detail") { value("No cemetery with id 42") }
+                jsonPath("$.detail") { value("No cemetery with this key") }
             }
             problem(mockMvc.get("/probe/throw/content-too-large"), 413, "/problems/content-too-large", "Content too large") {
                 jsonPath("$.detail") { value("The request body must not exceed 4096 bytes") }
@@ -88,6 +98,46 @@ class ApiExceptionHandlerTests
             problem(mockMvc.get("/probe/throw/service-unavailable"), 503, "/problems/service-unavailable", "Service unavailable") {
                 header { string(HttpHeaders.RETRY_AFTER, "60") }
             }
+        }
+
+        @Test
+        fun `M2-14 R4 answers any other exception with a 500 without detail, logged without its message`(output: CapturedOutput) {
+            problem(mockMvc.get("/probe/throw/$SECRET"), 500, "/problems/internal-error", "Internal error") {
+                jsonPath("$.detail") { value("An unexpected error occurred") }
+                jsonPath("$.instance") { value("/probe/throw/$SECRET") }
+                content { string(not(containsString("IllegalArgumentException"))) }
+            }
+
+            val logged = output.out.lines().single { "Unexpected error on GET" in it }
+            assertTrue("/probe/throw/{problem}: java.lang.IllegalArgumentException" in logged, logged)
+            assertTrue("at be.mazipro.janaza.api.ApiExceptionHandlerTests" in logged, logged)
+            assertFalse(SECRET in output.toString(), "the message of the exception never reaches a log")
+        }
+
+        @Test
+        fun `M2-12 M2-14 answers Spring's own server errors with the same 500, logged without their message`(output: CapturedOutput) {
+            val cases =
+                mapOf(
+                    // HttpMessageNotWritableException: the body cannot be written; its message quotes the cause's.
+                    "/probe/not-writable" to "org.springframework.http.converter.HttpMessageNotWritableException",
+                    // ConversionNotSupportedException: no converter from the text of the parameter to its type.
+                    "/probe/not-convertible?value=$SECRET" to
+                        "org.springframework.web.method.annotation.MethodArgumentConversionNotSupportedException",
+                    // MissingPathVariableException: the method names a path variable that its route does not have.
+                    "/probe/missing-variable/x" to "org.springframework.web.bind.MissingPathVariableException",
+                )
+
+            cases.forEach { (path, exception) ->
+                problem(mockMvc.get(path), 500, "/problems/internal-error", "Internal error") {
+                    jsonPath("$.detail") { value("An unexpected error occurred") }
+                    jsonPath("$.length()") { value(5) }
+                    content { string(not(containsString("Exception"))) }
+                    content { string(not(containsString(SECRET))) }
+                }
+                val logged = output.out.lines().last { "Unexpected error on GET" in it }
+                assertTrue(exception in logged, logged)
+            }
+            assertFalse(SECRET in output.toString(), "the message of the exception never reaches a log")
         }
 
         @Test
@@ -203,6 +253,18 @@ class ApiExceptionHandlerTests
             val limit: Int = 20,
         )
 
+        /** Jackson cannot write it: its getter fails with a message that must reach neither the answer nor a log. */
+        class NotWritable {
+            @Suppress("unused")
+            val value: String get() = throw IllegalStateException(SECRET)
+        }
+
+        /** No converter, editor nor String constructor: Spring cannot bind a request parameter to it. */
+        data class NotConvertible(
+            val first: Int,
+            val second: Int,
+        )
+
         /** Nested in a test class, so component scanning skips it: only the standalone MockMvc of this test maps it. */
         @RestController
         @RequestMapping("/probe")
@@ -222,7 +284,7 @@ class ApiExceptionHandlerTests
                     }
 
                     "not-found" -> {
-                        NotFoundException("cemetery", 42)
+                        NotFoundException("No cemetery with this key")
                     }
 
                     "content-too-large" -> {
@@ -272,5 +334,18 @@ class ApiExceptionHandlerTests
             fun body(
                 @RequestBody body: Body,
             ): Body = body
+
+            @GetMapping("/not-writable")
+            fun notWritable(): NotWritable = NotWritable()
+
+            @GetMapping("/not-convertible")
+            fun notConvertible(
+                @RequestParam value: NotConvertible,
+            ): NotConvertible = value
+
+            @GetMapping("/missing-variable/{id}")
+            fun missingVariable(
+                @PathVariable("other") other: String,
+            ): String = other
         }
     }

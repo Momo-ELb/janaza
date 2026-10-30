@@ -1,0 +1,18 @@
+# Build context of the backend image: the repository root (infra/compose.yaml, backend/Dockerfile; M2-12 spec,
+# section 1). Everything is left out, then only what backend/Dockerfile copies comes back: backend/ without its build
+# outputs, IDE files and source sets other than main, and the content folders the jar embeds. infra/.env, the test keys
+# of e2e/ and backend/src/test, .git, mobile/ and docs/ never reach a build.
+*
+!backend
+backend/build
+backend/.gradle
+backend/.kotlin
+backend/out
+backend/**/*.iml
+# The image runs bootJar -x test: only the main source set. backend/src/test holds test keys and fixtures, and any
+# future source set (testFixtures, integrationTest...) stays out without a change here.
+backend/src/*
+!backend/src/main
+!content/checklists
+!content/directory
+!content/schema

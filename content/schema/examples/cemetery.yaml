@@ -1,0 +1,42 @@
+# EXEMPLE FICTIF : documente content/schema/cemetery.schema.json. Ce n'est pas du contenu : jamais importé.
+# Nom, numéro et adresse sont inventés. Le fichier réel s'appellerait content/directory/cemeteries/<clé>.yaml.
+name:
+  fr: Cimetière Fictif d'exemple
+  nl: Begraafplaats Fictief voorbeeld
+commune: "21001"
+# Clé de la fiche d'autorité gestionnaire (examples/authority.yaml s'appellerait commune-fictif-exemple.yaml).
+manager: commune-fictif-exemple
+status: EXISTING
+plot_type: MULTIFAITH
+address: Avenue de l'Exemple 3, 1070 Anderlecht
+location:
+  lat: 50.818
+  lon: 4.284
+conditions:
+  residents:
+    rule: UNKNOWN
+    communes: ["21001"]
+  concession:
+    rule: UNKNOWN
+    bodies: 3
+    durations_years: [30, 50]
+  shroud: UNKNOWN
+  orientation: UNKNOWN
+contacts:
+  phones:
+    - number: "+3220000005"
+      label: CEMETERY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "16:00"
+note:
+  fr: Exemple de précision sur les conditions, à vérifier auprès du gestionnaire.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Exemple de page tarifaire communale
+    url: https://www.example.org/tarifs
+  - label: Exemple de service communal, appel
+verified_at: 2026-10-28

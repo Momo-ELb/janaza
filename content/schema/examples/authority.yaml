@@ -1,0 +1,25 @@
+# EXEMPLE FICTIF : documente content/schema/authority.schema.json. Ce n'est pas du contenu : jamais importé.
+# Nom, numéro et adresse sont inventés. Le fichier réel s'appellerait content/directory/authorities/<clé>.yaml.
+type: COMMUNE
+name:
+  fr: Commune Fictif d'exemple
+  nl: Gemeente Fictief voorbeeld
+region: BRUSSELS
+commune: "21001"
+address: Rue de l'Exemple 1, 1070 Anderlecht
+location:
+  lat: 50.836
+  lon: 4.308
+contacts:
+  phones:
+    - number: "+3220000001"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "08:30"
+          closes: "12:00"
+  website: https://www.example.org/etat-civil
+sources:
+  - label: Exemple de page officielle d'une commune
+    url: https://www.example.org/etat-civil
+verified_at: 2026-10-28

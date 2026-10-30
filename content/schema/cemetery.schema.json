@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://janaza.invalid/content/schema/v1/cemetery.schema.json",
+  "title": "Fiche cimetière, v1",
+  "description": "Un fichier par cimetière à parcelle musulmane ou multiconfessionnelle, existant ou prévu : content/directory/cemeteries/<clé>.yaml. La clé est le nom du fichier ; annonces et signalements s'y rattachent, elle ne change jamais. Exigences B1, B5, N10, N12, ADR 0003 et 0006 (amendements du 2026-10-29). La région est celle de la commune. sources et verified_at valent pour toute la fiche (badge « vérifié le », E2). Une condition non publiée vaut UNKNOWN : l'app affiche « à vérifier auprès du gestionnaire ». La fiche rapporte ce que dit le gestionnaire, sans avis sur la conformité rituelle (N12).",
+  "type": "object",
+  "required": ["name", "commune", "manager", "status", "plot_type", "conditions", "sources", "verified_at"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "$ref": "common.schema.json#/$defs/official_name" },
+    "commune": {
+      "description": "Commune où se trouve le cimetière (pas forcément celle du gestionnaire).",
+      "$ref": "common.schema.json#/$defs/nis_code"
+    },
+    "manager": {
+      "description": "Gestionnaire : clé d'une fiche de content/directory/authorities/ de type COMMUNE ou INTERCOMMUNALE.",
+      "$ref": "common.schema.json#/$defs/key"
+    },
+    "status": {
+      "description": "EXISTING : ouvert aux inhumations. PLANNED : parcelle annoncée (appel à projets régional, cession), pas encore ouverte ; l'API ne la renvoie que sur demande.",
+      "enum": ["EXISTING", "PLANNED"]
+    },
+    "plot_type": { "enum": ["MUSLIM", "MULTIFAITH"] },
+    "address": {
+      "description": "Adresse d'accès pour les familles. Facultative : elle n'est pas toujours publiée (cimetière de l'intercommunale), la note le dit alors.",
+      "$ref": "common.schema.json#/$defs/address"
+    },
+    "location": {
+      "description": "Obligatoire pour un cimetière EXISTING (carte, recherche par rayon).",
+      "$ref": "common.schema.json#/$defs/location"
+    },
+    "conditions": {
+      "type": "object",
+      "required": ["residents", "concession", "shroud", "orientation"],
+      "additionalProperties": false,
+      "properties": {
+        "residents": {
+          "description": "Accès selon le domicile. RESIDENTS_ONLY : seuls les habitants de communes listées ; OPEN : ouvert à tous, éventuellement à d'autres conditions ; UNKNOWN : non publié. communes : communes dont les habitants sont acceptés à coup sûr (obligatoire si RESIDENTS_ONLY, possible si UNKNOWN, par exemple les communes associées d'une intercommunale).",
+          "type": "object",
+          "required": ["rule"],
+          "additionalProperties": false,
+          "properties": {
+            "rule": { "enum": ["RESIDENTS_ONLY", "OPEN", "UNKNOWN"] },
+            "communes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "maxItems": 19,
+              "items": { "$ref": "common.schema.json#/$defs/nis_code" }
+            }
+          },
+          "if": { "properties": { "rule": { "const": "RESIDENTS_ONLY" } } },
+          "then": { "required": ["communes"] }
+        },
+        "concession": {
+          "description": "Concession obligatoire dans la parcelle. bodies : nombre de corps de la concession proposée (Anderlecht publie une concession « 3 corps » ; ce n'est pas « trois concessions », M0-01). durations_years : durées proposées (50 ans au plus à Bruxelles, ordonnance du 29/11/2018, art. 9).",
+          "type": "object",
+          "required": ["rule"],
+          "additionalProperties": false,
+          "properties": {
+            "rule": { "enum": ["REQUIRED", "NOT_REQUIRED", "UNKNOWN"] },
+            "bodies": { "type": "integer", "minimum": 1, "maximum": 10 },
+            "durations_years": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "maxItems": 6,
+              "items": { "type": "integer", "minimum": 1, "maximum": 99 }
+            }
+          }
+        },
+        "shroud": {
+          "description": "Inhumation en linceul acceptée par le gestionnaire. Le droit bruxellois la permet depuis le 18/01/2019 (arrêté du 20/12/2018) ; la pratique de chaque cimetière est à demander (M0-02).",
+          "enum": ["ALLOWED", "NOT_ALLOWED", "UNKNOWN"]
+        },
+        "orientation": {
+          "description": "Orientation des tombes selon le gestionnaire. QIBLA : le gestionnaire déclare orienter les tombes vers la qibla ; OTHER : il déclare ne pas le faire ; UNKNOWN : non publié. Les questions de rite renvoient vers la mosquée (N12).",
+          "enum": ["QIBLA", "OTHER", "UNKNOWN"]
+        }
+      }
+    },
+    "places": {
+      "description": "Places disponibles, seulement si une source les publie, avec leur propre source et date (ADR 0003).",
+      "type": "object",
+      "required": ["count", "sources", "verified_at"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "sources": { "$ref": "common.schema.json#/$defs/sources" },
+        "verified_at": { "$ref": "common.schema.json#/$defs/date" }
+      }
+    },
+    "contacts": { "$ref": "common.schema.json#/$defs/contacts" },
+    "note": {
+      "description": "Précision affichée sous les conditions (« conditions avantageuses pour les habitants des communes associées », « information contradictoire, à vérifier »).",
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "verified_at": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "if": { "properties": { "status": { "const": "EXISTING" } } },
+  "then": { "required": ["location"] }
+}

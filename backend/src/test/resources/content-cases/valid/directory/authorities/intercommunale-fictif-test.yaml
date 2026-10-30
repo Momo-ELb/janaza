@@ -1,0 +1,20 @@
+# Cas de test FICTIF (M2-11) : une intercommunale sans contact public, gestionnaire du cimetière du cas.
+type: INTERCOMMUNALE
+name:
+  fr: Intercommunale Fictif d'inhumation
+region: BRUSSELS
+commune: "21004"
+address: Boulevard Fictif 10, 1000 Bruxelles
+location:
+  lat: 50.85
+  lon: 4.35
+contacts: {}
+note:
+  fr: Fictif aucun contact public n'est publié.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Statuts Fictif de l'intercommunale
+    url: https://www.example.org/statuts
+verified_at: 2026-10-28

@@ -167,3 +167,7 @@ Les questions détaillées figurent dans les fichiers.
 
 - Les décisions de contenu (formulations retenues, faits du plan à corriger) reviennent au lead, dans `content/CHANGELOG.md` et la section 14 du plan.
 - Revérification au plus tard 180 jours après le 2026-10-28, soit le 2027-04-26 (N10). C'est avant la fin de la bêta fermée.
+
+## Mise à jour du 2026-10-29
+
+Voir la section du même jour dans `cimetieres-bruxelles.md` : le site officiel de l'Intercommunale d'inhumation (`cmb.brussels`) publie son contact, ses tarifs et un règlement (délai minimal de 24 heures, linceul prévu, concession obligatoire, non-résidents acceptés avec majoration). Les lignes « non publié » de ce tableau qui concernent l'intercommunale sont dépassées. La question des 24 heures reste ouverte pour les autres cimetières et pour la délivrance du permis par les communes.

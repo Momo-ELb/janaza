@@ -2,7 +2,8 @@
 # (e2e/firebase/), so that the Playwright tests can sign ID tokens the backend accepts, and a fake FCM that receives
 # the pushes, with a TEST-ONLY service account (e2e/fcm/).
 # Start it with: infra/bootstrap.sh --e2e
-# (same as: docker compose -f compose.yaml -f compose.e2e.yaml up -d --build, or podman compose with the same files).
+# (same as, from infra/: GIT_COMMIT="$(git rev-parse HEAD)" docker compose -f compose.yaml -f compose.e2e.yaml up -d
+# --build, or podman compose with the same files; without GIT_COMMIT, the content import records no commit).
 # Never use this file outside tests: anyone can sign tokens with the committed test keys.
 
 services:
@@ -50,3 +51,5 @@ services:
       # Pushes go to the fake FCM, signed in with the test-only service account of project janaza-e2e.
       FCM_CREDENTIALS_FILE: /run/secrets/fcm-service-account.json
       FCM_API_URL: http://fcm:8080
+      # The e2e tests read DRAFT checklists (M2-12 spec, section 7), whatever infra/.env says.
+      JANAZA_CONTENT_SERVE_DRAFTS: "true"

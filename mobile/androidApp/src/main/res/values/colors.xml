@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors JanazaColors.Light.background (shared/.../ui/theme/JanazaTokens.kt). -->
+    <color name="janaza_background">#FFFAF8F5</color>
+</resources>

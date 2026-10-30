@@ -80,3 +80,32 @@ StageKamp a déjà validé ce mode de travail : données dans git, revue par le 
   - Corriger une condition de cimetière demande une pull request puis un déploiement, et les déploiements ne se font qu'en journée (N13). Une erreur signalée la nuit attend donc le lendemain. Un signalement (B6) reste visible par l'équipe tout de suite.
   - La relecture par les partenaires passe par un export et une saisie manuelle de leur accord. Le statut `published` dépend de la rigueur de l'équipe.
   - Le schéma et le code d'import peuvent diverger. Un test compare les propriétés requises du schéma aux classes Kotlin, comme dans StageKamp (ADR 0009 de StageKamp).
+
+## Amendement du 2026-10-29 (schémas v1 et specs M2-11 et M2-12)
+
+Les schémas v1 (`content/schema/`) et les specs `docs/specs/M2-11-validation-contenu.md` et `M2-12-import-et-checklists.md` précisent la décision. Ils ont été vérifiés le 2026-10-29 (ajv en mode strict, migrations sur `postgis/postgis:18-3.6`).
+
+1. **Fichiers de schéma** (point 2) : des noms sans version (`checklist.schema.json`, `cemetery.schema.json`, `consulate.schema.json`, `authority.schema.json`) et les types partagés dans `common.schema.json`. La version est dans le `$id` (`https://janaza.invalid/content/schema/v1/…`, domaine jamais téléchargé). Une v2 remplace les fichiers dans la pull request qui migre le contenu : une seule version existe à la fois. Les autorités gardent leur dossier et leur schéma.
+2. **Énumérations** : écrites dans le YAML comme dans l'API (`BRUSSELS`, `BURIAL_BE`, `WITHIN_24H`), y compris le statut de fichier, qui devient `DRAFT`, `IN_REVIEW`, `PUBLISHED`. Seuls les statuts de traduction de l'ADR 0008 restent en minuscules. Ancres, alias et clés de fusion YAML sont refusés.
+3. **Relecture par étape** (point 4, N11) : `reviewers` liste les séances de relecture des partenaires, en ajout seul ; chaque étape et le résumé citent les séances qui les ont relus (`reviewed_by`). `PUBLISHED` exige que chaque étape et le résumé soient relus par au moins une pompe funèbre et une mosquée. En CI, une étape dont le contenu relu change sans nouvelle séance de relecture est refusée, et un identifiant d'étape supprimé va dans `retired_step_ids` et ne revient jamais (M2-11, section 5).
+4. **Comparatif « pas encore décidé »** (A6) : chaque checklist de destination porte un `summary` (délais, coût, documents, qui peut assister), sourcé et relu comme ses étapes. Le fichier `UNDECIDED` contient les étapes communes ; l'API compose le comparatif à la lecture à partir des summaries des checklists servables de la région, dans un ordre fixe, sans recommandation.
+5. **« À vérifier »** (point 3, N10) : une règle peut porter `to_verify.ask`, l'interlocuteur à qui demander, sous la forme d'une cible d'appel (commune, consulat, gestionnaire…). C'est actionnable dans l'app et sans texte à traduire. Pour un cimetière, une condition `UNKNOWN` signifie « à demander au gestionnaire ».
+6. **Import** (point 6) : le contenu est embarqué dans le jar (`processResources`), et le contexte de build de l'image devient la racine du dépôt. L'import tourne au démarrage, avant que la sonde de disponibilité passe à `UP`. Il est tout ou rien : si un seul fichier est invalide, rien n'est appliqué, une ligne `REJECTED` est écrite, une erreur est journalisée, et **le backend démarre avec le contenu précédent**. La CI a déjà validé le même contenu avec le même code ; un échec ici est une anomalie à corriger, pas une raison d'arrêter le job horaire de purge ni la diffusion des annonces.
+7. **Traductions** : seules les traductions `relu` sont servies, dans tous les environnements ; une traduction `a_relire` retombe sur le FR, comme une `a_traduire`. Chaque texte servi indique sa langue réelle.
+8. **Fraîcheur** (point 8) : `validateContent` avertit, sans échouer, pour les fiches et les règles YAML vérifiées depuis plus de 90 jours (rappel E2 pour `content-researcher`) ou plus de 180 jours. Les deux seuils sont définis une seule fois, dans le paquet de règles du backend.
+9. **Cache** : les routes publiques de contenu renvoient un `ETag` et `Cache-Control: no-cache`, et répondent 304 quand rien n'a changé. L'app met ainsi son cache hors ligne à jour sans tout retélécharger.
+
+**Alternatives écartées** :
+- un import qui empêche le démarrage au premier fichier invalide : il arrêterait aussi la purge des noms et la diffusion des annonces ;
+- un statut de relecture par fichier seulement : une correction d'une étape obligerait à faire relire toute la checklist, et une modification après relecture ne se verrait pas ;
+- le comparatif écrit dans le fichier `UNDECIDED` : les délais et les coûts y seraient recopiés, et finiraient par diverger des checklists qu'ils résument.
+
+## Amendement du 2026-10-29 (décision du fondateur) : brouillons pendant la bêta fermée
+
+Le point 6 réservait les brouillons au staging. Pendant la **bêta fermée** (22 mars – 14 mai 2027), l'environnement de production peut servir les checklists `DRAFT` et `IN_REVIEW` (`JANAZA_CONTENT_SERVE_DRAFTS=true`), si la relecture N11 n'est pas terminée à temps. L'API renvoie déjà le statut de la checklist ; l'app affiche alors un bandeau « Version en cours de relecture — vérifiez auprès de votre pompe funèbre » sur toute checklist dont le statut n'est pas `PUBLISHED`, quel que soit l'environnement.
+
+Le lancement public exige `JANAZA_CONTENT_SERVE_DRAFTS=false` et des checklists `PUBLISHED`. Une vérification de la liste de lancement (M3-14) le contrôle.
+
+## Amendement du 2026-10-29 (revue tech-lead) : relecteurs nommés avec leur accord
+
+Chaque relecteur d'une checklist porte `name_public` (`false` par défaut). Son nom n'est servi que s'il a donné son accord écrit ; sinon l'app affiche « Relu par une mosquée et une pompe funèbre partenaires ». La règle d'ajout seul des relecteurs autorise le passage de `name_public` de `false` à `true` (accord donné) et de `true` à `false` (accord retiré). L'import compare aussi une version du format d'import et l'empreinte des schémas, pour qu'un changement de correspondance atteigne les lignes existantes.

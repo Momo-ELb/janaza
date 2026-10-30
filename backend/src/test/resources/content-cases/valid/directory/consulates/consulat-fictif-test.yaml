@@ -1,0 +1,60 @@
+# Cas de test FICTIF (M2-11) : consulat avec un portable de service confirmé public et un centre d'appels à l'étranger.
+name:
+  fr: Consulat Fictif de test
+country: MA
+region: BRUSSELS
+commune: "21004"
+address: Rue Fictive 2, 1000 Bruxelles
+location:
+  lat: 50.842
+  lon: 4.366
+contacts:
+  phones:
+    - number: "+3220000002"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "12:00"
+    - number: "+32400000003"
+      label: EMERGENCY
+      always_open: true
+    - number: "+212500000004"
+      label: CALL_CENTER
+      hours:
+        - days: [MO, TU, WE, TH, FR, SA, SU]
+          opens: "08:00"
+          closes: "20:00"
+      time_zone: Africa/Casablanca
+  email: consulat@example.org
+  confirmed_public: ["+32400000003"]
+jurisdiction:
+  text:
+    fr: Fictif règle de compétence territoriale.
+    nl: { status: a_traduire }
+    ar: { status: a_traduire }
+    tr: { status: a_traduire }
+  sources:
+    - label: Fiche consulaire Fictif
+      url: https://www.example.org/competence
+  verified_at: 2026-10-28
+documents:
+  items:
+    - role: BRING
+      text:
+        fr: Fictif document à apporter
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+  sources:
+    - label: Fiche consulaire Fictif
+      url: https://www.example.org/documents
+  verified_at: 2026-10-28
+  to_verify:
+    ask:
+      kind: CONSULATE
+      key: consulat-fictif-test
+sources:
+  - label: Page de contact Fictif
+    url: https://www.example.org/contact
+verified_at: 2026-10-28

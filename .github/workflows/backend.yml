@@ -1,14 +1,19 @@
 name: Backend
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "backend/**"
+      # check runs validateContent, and the tests import content/ (M2-11, M2-12).
+      - "content/**"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      # check runs validateContent, and the tests import content/ (M2-11, M2-12).
+      - "content/**"
       - ".github/workflows/backend.yml"
 
 permissions:

@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://janaza.invalid/content/schema/v1/common.schema.json",
+  "title": "Définitions communes du contenu Janaza, v1",
+  "description": "Types partagés par les schémas de checklist, de cimetière, de consulat et d'autorité (ADR 0006, ADR 0008). Le domaine .invalid est volontaire : les $id ne sont jamais téléchargés, la commande validateContent charge les schémas depuis content/schema/. Les énumérations s'écrivent comme dans l'API (MAJUSCULES), sauf les statuts de traduction de l'ADR 0008. Aucun nom de personne nulle part dans /content (ADR 0006, point 3).",
+  "$defs": {
+    "key": {
+      "description": "Clé stable : minuscules, chiffres et tirets. Elle sert d'identifiant (nom de fichier, identifiant d'étape, relecteur) et n'est jamais réutilisée pour autre chose.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 60
+    },
+    "date": {
+      "description": "Date locale de Bruxelles, AAAA-MM-JJ. validateContent vérifie que c'est une vraie date et qu'elle n'est pas dans le futur.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "region": {
+      "description": "Région belge où la règle ou la fiche s'applique (N10). Mêmes valeurs que la colonne commune.region.",
+      "enum": ["BRUSSELS", "FLANDERS", "WALLONIA"]
+    },
+    "nis_code": {
+      "description": "Code REFNIS de la commune (Statbel), par exemple 21001 pour Anderlecht. validateContent vérifie qu'il existe dans la table commune.",
+      "type": "string",
+      "pattern": "^[0-9]{5}$"
+    },
+    "country_code": {
+      "description": "Pays, code ISO 3166-1 alpha-2 en majuscules (MA, TR).",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "https_url": {
+      "description": "URL https uniquement (ADR 0006, point 5).",
+      "type": "string",
+      "pattern": "^https://[^\\s/$.?#][^\\s]*$",
+      "maxLength": 2000
+    },
+    "translation": {
+      "description": "Traduction d'un texte FR (ADR 0008). a_traduire : aucun texte. a_relire : brouillon non relu par un locuteur natif, jamais servi par l'API. relu : relu par un natif, servi. fr_hash est l'empreinte du texte FR dont la traduction part : les 16 premiers caractères hexadécimaux du SHA-256 des octets UTF-8 du texte FR. Si le FR change, validateContent échoue tant que la traduction n'est pas repassée à a_relire avec la nouvelle empreinte. Claude Code n'écrit jamais de texte en arabe ni en turc : pour ar et tr, il ne crée que { status: a_traduire }.",
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["a_traduire", "a_relire", "relu"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 3000, "pattern": "\\S" },
+        "fr_hash": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "reviewed_by": {
+          "description": "Qui a relu : une organisation ou une fonction (« traducteur natif NL, agence X »), jamais le nom d'une personne.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "reviewed_at": { "$ref": "#/$defs/date" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "a_traduire" } } },
+          "then": { "maxProperties": 1 }
+        },
+        {
+          "if": { "properties": { "status": { "const": "a_relire" } } },
+          "then": {
+            "required": ["text", "fr_hash"],
+            "not": { "anyOf": [{ "required": ["reviewed_by"] }, { "required": ["reviewed_at"] }] }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "relu" } } },
+          "then": { "required": ["text", "fr_hash", "reviewed_by", "reviewed_at"] }
+        }
+      ]
+    },
+    "text": {
+      "description": "Texte montré aux familles, dans les quatre langues (ADR 0008). Le FR est la source, écrit sans espace en début ni en fin. Aucun numéro de téléphone ni adresse e-mail dans un texte : les contacts passent par calls et par les fiches de l'annuaire.",
+      "type": "object",
+      "required": ["fr", "nl", "ar", "tr"],
+      "additionalProperties": false,
+      "properties": {
+        "fr": { "type": "string", "minLength": 1, "maxLength": 1500, "pattern": "\\S" },
+        "nl": { "$ref": "#/$defs/translation" },
+        "ar": { "$ref": "#/$defs/translation" },
+        "tr": { "$ref": "#/$defs/translation" }
+      }
+    },
+    "short_text": {
+      "description": "Texte court (titre, document, durée) : lisible en 5 secondes (N2).",
+      "type": "object",
+      "required": ["fr", "nl", "ar", "tr"],
+      "additionalProperties": false,
+      "properties": {
+        "fr": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+        "nl": { "$ref": "#/$defs/translation" },
+        "ar": { "$ref": "#/$defs/translation" },
+        "tr": { "$ref": "#/$defs/translation" }
+      }
+    },
+    "official_name": {
+      "description": "Nom officiel d'une organisation ou d'un lieu, en FR et, s'il existe, en NL. Un nom propre n'est pas une traduction (amendement du 2026-10-29 de l'ADR 0008) : il s'affiche tel quel dans les quatre langues, isolé dans le sens de lecture.",
+      "type": "object",
+      "required": ["fr"],
+      "additionalProperties": false,
+      "properties": {
+        "fr": { "type": "string", "minLength": 2, "maxLength": 200, "pattern": "\\S" },
+        "nl": { "type": "string", "minLength": 2, "maxLength": 200, "pattern": "\\S" }
+      }
+    },
+    "source": {
+      "description": "Source d'une règle (N10). label : la référence citée, en FR, non traduite (« Ordonnance du 29/11/2018, art. 21 ») ; pour un entretien, l'organisation, la fonction et le mode de contact (« Intercommunale d'inhumation, service clientèle, appel »), jamais le nom d'une personne. url : la page ou le texte officiel, quand il y en a un.",
+      "type": "object",
+      "required": ["label"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "\\S" },
+        "url": { "$ref": "#/$defs/https_url" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "call_target": {
+      "description": "Qui appeler (A5) ou à qui demander (to_verify). Sans key, l'app choisit dans l'annuaire : les pompes funèbres de garde, la mosquée choisie, le consulat du pays de destination, la commune du décès, les cimetières. Avec key, une fiche précise de /content : un consulat, une autorité (commune ou intercommunale) ou un cimetière. Les mosquées et les pompes funèbres sont en base (ADR 0006) : elles n'ont pas de clé de contenu.",
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["FUNERAL_HOME", "MOSQUE", "CONSULATE", "COMMUNE", "INTERCOMMUNALE", "CEMETERY"] },
+        "key": { "$ref": "#/$defs/key" }
+      },
+      "if": { "properties": { "kind": { "enum": ["FUNERAL_HOME", "MOSQUE"] } } },
+      "then": { "not": { "required": ["key"] } }
+    },
+    "to_verify": {
+      "description": "La règle est « à vérifier » (N10) : les sources sont contradictoires ou rien n'est publié. ask dit auprès de qui vérifier ; l'app l'affiche avec un bouton d'appel. Absent : la règle est confirmée par ses sources.",
+      "type": "object",
+      "required": ["ask"],
+      "additionalProperties": false,
+      "properties": {
+        "ask": { "$ref": "#/$defs/call_target" }
+      }
+    },
+    "document": {
+      "description": "Un document : BRING, à apporter ou à préparer ; RECEIVE, remis à la famille à cette étape.",
+      "type": "object",
+      "required": ["role", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "enum": ["BRING", "RECEIVE"] },
+        "text": { "$ref": "#/$defs/short_text" }
+      }
+    },
+    "sourced_text": {
+      "description": "Un texte qui énonce une règle, avec sa source et sa date de vérification (N10).",
+      "type": "object",
+      "required": ["text", "sources", "verified_at"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "sources": { "$ref": "#/$defs/sources" },
+        "verified_at": { "$ref": "#/$defs/date" },
+        "to_verify": { "$ref": "#/$defs/to_verify" }
+      }
+    },
+    "sourced_documents": {
+      "description": "Une liste de documents exigés, avec sa source et sa date de vérification (N10).",
+      "type": "object",
+      "required": ["items", "sources", "verified_at"],
+      "additionalProperties": false,
+      "properties": {
+        "items": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/document" } },
+        "sources": { "$ref": "#/$defs/sources" },
+        "verified_at": { "$ref": "#/$defs/date" },
+        "to_verify": { "$ref": "#/$defs/to_verify" }
+      }
+    },
+    "location": {
+      "description": "Position WGS 84. Les bornes sont celles de la Belgique : une latitude et une longitude inversées sont refusées.",
+      "type": "object",
+      "required": ["lat", "lon"],
+      "additionalProperties": false,
+      "properties": {
+        "lat": { "type": "number", "minimum": 49.4, "maximum": 51.6 },
+        "lon": { "type": "number", "minimum": 2.5, "maximum": 6.5 }
+      }
+    },
+    "address": {
+      "description": "Adresse postale sur une ligne, telle que publiée par la source (« Rue Montoyer 4, 1000 Bruxelles »).",
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 300,
+      "pattern": "\\S"
+    },
+    "opening": {
+      "description": "Une plage horaire. closes est après opens (vérifié par validateContent) ; une plage de nuit s'écrit en deux plages.",
+      "type": "object",
+      "required": ["days", "opens", "closes"],
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] }
+        },
+        "opens": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+        "closes": { "type": "string", "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$" }
+      }
+    },
+    "phone": {
+      "description": "Un numéro professionnel, au format E.164 (« +3225489340 », entre guillemets en YAML). Ni hours ni always_open : horaires inconnus. Un numéro de portable belge (+324…) n'est accepté que s'il figure dans contacts.confirmed_public.",
+      "type": "object",
+      "required": ["number", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "number": { "type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$" },
+        "label": {
+          "description": "MAIN : standard ; CIVIL_REGISTRY : état civil ; CEMETERY : service des cimetières ; JANAZA : contact janaza d'une mosquée ; EMERGENCY : permanence ; CALL_CENTER : centre d'appels.",
+          "enum": ["MAIN", "CIVIL_REGISTRY", "CEMETERY", "JANAZA", "EMERGENCY", "CALL_CENTER"]
+        },
+        "always_open": { "description": "Joignable 24 h/24 et 7 j/7.", "const": true },
+        "hours": { "type": "array", "minItems": 1, "maxItems": 14, "items": { "$ref": "#/$defs/opening" } },
+        "time_zone": {
+          "description": "Fuseau IANA des horaires quand ce n'est pas Europe/Brussels (centre d'appels à l'étranger).",
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z_]+/[A-Z][A-Za-z_]+$"
+        }
+      },
+      "not": { "required": ["always_open", "hours"] }
+    },
+    "contacts": {
+      "description": "Contacts publics de l'organisation, jamais ceux d'une personne (N7). confirmed_public liste les numéros et adresses que l'organisation a confirmés comme publics (un portable de service, une adresse prénom.nom@) : sans cela, validateContent les refuse.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phones": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/phone" } },
+        "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$", "maxLength": 254 },
+        "website": { "$ref": "#/$defs/https_url" },
+        "confirmed_public": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 3, "maxLength": 254 }
+        }
+      }
+    }
+  }
+}

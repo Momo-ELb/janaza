@@ -1,0 +1,53 @@
+# Commune de Woluwe-Saint-Lambert (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Woluwe-Saint-Lambert"
+  nl: "Gemeente Sint-Lambrechts-Woluwe"
+region: BRUSSELS
+commune: "21018"
+address: "Avenue Paul Hymans 2, 1200 Woluwe-Saint-Lambert"
+location:
+  lat: 50.84365
+  lon: 4.42581
+contacts:
+  phones:
+    - number: "+3227612784"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, FR]
+          opens: "08:00"
+          closes: "13:00"
+        - days: [WE]
+          opens: "08:00"
+          closes: "15:00"
+        - days: [TH]
+          opens: "08:00"
+          closes: "13:00"
+        - days: [TH]
+          opens: "16:00"
+          closes: "19:00"
+  email: civil.burger@woluwe1200.be
+  website: "https://www.woluwe1200.be/demarches/deces-et-cimetieres/"
+  # Adresse de service publiée par la commune sur sa page officielle (pas une adresse personnelle).
+  confirmed_public: ["civil.burger@woluwe1200.be"]
+note:
+  fr: >-
+    Le matin, uniquement sur rendez-vous ; accès libre le mercredi de 13 h à 15 h et le jeudi de 16 h à
+    19 h. Selon la commune, la déclaration est faite le plus rapidement possible à la commune du lieu du
+    décès, par les plus proches parents, à défaut par les plus proches voisins ou par la personne
+    qualifiée pour pourvoir aux funérailles. Woluwe-Saint-Lambert n'est pas associée à l'Intercommunale
+    d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Woluwe-Saint-Lambert, page « Décès et cimetières »"
+    url: "https://www.woluwe1200.be/demarches/deces-et-cimetieres/"
+  - label: "Commune de Woluwe-Saint-Lambert, page « Population, état civil et ressortissants étrangers »"
+    url: "https://www.woluwe1200.be/services/population/"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Avenue%20Paul%20Hymans%202%2C%201200%20Woluwe-Saint-Lambert"
+verified_at: 2026-10-29

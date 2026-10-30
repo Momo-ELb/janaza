@@ -209,3 +209,18 @@ Les faits du plan sur le linceul (L'Avenir, UVCW) sont vérifiés dans `regles-r
 **Familles**
 
 17. Comment avez-vous choisi le cimetière ? Connaissiez-vous la parcelle de votre commune ? Qu'est-ce qui vous a manqué comme information ?
+
+## Mise à jour du 2026-10-29 (M1-04)
+
+L'Intercommunale d'inhumation a un site officiel, `cmb.brussels`, que l'inventaire du 2026-10-28 n'avait pas trouvé (lien depuis le site de Koekelberg, même contact sur celui de Schaerbeek). Il publie le contact, la liste des 12 communes associées, les tarifs, un règlement en vigueur depuis le 15/09/2025 et le rapport d'activité 2025. Pour le cimetière de l'intercommunale, il tranche :
+- délai minimal : « L'inhumation aura lieu au plus tôt 24 heures après le décès » (règlement, art. 12) ;
+- jours : jours ouvrables de 10 h 30 à 15 h 30, pas d'inhumation le week-end ni les jours fériés, réservation par la pompe funèbre au plus tard la veille (art. 13) ;
+- linceul : prévu (art. 14 et 15) ; 81,85 % des inhumations de 2025 en linceul (rapport d'activité) ;
+- concession obligatoire et payée intégralement, 25 ou 50 ans, pour 1 ou 2 personnes (art. 11 et 19.1) ;
+- non-résidents des communes associées acceptés, avec une majoration de 80 % (art. 19.3).
+
+Les statuts « contact non publié » de ce fichier et du `README.md` pour l'intercommunale sont donc dépassés. Le détail sourcé est dans `content/directory/authorities/intercommunale-inhumation.yaml` et `content/directory/cemeteries/cimetiere-multiconfessionnel-intercommunale.yaml`, et dans `content/CHANGELOG.md`.
+
+Écarts relevés : Bruxelles Pouvoirs Locaux parle de 3 parcelles louées, le règlement de 2025 en liste 5 (13, 20, 21, 22, 26) ; les horaires du bureau diffèrent entre la page de contact (16 h 15) et le règlement (16 h).
+
+Forest (règlement de 2023, art. 76 et 78 : parcelle pour les personnes de confession juive et musulmane, tombes orientées vers la Kaaba, au cimetière d'Alsemberg) et Etterbeek (« parcelle musulmane » à Wezembeek-Oppem) ont des parcelles situées hors de la Région bruxelloise.

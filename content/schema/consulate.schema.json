@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://janaza.invalid/content/schema/v1/consulate.schema.json",
+  "title": "Fiche consulat, v1",
+  "description": "Un fichier par consulat en Belgique : content/directory/consulates/<clé>.yaml. Importé comme une organisation de type CONSULATE (ADR 0003). Exigences B4, A5, N10. sources et verified_at valent pour la fiche ; la compétence territoriale et les documents portent leurs propres sources.",
+  "type": "object",
+  "required": ["name", "country", "region", "address", "location", "contacts", "sources", "verified_at"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "$ref": "common.schema.json#/$defs/official_name" },
+    "country": {
+      "description": "Pays représenté (MA, TR). Le consulat est proposé pour la destination de rapatriement correspondante.",
+      "$ref": "common.schema.json#/$defs/country_code"
+    },
+    "region": { "description": "Région où se trouve le consulat.", "$ref": "common.schema.json#/$defs/region" },
+    "commune": {
+      "description": "Commune du consulat quand elle est dans la table commune (les 19 communes bruxelloises en V1).",
+      "$ref": "common.schema.json#/$defs/nis_code"
+    },
+    "address": { "$ref": "common.schema.json#/$defs/address" },
+    "location": { "$ref": "common.schema.json#/$defs/location" },
+    "contacts": { "$ref": "common.schema.json#/$defs/contacts" },
+    "jurisdiction": {
+      "description": "Compétence territoriale pour un décès en Belgique (« toute représentation turque du pays du décès », « non publiée »).",
+      "$ref": "common.schema.json#/$defs/sourced_text"
+    },
+    "documents": {
+      "description": "Documents exigés pour le rapatriement d'une dépouille (B4).",
+      "$ref": "common.schema.json#/$defs/sourced_documents"
+    },
+    "note": { "$ref": "common.schema.json#/$defs/text" },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "verified_at": { "$ref": "common.schema.json#/$defs/date" }
+  }
+}

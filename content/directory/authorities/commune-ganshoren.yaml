@@ -1,0 +1,36 @@
+# Commune de Ganshoren (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Ganshoren"
+  nl: "Gemeente Ganshoren"
+region: BRUSSELS
+commune: "21008"
+address: "Avenue Charles-Quint 140, 1083 Ganshoren"
+location:
+  lat: 50.86992
+  lon: 4.30773
+contacts:
+  phones:
+    - number: "+3224640524"
+      label: CIVIL_REGISTRY
+  email: ecbs@ganshoren.brussels
+  website: "https://www.ganshoren.be/service-etat-civil/"
+note:
+  fr: >-
+    Selon la commune, la déclaration de décès se fait uniquement par une entreprise de pompes funèbres.
+    Guichet avec ou sans rendez-vous selon le jour et l'heure : voir les horaires sur le site de la
+    commune. Ganshoren est associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Ganshoren, page « Service État civil »"
+    url: "https://www.ganshoren.be/service-etat-civil/"
+  - label: "Commune de Ganshoren, fiche « Décès » (PDF)"
+    url: "https://www.ganshoren.be/content/uploads/deces-1.pdf"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Avenue%20Charles-Quint%20140%2C%201083%20Ganshoren"
+verified_at: 2026-10-29

@@ -1,0 +1,53 @@
+# Intercommunale d'inhumation (M1-04, B1) : gestionnaire du cimetière multiconfessionnel situé à Evere.
+# Vérifié le 2026-10-29 sur le site de l'intercommunale (cmb.brussels : page de contact au nom de l'Intercommunale
+# d'inhumation, à l'adresse du siège enregistré à la BCE ; site lié depuis le site officiel de Koekelberg et repris
+# par Schaerbeek) et sur son règlement en vigueur depuis le 15/09/2025. Corrige l'inventaire M0-01, qui n'avait trouvé
+# aucun contact public. Aucun nom de personne (la BCE et le site listent les administrateurs : non repris). Les deux
+# numéros mobiles du règlement sont réservés aux pompes funèbres : non repris.
+type: INTERCOMMUNALE
+name:
+  fr: Intercommunale d'inhumation
+region: BRUSSELS
+commune: "21006"
+address: Rue d'Evere 4, 1140 Evere
+# UrbIS trouve la rue, pas le numéro 4 : position de la rue, approximative.
+location:
+  lat: 50.87113
+  lon: 4.42469
+contacts:
+  phones:
+    # Bureaux : « de 9h à 16h15 » selon la page de contact, « de 9 h à 16 h » selon le règlement (art. 3) ;
+    # on retient la plage commune aux deux sources.
+    - number: "+3227263343"
+      label: MAIN
+      hours:
+        - days: [MO, TU, WE, TH, FR]
+          opens: "09:00"
+          closes: "16:00"
+  email: info@cmb.brussels
+  website: https://www.cmb.brussels/
+note:
+  fr: >-
+    Gère le cimetière multiconfessionnel situé à Evere, dans le cimetière communal de Schaerbeek (voir sa
+    fiche). Douze communes y sont associées : Anderlecht, Berchem-Sainte-Agathe, Ville de Bruxelles,
+    Evere, Ganshoren, Ixelles, Koekelberg, Molenbeek-Saint-Jean, Saint-Gilles, Saint-Josse-ten-Noode,
+    Schaerbeek et Uccle. Leurs habitants paient le tarif simple ; les autres, en Belgique ou à l'étranger,
+    un tarif majoré de 80 %. Les inhumations se réservent par les pompes funèbres, sur le site de
+    l'intercommunale.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: Intercommunale d'inhumation, page « Contact / Horaires / Accès »
+    url: https://www.cmb.brussels/services/mourning-service/
+  - label: Intercommunale d'inhumation, page « Tarifs » (12 communes associées, majoration de 80 %)
+    url: https://www.cmb.brussels/services/preparation-of-the-body/
+  - label: Intercommunale d'inhumation, règlement du cimetière en vigueur depuis le 15/09/2025, art. 3, 13, 19 et 22
+    url: https://www.cmb.brussels/wp-content/uploads/2025/09/Reglement-CMB-Septembre-2025.pdf
+  - label: Banque-Carrefour des Entreprises, fiche de l'Intercommunale d'inhumation (dénomination et siège)
+    url: https://kbopub.economie.fgov.be/kbopub/toonondernemingps.html?ondernemingsnummer=0468904235&lang=fr
+  - label: Commune de Koekelberg, lien « Cimetière multiconfessionnel » vers le site de l'intercommunale
+    url: https://www.koekelberg.be/w/index.php?cont=2781&lgn=1
+  - label: UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de la rue
+    url: https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=rue%20d%27Evere%204%201140
+verified_at: 2026-10-29

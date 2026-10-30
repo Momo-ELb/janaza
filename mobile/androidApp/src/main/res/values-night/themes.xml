@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme before Compose draws: same background as JanazaColors.Dark. -->
+    <style name="Theme.Janaza" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/janaza_background</item>
+    </style>
+</resources>

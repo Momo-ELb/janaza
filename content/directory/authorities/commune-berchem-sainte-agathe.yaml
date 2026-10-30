@@ -1,0 +1,48 @@
+# Commune de Berchem-Sainte-Agathe (M1-04, A5) : service État civil et décès. Contacts publics de l'organisation seulement, vérifiés le 2026-10-29
+# sur les pages officielles citées. Nom FR et NL : désignation de la commune, noms de Statbel (REFNIS).
+type: COMMUNE
+name:
+  fr: "Commune de Berchem-Sainte-Agathe"
+  nl: "Gemeente Sint-Agatha-Berchem"
+region: BRUSSELS
+commune: "21003"
+address: "Avenue du Roi Albert 33, 1082 Berchem-Sainte-Agathe"
+location:
+  lat: 50.86481
+  lon: 4.29491
+contacts:
+  phones:
+    - number: "+3224640414"
+      label: CIVIL_REGISTRY
+      hours:
+        - days: [MO, TU, WE, TH]
+          opens: "09:00"
+          closes: "14:00"
+        - days: [FR]
+          opens: "08:00"
+          closes: "13:00"
+    - number: "+3224640411"
+      label: MAIN
+  website: "https://berchem.brussels/fr/vous-citoyen/habiter-et-vivre/formalites-et-demarches/deces/"
+note:
+  fr: >-
+    Selon la commune, la déclaration est faite par les plus proches parents, à défaut par les plus
+    proches voisins ou, le cas échéant, par la personne chez qui le décès est survenu, ou par la
+    personne qualifiée pour pourvoir aux funérailles. Aussi le jeudi de 16 h à 19 h, sur rendez-vous
+    uniquement. Redevance communale de 107,16 € par déclaration de décès en 2026. Berchem-Sainte-Agathe
+    est associée à l'Intercommunale d'inhumation.
+  nl: { status: a_traduire }
+  ar: { status: a_traduire }
+  tr: { status: a_traduire }
+sources:
+  - label: "Commune de Berchem-Sainte-Agathe, page « Décès »"
+    url: "https://berchem.brussels/fr/vous-citoyen/habiter-et-vivre/formalites-et-demarches/deces/"
+  - label: "Commune de Berchem-Sainte-Agathe, page « Contact »"
+    url: "https://berchem.brussels/fr/contact/"
+  - label: "Commune de Berchem-Sainte-Agathe, décision du conseil communal sur les redevances funéraires 2026 à 2028"
+    url: "https://berchem.brussels/wp-content/uploads/2026/01/251218-A-0016-Retribution-funeraires-2026-2028-VF.pdf"
+  - label: "Intercommunale d'inhumation, page « Tarifs » (liste des 12 communes associées)"
+    url: "https://www.cmb.brussels/services/preparation-of-the-body/"
+  - label: "UrbIS, service de géolocalisation de la Région de Bruxelles-Capitale (paradigm.brussels), position de l'adresse"
+    url: "https://geoservices.irisnet.be/localization/Rest/Localize/getaddresses?spatialReference=4326&language=fr&address=Avenue%20du%20Roi%20Albert%2033%2C%201082%20Berchem-Sainte-Agathe"
+verified_at: 2026-10-29

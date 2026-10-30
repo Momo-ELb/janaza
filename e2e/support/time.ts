@@ -55,3 +55,10 @@ export function withOffset(instant: Date, offset: string): string {
   const offsetMs = (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes)) * MINUTE_MS;
   return new Date(instant.getTime() + offsetMs).toISOString().slice(0, 19) + offset;
 }
+
+/** True within `minutes` of midnight in Brussels, when a date computed by the test may differ from the backend's. */
+export function nearBrusselsMidnight(minutes = 1): boolean {
+  const [hours, mins] = brusselsTime(new Date()).split(':').map(Number) as [number, number];
+  const sinceMidnight = hours * 60 + mins;
+  return sinceMidnight < minutes || sinceMidnight >= 24 * 60 - minutes;
+}
