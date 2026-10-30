@@ -16,9 +16,18 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - Inventaires de sources officielles : cimetières bruxellois, règles régionales, rapatriement Maroc et Turquie, subsides (M0-01 à M0-04).
 - Revue privacy des ADR 0003, 0004, 0005 et 0007 (`docs/legal/`).
 
+- Schémas JSON du contenu v1 (checklist, cimetière, consulat, autorité) et commande `validateContent`, exécutée à chaque build et dans `content.yml` (M2-11).
+- Brouillon FR de la checklist Bruxelles × inhumation et fiches de l'annuaire : 19 communes, intercommunale d'inhumation, cimetières, consulats du Maroc et de Turquie (M1-01, M1-04).
+- Tables communes, organisations, cimetières (V2–V4), import du contenu au démarrage (V5, tout ou rien, versionné), API `GET /checklists`, `/organizations`, `/cemeteries`, `/communes`, avec ETag et pagination par curseur ; Kover à 100 % sur les règles de sélection (M2-09 à M2-13).
+- Signalements anonymes `POST /reports` (V6, V7) : limites de débit, aucun commentaire dans les journaux, pas de commentaire sur « nom publié sans accord » (M2-14).
+- Application mobile Kotlin Multiplatform (Android) : thème accessible AAA, sauvegarde Android désactivée, ressources FR avec clés NL/AR/TR « à traduire », spike RTL concluant sur Android et 16 captures de référence (M3-01, M3-02).
+- CI : `mobile.yml`, `content.yml`, garde AR/TR (aucun texte arabe ou turc, ni relecture, enregistré par un commit co-écrit par Claude), image construite depuis la racine avec le contenu et `GIT_COMMIT`.
+- e2e de toutes les routes du sprint 2 contre le contenu réel, contrôle des journaux du backend et de PostgreSQL.
+
 ### Corrigé
 
 - Les routes inconnues renvoient le problème `/problems/not-found` de l'API sans détail interne de Spring, et les requêtes rejetées par le pare-feu portent les en-têtes de sécurité (D1, D2).
+- Revue du sprint 2 : les tests du backend ne lisent plus `infra/.env` ; aucune erreur ne porte d'en-tête de cache ; les erreurs par défaut de Spring et ses 5xx ont un type de l'API ; contraintes de tableaux durcies ; un `type` de signalement invalide ne masque plus les autres erreurs (D4) ; PostgreSQL journalise en mode `terse`.
 
 ### Supprimé
 

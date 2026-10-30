@@ -6,7 +6,8 @@ Janaza BE (nom de travail) est une app mobile, Android d'abord. Elle guide les f
 
 ## État actuel
 
-- Sprint 1 (socle) de `docs/milestones/M0-M3.md`. Découpage en demi-journées (DJ) et avancement dans ce fichier.
+- Sprints 1 et 2 terminés (socle, référentiels, contenu, import, API de lecture, signalements, squelette mobile et spike RTL). Prochain : sprint 3 (annonces sans diffusion) de `docs/milestones/M0-M3.md`, où se trouvent aussi le découpage en demi-journées (DJ) et les points de revue à reprendre.
+- Dépôt GitHub privé : `Momo-ELb/janaza`. Chaque push demande l'accord du fondateur.
 - Rythme : environ 5 DJ par semaine. Lancement public à Bruxelles seule le 31 mai 2027, après une bêta fermée du 22 mars au 14 mai.
 - Template : le monorepo StageKamp (`~/AndroidStudioProjects/StageKamp`). **Ne rien réinventer qui existe déjà là-bas** : copier, renommer (`be.mazipro.stagekamp` → `be.mazipro.janaza`), et faire remonter les améliorations dans les deux repos (ADR 0001).
 - Poste de dev sous Linux, sans Mac, avec Podman (pas Docker). Pas de cible iOS avant M5.
