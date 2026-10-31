@@ -24,9 +24,16 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - CI : `mobile.yml`, `content.yml`, garde AR/TR (aucun texte arabe ou turc, ni relecture, enregistré par un commit co-écrit par Claude), image construite depuis la racine avec le contenu et `GIT_COMMIT`.
 - e2e de toutes les routes du sprint 2 contre le contenu réel, contrôle des journaux du backend et de PostgreSQL.
 
+- Brouillons FR des checklists Bruxelles × rapatriement Maroc, Turquie et autre pays, avec le résumé du comparatif « pas encore décidé » ; faits non publiés laissés `UNKNOWN` (M1-02).
+- Specs du sprint 3 (`docs/specs/M2-15-…` à `M2-23-…`, `sprint-3-schema-et-export.md`), amendement de l'ADR 0003 du 2026-10-31 et relecture privacy des specs P1 à P14 (`docs/legal/sprint-3-specs-annonces.md`).
+- Comptes créés à la première requête authentifiée, rôles publisher et admin lus en base à chaque requête, `GET /me`, rattachement d'un compte à un publisher par code d'invitation à usage unique, endpoints admin des publishers, commande `adminCommand`, journal d'audit en ajout seul (V9) ; toutes les routes exigent un jeton sauf la liste des routes publiques (M2-15).
+- Communes de Beersel et Wezembeek-Oppem (V8) pour les cimetières bruxellois situés hors de la Région ; `manager` des cimetières porte sa commune et sa région (M2-11b).
+- Commande `exportChecklistReview` : une page HTML autonome par checklist pour la relecture des partenaires, avec l'empreinte du fichier et le cadre d'accord (M1-05).
+
 ### Corrigé
 
 - Les routes inconnues renvoient le problème `/problems/not-found` de l'API sans détail interne de Spring, et les requêtes rejetées par le pare-feu portent les en-têtes de sécurité (D1, D2).
+- Schémas du contenu compatibles avec le mode strict d'ajv (`strictRequired`), résultats de validation inchangés ; `fr_hash` toujours entre guillemets (M2-11b).
 - Revue du sprint 2 : les tests du backend ne lisent plus `infra/.env` ; aucune erreur ne porte d'en-tête de cache ; les erreurs par défaut de Spring et ses 5xx ont un type de l'API ; contraintes de tableaux durcies ; un `type` de signalement invalide ne masque plus les autres erreurs (D4) ; PostgreSQL journalise en mode `terse`.
 
 ### Supprimé
