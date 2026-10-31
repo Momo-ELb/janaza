@@ -20,6 +20,9 @@ object SqlStates {
     const val FOREIGN_KEY = "23503"
     const val UNIQUE = "23505"
     const val CHECK = "23514"
+
+    /** restrict_violation: what the append-only trigger of audit_log raises (V9). */
+    const val RESTRICT = "23001"
 }
 
 /**
@@ -64,6 +67,16 @@ class RolledBackSql private constructor(
             return Refusal(checkNotNull(cause.sqlState), message.constraint ?: checkNotNull(message.column))
         }
         fail("$table accepted a row that a constraint should refuse")
+    }
+
+    /** Runs [work], then puts the connection back to where it was before, whether [work] failed or not. */
+    fun <T> withSavepoint(work: () -> T): T {
+        val savepoint = connection.setSavepoint()
+        try {
+            return work()
+        } finally {
+            connection.rollback(savepoint)
+        }
     }
 
     fun <T : Any> single(

@@ -23,6 +23,7 @@ class OrganizationTableTests
         @Test
         fun `M2-09 B2-B4 accepts a valid mosque, funeral home, commune, intercommunale and consulate`() {
             rolledBack(dataSource) {
+                givenTheVerifyingAdmin()
                 listOf(MOSQUE, FUNERAL_HOME, COMMUNE, INTERCOMMUNALE, CONSULATE).forEach { insert("organization", COLUMNS, it) }
 
                 assertEquals(5L, single("SELECT count(*) FROM organization WHERE name LIKE 'Fictif %'", Long::class.java))
@@ -36,7 +37,49 @@ class OrganizationTableTests
             row: Map<String, String?>,
             expected: Refusal,
         ) {
-            rolledBack(dataSource) { assertEquals(expected, refusal("organization", COLUMNS, row), case) }
+            rolledBack(dataSource) {
+                givenTheVerifyingAdmin()
+                assertEquals(expected, refusal("organization", COLUMNS, row), case)
+            }
+        }
+
+        @Test
+        fun `M2-15 E2 refuses a verifier that is not an account, and forgets the verifier whose account is deleted`() {
+            rolledBack(dataSource) {
+                assertEquals(Refusal(SqlStates.FOREIGN_KEY, "organization_verified_by_fkey"), refusal("organization", COLUMNS, MOSQUE))
+
+                givenTheVerifyingAdmin()
+                insert("organization", COLUMNS, MOSQUE)
+                single("DELETE FROM account WHERE id = CAST(:id AS uuid) RETURNING 1", Int::class.java, "id" to VERIFIER)
+
+                assertEquals(
+                    0L,
+                    single("SELECT count(verified_by) FROM organization WHERE name = :name", Long::class.java, "name" to MOSQUE["name"]),
+                )
+            }
+        }
+
+        /** The admin account that verified [MOSQUE] (V9: organization.verified_by references account). */
+        private fun RolledBackSql.givenTheVerifyingAdmin() {
+            insert(
+                "account",
+                mapOf(
+                    "id" to "uuid",
+                    "firebase_uid" to "text",
+                    "is_admin" to "boolean",
+                    "last_active_on" to "date",
+                    "created_at" to "timestamptz",
+                    "updated_at" to "timestamptz",
+                ),
+                mapOf(
+                    "id" to VERIFIER,
+                    "firebase_uid" to "test-uid-verifier",
+                    "is_admin" to "true",
+                    "last_active_on" to "2026-10-28",
+                    "created_at" to "2026-10-28T10:00:00Z",
+                    "updated_at" to "2026-10-28T10:00:00Z",
+                ),
+            )
         }
 
         @Test
@@ -112,6 +155,7 @@ class OrganizationTableTests
                 )
 
             const val WITHDRAWN_AT = "2026-10-29T10:00:00Z"
+            const val VERIFIER = "0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f"
             private const val SOURCES = """[{"label": "Fictif source officielle", "url": "https://www.example.org/source"}]"""
 
             val MOSQUE: Map<String, String?> =
@@ -130,7 +174,7 @@ class OrganizationTableTests
                     "on_call" to "true",
                     "washing_room" to "true",
                     "verified_at" to "2026-10-28",
-                    "verified_by" to "0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f",
+                    "verified_by" to VERIFIER,
                 )
 
             val FUNERAL_HOME: Map<String, String?> =

@@ -69,8 +69,8 @@ export async function inTransaction(db: Pool, work: (client: PoolClient) => Prom
 
 /**
  * The statements that delete every row of the tests, by the conventions above, children before parents: the leftovers
- * of an interrupted run. Each migration that adds a table the tests write to adds its statement here, e.g.
- * `delete from account where firebase_uid like 'e2e-%'` (M2-15).
+ * of an interrupted run. Each migration that adds a table the tests write to adds its statement here. The rows of
+ * audit_log stay: they hold no value, and the table refuses to delete a row younger than 12 months (M2-15, V9).
  */
 const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
   // Reports (V6): those on a real entry of the directory hold the comment marker; those on the test entries would go
@@ -80,6 +80,12 @@ const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
             or organization_id in (select id from organization where name like $3)`,
     params: [`%${E2E_COMMENT_MARKER}%`, `${E2E_KEY_PREFIX}%`, `${E2E_PREFIX}%`],
   },
+  // Publishers (V9) of the test organizations, before them; then the test accounts, which unlinks the others.
+  {
+    sql: 'delete from publisher where organization_id in (select id from organization where name like $1)',
+    params: [`${E2E_PREFIX}%`],
+  },
+  { sql: 'delete from account where firebase_uid like $1', params: [`${E2E_UID_PREFIX}%`] },
   // Cemeteries (V4) before the organizations that manage them, then the workers' sandbox communes (support/directory.ts).
   { sql: 'delete from cemetery where key like $1', params: [`${E2E_KEY_PREFIX}%`] },
   { sql: 'delete from organization where name like $1', params: [`${E2E_PREFIX}%`] },
@@ -90,9 +96,9 @@ const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
 
 /**
  * The statements that delete what the backend stores for some Firebase UIDs ($1, a text[]), children before parents.
- * Empty until the accounts exist, e.g. `delete from account where firebase_uid = any($1::text[])` (M2-15).
+ * Deleting an account unlinks its publisher rows (ON DELETE SET NULL, V9); the publishers go with their organization.
  */
-const USER_CLEANUPS: string[] = [];
+const USER_CLEANUPS: string[] = ['delete from account where firebase_uid = any($1::text[])'];
 
 /**
  * Removes the data left by an interrupted run, in one transaction. Safe because runs do not overlap
@@ -114,6 +120,26 @@ export async function deleteUsers(db: Pool, uids: string[]): Promise<void> {
   await inTransaction(db, async (client) => {
     for (const sql of USER_CLEANUPS) await client.query(sql, [uids]);
   });
+}
+
+/**
+ * Makes the test user `uid` an admin, by SQL (M2-15 spec, section 8): the API never sets is_admin, and the server
+ * command (AdminCommand) is not reachable from the tests. Test data only; the account is deleted with the test's users.
+ */
+export async function makeAdmin(db: Pool, uid: string): Promise<void> {
+  if (!uid.startsWith(E2E_UID_PREFIX))
+    throw new Error(`An admin of the tests has a UID that starts with ${E2E_UID_PREFIX}`);
+  await db.query(
+    `insert into account (firebase_uid, is_admin, last_active_on, created_at, updated_at)
+     values ($1, true, (now() at time zone 'Europe/Brussels')::date, now(), now())
+     on conflict (firebase_uid) do update set is_admin = true`,
+    [uid],
+  );
+}
+
+/** Records the test announcement of a publisher (E1), which M2-17 will do through the publisher portal. */
+export async function markTestAnnouncement(db: Pool, publisherId: string): Promise<void> {
+  await db.query('update publisher set test_announcement_at = now() where id = $1', [publisherId]);
 }
 
 /** The name of the database the pool is connected to (`current_database()`). */

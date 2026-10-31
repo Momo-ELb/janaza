@@ -13,7 +13,8 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.web.servlet.HandlerExceptionResolver
 
 /**
- * Answers the requests to the account routes (/api/v1/me and below) that are not authenticated (StageKamp ADR 0006):
+ * Answers the requests to the routes that need a token (every route but the public ones, M2-15 spec, section 4.1) that are
+ * not authenticated (StageKamp ADR 0006):
  * - no token, or a token that is not a valid Firebase ID token: 401 problem details with `WWW-Authenticate: Bearer`,
  *   the same whatever the reason. The reason goes to the security log instead: its category only, never the token
  *   or the UID;

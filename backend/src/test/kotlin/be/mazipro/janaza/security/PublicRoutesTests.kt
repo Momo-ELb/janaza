@@ -19,11 +19,16 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request
+import org.springframework.transaction.annotation.Transactional
 import java.net.URI
 import java.time.Duration
 import kotlin.test.assertEquals
 
-/** The public routes ignore the Authorization header (StageKamp ADR 0006): an expired token never breaks a public read. */
+/**
+ * The public routes ignore the Authorization header (StageKamp ADR 0006; M2-15 spec, section 4.1): an expired token never
+ * breaks a public read. Rolled back: an authenticated GET /api/v1/me creates an account.
+ */
+@Transactional
 class PublicRoutesTests
     @Autowired
     constructor(
@@ -35,9 +40,10 @@ class PublicRoutesTests
             listOf("/actuator/health", "/v3/api-docs").forEach { path ->
                 mockMvc.get(path) { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect { status { isOk() } }
             }
-            // A public route of the API answers as usual (M2-13), and an unknown one is not found, never unauthenticated.
+            // A public route of the API answers as usual (M2-13), and an unknown one under a public prefix is not found,
+            // never unauthenticated.
             mockMvc.get("/api/v1/communes") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect { status { isOk() } }
-            mockMvc.get("/api/v1/no-such-route") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect {
+            mockMvc.get("/api/v1/cemeteries/no/such/route") { header(HttpHeaders.AUTHORIZATION, authorization) }.andExpect {
                 status { isNotFound() }
                 content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
                 jsonPath("$.type") { value("/problems/not-found") }
@@ -52,31 +58,30 @@ class PublicRoutesTests
                 header { string("X-Content-Type-Options", "nosniff") }
             }
             mockMvc.get("/api/v1/me") { header(HttpHeaders.AUTHORIZATION, "Bearer ${TestIdToken().signed()}") }.andExpect {
-                header { string(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, max-age=0, must-revalidate") }
+                header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
+            }
+        }
+
+        @Test
+        fun `answer 400 problem details to the URLs that the firewall refuses, with the security headers of a public route`() {
+            assertRejected(mockMvc.get(URI("/api/v1/cemeteries;jsessionid=abc"))) {
+                // The path parameter aside, a public route: no Cache-Control, like any of its responses.
+                header { doesNotExist(HttpHeaders.CACHE_CONTROL) }
             }
         }
 
         @ParameterizedTest
-        @ValueSource(
-            strings = [
-                "/api/v1/cemeteries;jsessionid=abc",
-                "/api//v1/cemeteries",
-                "/api/./v1/cemeteries",
-                "/api/v1/%2e%2e/cemeteries",
-            ],
-        )
-        fun `answer 400 problem details to the URLs that the firewall refuses, with the security headers`(path: String) {
-            assertRejected(mockMvc.get(URI(path))) {
-                // Like any response of a public route.
-                header { doesNotExist(HttpHeaders.CACHE_CONTROL) }
-            }
+        @ValueSource(strings = ["/api//v1/cemeteries", "/api/./v1/cemeteries", "/api/v1/%2e%2e/cemeteries"])
+        fun `answer 400 problem details to the URLs that the firewall refuses, never cached when they name no public route`(path: String) {
+            // M2-15: deny by default, so a path that matches no public route is answered as a protected one.
+            assertRejected(mockMvc.get(URI(path))) { header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) } }
         }
 
         @Test
         fun `answer 400 problem details to the root URL written with two slashes, with the security headers`() {
             // java.net.URI reads "//" as an empty authority: the request URI is set as the client sends it.
             assertRejected(mockMvc.get("/") { with { it.apply { requestURI = "//" } } }) {
-                header { doesNotExist(HttpHeaders.CACHE_CONTROL) }
+                header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
                 // The same path, written as a URI reference (RFC 3986, section 5.2.4).
                 jsonPath("$.instance") { value("/.//") }
             }
@@ -86,7 +91,7 @@ class PublicRoutesTests
         @ValueSource(strings = ["/api/v1/me;x=y", "/api/v1/me/%2E%2E", "/api/v1/me//devices"])
         fun `answer the account URLs that the firewall refuses without letting them be cached`(path: String) {
             assertRejected(mockMvc.get(URI(path))) {
-                header { string(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, max-age=0, must-revalidate") }
+                header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
                 header { string(HttpHeaders.PRAGMA, "no-cache") }
                 header { string(HttpHeaders.EXPIRES, "0") }
             }
@@ -101,8 +106,11 @@ class PublicRoutesTests
         fun `send the same headers on a refused request as on an accepted one`() {
             val token = "Bearer ${TestIdToken().signed()}"
             mapOf(
-                mockMvc.get("/api/v1/no-such-route") to mockMvc.get(URI("/api/v1/no-such-route;x=y")),
-                mockMvc.get("/api/v1/me") { header(HttpHeaders.AUTHORIZATION, token) } to mockMvc.get(URI("/api/v1/me;x=y")),
+                mockMvc.get("/api/v1/cemeteries/no-such-route") to mockMvc.get(URI("/api/v1/cemeteries/no-such-route;x=y")),
+                mockMvc.get("/api/v1/no-such-route") { header(HttpHeaders.AUTHORIZATION, token) } to
+                    mockMvc.get(URI("/api/v1/no-such-route;x=y")),
+                mockMvc.get("/api/v1/me/no-such-route") { header(HttpHeaders.AUTHORIZATION, token) } to
+                    mockMvc.get(URI("/api/v1/me/no-such-route;x=y")),
             ).forEach { (accepted, refused) ->
                 assertEquals(headers(accepted.andReturn().response), headers(refused.andReturn().response))
             }
@@ -131,12 +139,19 @@ class PublicRoutesTests
 
         @Test
         fun `publish no login, logout or OAuth metadata endpoint`() {
-            mockMvc.get("/.well-known/oauth-protected-resource").andExpect { status { isNotFound() } }
-            mockMvc.get("/login").andExpect { status { isNotFound() } }
-            mockMvc.post("/logout").andExpect { status { isNotFound() } }
+            val token = "Bearer ${TestIdToken().signed()}"
+            mockMvc
+                .get(
+                    "/.well-known/oauth-protected-resource",
+                ) { header(HttpHeaders.AUTHORIZATION, token) }
+                .andExpect { status { isNotFound() } }
+            mockMvc.get("/login") { header(HttpHeaders.AUTHORIZATION, token) }.andExpect { status { isNotFound() } }
+            mockMvc.post("/logout") { header(HttpHeaders.AUTHORIZATION, token) }.andExpect { status { isNotFound() } }
         }
 
         companion object {
+            private const val NO_STORE = "no-cache, no-store, max-age=0, must-revalidate"
+
             @JvmStatic
             fun authorizations(): List<String> =
                 listOf(

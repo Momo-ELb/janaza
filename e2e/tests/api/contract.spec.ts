@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type { Pool } from 'pg';
 
+import { bearer, ME } from '../../support/auth';
 import { checklist, CHECKLISTS, type Checklists, TEST_REGION } from '../../support/checklists';
 import { CEMETERIES, COMMUNES, ORGANIZATIONS } from '../../support/content-api';
-import { E2E_COMMENT_MARKER } from '../../support/db';
+import { E2E_COMMENT_MARKER, makeAdmin, markTestAnnouncement } from '../../support/db';
 import {
   daysAgo,
   type Directory,
@@ -14,7 +16,8 @@ import {
   type SeededCemetery,
   type SeededOrganization,
 } from '../../support/directory';
-import { expect, test } from '../../support/fixtures';
+import { expect, test, type Users } from '../../support/fixtures';
+import { signIdToken } from '../../support/firebase';
 import {
   expectDocumentedBody,
   fetchOpenApi,
@@ -33,6 +36,12 @@ interface Context {
   directory: Directory;
   organization: SeededOrganization;
   cemetery: SeededCemetery;
+  users: Users;
+  db: Pool;
+  /** A mosque of the test, which publishers publish for (M2-15). */
+  mosque: SeededOrganization;
+  /** The Authorization header of an admin of the test: is_admin set by SQL. */
+  admin: Record<string, string>;
 }
 
 /** For each documented status of an operation, a request that gets it. */
@@ -45,6 +54,57 @@ async function notModified(request: APIRequestContext, path: string, params: Rec
 }
 
 const UNDECIDED = `${CHECKLISTS}/${TEST_REGION}/UNDECIDED`;
+
+const INVITATION = `${ME}/invitation`;
+const ADMIN_PUBLISHERS = '/api/v1/admin/publishers';
+
+/** The body of a new publisher, with manifestly fictitious values (privacy review of the sprint 3 specs, P14). */
+function publisherBody(organizationId: string): Record<string, string> {
+  return {
+    organizationId,
+    referenceName: 'Fictif Référent',
+    referencePhone: '+32000000001',
+    verificationMethod: 'PHONE_CALL',
+    verificationKind: 'BCE',
+    verificationNumber: '0000000000',
+  };
+}
+
+/** A JSON body padded with spaces beyond the 4096 bytes the account, publisher and admin routes read. */
+function oversized(body: object): { data: string; headers: Record<string, string> } {
+  return { data: JSON.stringify(body).padEnd(5_000, ' '), headers: { 'content-type': 'application/json' } };
+}
+
+/** A publisher of the test's mosque, created by the admin: its id and its invitation code. */
+async function createPublisher({ request, admin, mosque }: Context): Promise<{ id: string; code: string }> {
+  const response = await request.post(ADMIN_PUBLISHERS, { headers: admin, data: publisherBody(mosque.id) });
+  expect(response.status(), await response.text()).toBe(201);
+  const body = (await response.json()) as { publisher: { id: string }; invitationCode: string };
+  return { id: body.publisher.id, code: body.invitationCode };
+}
+
+/** A publisher of the test's mosque, linked to a new user by its code: its id and the user's Authorization header. */
+async function linkedPublisher(context: Context): Promise<{ id: string; user: Record<string, string> }> {
+  const { id, code } = await createPublisher(context);
+  const user = bearer(await signIdToken(context.users.uid()));
+  const response = await context.request.post(INVITATION, { headers: user, data: { code } });
+  expect(response.status(), await response.text()).toBe(200);
+  return { id, user };
+}
+
+/** The answer to the invitation code of a user that already tried 5 codes in 15 minutes. */
+async function sixthAttempt({ request, users }: Context): Promise<APIResponse> {
+  const user = bearer(await signIdToken(users.uid()));
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    expect((await request.post(INVITATION, { headers: user, data: { code: 'UUUU-UUUU-UUUU' } })).status()).toBe(400);
+  }
+  return request.post(INVITATION, { headers: user, data: { code: 'UUUU-UUUU-UUUU' } });
+}
+
+/** A user without any role. */
+async function nobody({ users }: Context): Promise<Record<string, string>> {
+  return bearer(await signIdToken(users.uid()));
+}
 
 /** UNDECIDED with the comparison of a destination: every view of the checklist schema has a value. */
 async function comparedChecklists(checklists: Checklists): Promise<void> {
@@ -111,12 +171,126 @@ const recipes: Record<string, Recipe> = {
     415: ({ request }) =>
       request.post('/api/v1/reports', { data: 'type=OTHER', headers: { 'content-type': 'text/plain' } }),
   },
+  // Accounts, publishers and admins (M2-15): 401 without a token, 403 with a token without the role.
+  'GET /api/v1/me': {
+    // A publisher, so that the list of publishers has content.
+    200: async (context) => context.request.get(ME, { headers: (await linkedPublisher(context)).user }),
+    401: ({ request }) => request.get(ME),
+  },
+  'POST /api/v1/me/invitation': {
+    200: async (context) =>
+      context.request.post(INVITATION, {
+        headers: await nobody(context),
+        data: { code: (await createPublisher(context)).code },
+      }),
+    400: async (context) =>
+      context.request.post(INVITATION, { headers: await nobody(context), data: { code: 'UUUU' } }),
+    401: ({ request }) => request.post(INVITATION, { data: { code: 'UUUU-UUUU-UUUU' } }),
+    409: async (context) => {
+      const { user } = await linkedPublisher(context);
+      return context.request.post(INVITATION, { headers: user, data: { code: (await createPublisher(context)).code } });
+    },
+    413: async (context) => {
+      const body = oversized({ code: 'UUUU-UUUU-UUUU' });
+      return context.request.post(INVITATION, { ...body, headers: { ...body.headers, ...(await nobody(context)) } });
+    },
+    429: sixthAttempt,
+  },
+  'POST /api/v1/admin/publishers': {
+    201: ({ request, admin, mosque }) =>
+      request.post(ADMIN_PUBLISHERS, { headers: admin, data: publisherBody(mosque.id) }),
+    400: ({ request, admin }) => request.post(ADMIN_PUBLISHERS, { headers: admin, data: {} }),
+    401: ({ request, mosque }) => request.post(ADMIN_PUBLISHERS, { data: publisherBody(mosque.id) }),
+    403: async (context) =>
+      context.request.post(ADMIN_PUBLISHERS, {
+        headers: await nobody(context),
+        data: publisherBody(context.mosque.id),
+      }),
+    413: ({ request, admin, mosque }) => {
+      const body = oversized(publisherBody(mosque.id));
+      return request.post(ADMIN_PUBLISHERS, { ...body, headers: { ...body.headers, ...admin } });
+    },
+  },
+  'GET /api/v1/admin/publishers': {
+    200: async (context) => {
+      await linkedPublisher(context);
+      return context.request.get(ADMIN_PUBLISHERS, {
+        headers: context.admin,
+        params: { organizationId: context.mosque.id },
+      });
+    },
+    400: ({ request, admin }) => request.get(ADMIN_PUBLISHERS, { headers: admin, params: { limit: 0 } }),
+    401: ({ request }) => request.get(ADMIN_PUBLISHERS),
+    403: async (context) => context.request.get(ADMIN_PUBLISHERS, { headers: await nobody(context) }),
+  },
+  'GET /api/v1/admin/publishers/{id}': {
+    200: async (context) =>
+      context.request.get(`${ADMIN_PUBLISHERS}/${(await linkedPublisher(context)).id}`, { headers: context.admin }),
+    400: ({ request, admin }) => request.get(`${ADMIN_PUBLISHERS}/not-a-uuid`, { headers: admin }),
+    401: ({ request }) => request.get(`${ADMIN_PUBLISHERS}/${randomUUID()}`),
+    403: async (context) =>
+      context.request.get(`${ADMIN_PUBLISHERS}/${randomUUID()}`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.get(`${ADMIN_PUBLISHERS}/${randomUUID()}`, { headers: admin }),
+  },
+  'POST /api/v1/admin/publishers/{id}/invitation': {
+    201: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${(await createPublisher(context)).id}/invitation`, {
+        headers: context.admin,
+      }),
+    400: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/not-a-uuid/invitation`, { headers: admin }),
+    401: ({ request }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/invitation`),
+    403: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/invitation`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/invitation`, { headers: admin }),
+    // Linked to an account: no new code.
+    409: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${(await linkedPublisher(context)).id}/invitation`, {
+        headers: context.admin,
+      }),
+  },
+  'POST /api/v1/admin/publishers/{id}/trust': {
+    200: async (context) => {
+      const { id } = await linkedPublisher(context);
+      await markTestAnnouncement(context.db, id);
+      return context.request.post(`${ADMIN_PUBLISHERS}/${id}/trust`, { headers: context.admin });
+    },
+    400: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/not-a-uuid/trust`, { headers: admin }),
+    401: ({ request }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/trust`),
+    403: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/trust`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/trust`, { headers: admin }),
+    // Without its test announcement (E1).
+    409: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${(await linkedPublisher(context)).id}/trust`, {
+        headers: context.admin,
+      }),
+  },
+  'POST /api/v1/admin/publishers/{id}/revocation': {
+    200: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${(await linkedPublisher(context)).id}/revocation`, {
+        headers: context.admin,
+      }),
+    400: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/not-a-uuid/revocation`, { headers: admin }),
+    401: ({ request }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/revocation`),
+    403: async (context) =>
+      context.request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/revocation`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/revocation`, { headers: admin }),
+  },
 };
 
 /** Documented responses deliberately not triggered here, with the test that covers them instead. */
 const coveredElsewhere: Record<string, Record<string, string>> = {
   // The global limit (60 requests a minute) is shared by the whole run: it is spent once every other test is done.
   'POST /api/v1/reports': { 429: 'tests/last/report-limit.spec.ts, 429 once the global limit is spent' },
+  // 503 needs Google's keys to be unreachable with nothing cached: stopping the key server would break the other tests.
+  ...Object.fromEntries(
+    Object.keys(recipes)
+      .filter((key) => /^[A-Z]+ \/api\/v1\/(me|publisher|admin)(\/|$)/.test(key))
+      .map((key) => [
+        key,
+        { 503: 'backend BearerTokenFailureHandlerTest and GoogleX509JwkSourceTest (503 with Retry-After)' },
+      ]),
+  ),
 };
 
 /** The content paths: read only, written by the import and, later, the back office under /api/v1/admin/. */
@@ -155,8 +329,9 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
   test('documents no security requirement on the public operations', async ({ request }) => {
     const document = await fetchOpenApi(request);
 
+    // M2-15: the account, the publisher portal and the back office need the Firebase ID token.
     const publicOperations = operationsOf(document).filter(
-      ({ path }) => path !== '/api/v1/me' && !path.startsWith('/api/v1/me/'),
+      ({ path }) => !/^\/api\/v1\/(me|publisher|admin)(\/|$)/.test(path),
     );
 
     for (const { key, operation: documented } of publicOperations) {
@@ -218,7 +393,13 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
   });
 
   for (const [key, recipe] of Object.entries(recipes)) {
-    test(`${key} answers each documented response as documented`, async ({ request, directory, checklists }) => {
+    test(`${key} answers each documented response as documented`, async ({
+      request,
+      directory,
+      checklists,
+      users,
+      db,
+    }) => {
       const document = await fetchOpenApi(request);
       const responses = operation(document, key).responses;
       expect(Object.keys(responses).sort(), `documented responses of ${key}`).toEqual(
@@ -245,7 +426,7 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
           },
         },
       });
-      await directory.organization({ type: 'MOSQUE', label: 'Mosquée Fictive', washingRoom: null });
+      const mosque = await directory.organization({ type: 'MOSQUE', label: 'Mosquée Fictive', washingRoom: null });
       const cemetery = await directory.cemetery({
         manager,
         label: 'Cimetière Fictif',
@@ -264,7 +445,10 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
         address: null,
       });
       await comparedChecklists(checklists);
-      const context: Context = { request, directory, organization, cemetery };
+      const adminUid = users.uid();
+      await makeAdmin(db, adminUid);
+      const admin = bearer(await signIdToken(adminUid));
+      const context: Context = { request, directory, organization, cemetery, users, db, mosque, admin };
 
       for (const [status, call] of Object.entries(recipe)) {
         const documented = responses[status];

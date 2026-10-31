@@ -1,12 +1,12 @@
-import type { Problem } from '../../support/api';
-import { bearer, expectAuthenticatedNotFound, expectUnauthenticated, ME } from '../../support/auth';
+import { type Problem, UUID_V7 } from '../../support/api';
+import { bearer, expectAuthenticatedNotFound, expectUnauthenticated, ME, NO_STORE } from '../../support/auth';
 import { expect, test } from '../../support/fixtures';
 import { forgedTokens, nowInSeconds, signIdToken, testKey } from '../../support/firebase';
 
 // Firebase ID tokens on the account routes, /api/v1/me and below (StageKamp ADR 0006). The tests sign their tokens
 // with the test-only keys that the key server of the e2e stack publishes for the project janaza-e2e
-// (infra/bootstrap.sh --e2e). No account operation exists yet (M2-15): a request that passes authentication gets the
-// 404 of an unknown route.
+// (infra/bootstrap.sh --e2e). A request that passes authentication gets its account on GET /api/v1/me (M2-15), and the
+// 404 of an unknown route below it.
 
 /** An account route that stays unknown once the account operations exist: 404 after authentication. */
 const UNKNOWN_ACCOUNT_ROUTE = `${ME}/no-such-route`;
@@ -53,9 +53,21 @@ test.describe('/api/v1/me without a valid Firebase ID token', () => {
 });
 
 test.describe('/api/v1/me with a valid Firebase ID token', () => {
-  // M2-15: GET /api/v1/me answers 200 with the account; until then, the not-found problem of an unknown route.
-  test('lets a janaza-e2e token through to GET /api/v1/me', async ({ request, users }) => {
-    await expectAuthenticatedNotFound(await request.get(ME, { headers: bearer(await users.token()) }));
+  // M2-15 spec, section 8: the account is created on the first authenticated request, and answered whole.
+  test('lets a janaza-e2e token through to GET /api/v1/me, which answers the account', async ({ request, users }) => {
+    const response = await request.get(ME, { headers: bearer(await users.token()) });
+
+    expect(response.status(), await response.text()).toBe(200);
+    expect(response.headers()).toMatchObject(NO_STORE);
+    const account = (await response.json()) as Record<string, unknown>;
+    expect(account).toEqual({
+      id: expect.stringMatching(UUID_V7),
+      language: 'FR',
+      isAdmin: false,
+      publishers: [],
+      createdAt: expect.any(String),
+      lastActiveOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
   });
 
   test('lets a token through to the 404 problem of an unknown account route, never cached', async ({

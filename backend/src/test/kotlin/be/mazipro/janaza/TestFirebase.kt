@@ -100,6 +100,8 @@ data class TestIdToken(
     val signInProvider: String = "google.com",
     /** Claims to leave out. */
     val without: Set<String> = emptySet(),
+    /** Custom claims to add, such as a role that the backend must ignore (ADR 0003, point 3). */
+    val extraClaims: Map<String, Any> = emptyMap(),
 ) {
     fun claims(): JWTClaimsSet =
         JWTClaimsSet
@@ -115,6 +117,7 @@ data class TestIdToken(
             .claim("email", EMAIL)
             .claim("email_verified", true)
             .claim("firebase", mapOf("identities" to mapOf("email" to listOf(EMAIL)), "sign_in_provider" to signInProvider))
+            .apply { extraClaims.forEach { (name, value) -> claim(name, value) } }
             // A null claim is left out of the token.
             .apply { without.forEach { claim(it, null) } }
             .build()
@@ -146,6 +149,9 @@ data class TestIdToken(
             .type(type)
             .keyID(keyId)
             .build()
+
+    /** The Authorization header that carries this token, signed. */
+    fun bearer(): String = "Bearer ${signed()}"
 
     companion object {
         const val NAME = "Fictif Testeur"

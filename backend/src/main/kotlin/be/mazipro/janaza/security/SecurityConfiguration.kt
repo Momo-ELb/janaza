@@ -1,6 +1,8 @@
 package be.mazipro.janaza.security
 
+import be.mazipro.janaza.account.AccountRepository
 import be.mazipro.janaza.api.RejectedRequestException
+import be.mazipro.janaza.publisher.PublisherRepository
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.annotation.Qualifier
@@ -24,16 +26,21 @@ import org.springframework.security.web.header.writers.CacheControlHeadersWriter
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter
 import org.springframework.security.web.savedrequest.NullRequestCache
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher
+import org.springframework.security.web.util.matcher.OrRequestMatcher
 import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.web.servlet.HandlerExceptionResolver
 import java.time.Clock
 
 /**
- * Spring Security as a JWT resource server for Firebase ID tokens (StageKamp ADR 0006).
- * - Only the account routes ([ACCOUNT_PATHS]) need a token, and only they read the Authorization header: the public
- *   routes ignore it, so an expired token never breaks a public read and reports stay anonymous. Task M2-15 (accounts,
- *   publisher and admin roles in the database) widens these routes; a role is never read from the token alone.
- * - Stateless: no HTTP session, no CSRF protection (no cookie is used), no CORS (the mobile app does not need it).
+ * Spring Security as a JWT resource server for Firebase ID tokens (StageKamp ADR 0006), deny by default (M2-15 spec,
+ * section 4.1):
+ * - the public routes ([PUBLIC_PATHS]) need no token and ignore the Authorization header, so an expired token never breaks
+ *   a public read and a report stays anonymous;
+ * - every other route, the unknown ones included, needs a valid Firebase ID token. The admin routes also need
+ *   `account.is_admin`, and the publisher routes an active publisher row, both read in the database on every request,
+ *   never from the token (ADR 0003, point 3);
+ * - stateless: no HTTP session, no CSRF protection (no cookie is used), no CORS (the mobile app does not need it).
  *
  * The bearer token filter is wired by hand rather than with `oauth2ResourceServer { }`, which in Spring Security 7 also
  * publishes an OAuth 2.0 protected resource metadata endpoint that the API does not want, and rethrows the failures to
@@ -63,7 +70,7 @@ class SecurityConfiguration {
      * problem detail like any other invalid request. The firewall's message is not returned.
      *
      * The firewall refuses them before [securityFilterChain] runs, so its header writer is run here: the problem carries
-     * the same security headers as any other response (`nosniff`, `DENY`, `Cache-Control` on the account routes...).
+     * the same security headers as any other response (`nosniff`, `DENY`, `Cache-Control` outside the public routes...).
      */
     @Bean
     fun requestRejectedHandler(
@@ -85,6 +92,9 @@ class SecurityConfiguration {
     fun securityFilterChain(
         http: HttpSecurity,
         decoder: JwtDecoder,
+        accounts: AccountRepository,
+        publishers: PublisherRepository,
+        clock: Clock,
         @Qualifier("handlerExceptionResolver") exceptionResolver: HandlerExceptionResolver,
     ): SecurityFilterChain {
         val failures = BearerTokenFailureHandler(exceptionResolver)
@@ -101,36 +111,92 @@ class SecurityConfiguration {
                 setAuthenticationEntryPoint(failures)
                 setAuthenticationFailureHandler(failures)
             }
+        // Neither check creates an account: a role needs an account that exists.
+        val admins = DatabaseRoleAuthorizationManager { uid -> accounts.isAdmin(uid) }
+        val activePublishers = DatabaseRoleAuthorizationManager { uid -> publishers.hasActive(uid, clock.instant()) }
         http {
             authorizeHttpRequests {
-                authorize(ACCOUNT_PATHS, authenticated)
-                authorize(anyRequest, permitAll)
+                authorize(PUBLIC_PATHS, permitAll)
+                authorize(ADMIN_PATHS, admins)
+                authorize(PUBLISHER_PATHS, activePublishers)
+                authorize(anyRequest, authenticated)
             }
             addFilterAt<BearerTokenAuthenticationFilter>(bearerTokenFilter)
-            exceptionHandling { authenticationEntryPoint = failures }
+            exceptionHandling {
+                authenticationEntryPoint = failures
+                accessDeniedHandler = AccessDeniedProblemHandler(exceptionResolver)
+            }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             csrf { disable() }
             logout { disable() }
             requestCache { requestCache = NullRequestCache() }
             headers {
-                // Account data must not be cached; the public routes keep their caching as it was.
+                // Nothing outside the public routes may be kept by a cache, errors included. The content routes keep their
+                // ETag and no-cache (ContentCacheConfiguration).
                 cacheControl { disable() }
-                addHeaderWriter(DelegatingRequestMatcherHeaderWriter(ACCOUNT_PATHS, CacheControlHeadersWriter()))
+                addHeaderWriter(DelegatingRequestMatcherHeaderWriter(NO_STORE_PATHS, CacheControlHeadersWriter()))
             }
         }
         return http.build()
     }
 
     companion object {
-        /** The account routes, the only ones that need a Firebase ID token. */
-        val ACCOUNT_PATHS: RequestMatcher = PathPatternRequestMatcher.withDefaults().matcher("/api/v1/me/**")
+        private val paths = PathPatternRequestMatcher.withDefaults()
+
+        /**
+         * The internal routes (M2-18 to M2-21): public for Spring Security, guarded by the filter of the internal token
+         * instead of a Firebase ID token. The only matcher of them (privacy review of the sprint 3 specs, P5): the permitAll
+         * rule below and that filter (M2-19) use this same object, so that no variant of a path passes one and not the other.
+         */
+        val INTERNAL_PATHS: RequestMatcher = paths.matcher("/api/v1/internal/**")
+
+        /** The public feed of the announcements (M2-21). */
+        private val ANNOUNCEMENT_FEED: RequestMatcher = paths.matcher("/api/v1/announcements")
+
+        /**
+         * The routes open without a token (M2-15 spec, section 4.1), with any method: the controller answers 405 if need
+         * be. The only list of them: the filter chain and the token resolver both read it.
+         */
+        val PUBLIC_PATHS: RequestMatcher =
+            OrRequestMatcher(
+                listOf(
+                    "/api/v1/checklists/**",
+                    "/api/v1/organizations/**",
+                    "/api/v1/cemeteries/**",
+                    "/api/v1/communes/**",
+                    // Anonymous reports (M2-14).
+                    "/api/v1/reports",
+                    "/v3/api-docs",
+                    "/v3/api-docs/**",
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/actuator/health",
+                    "/actuator/health/**",
+                    "/error",
+                ).map { paths.matcher(it) } + listOf(ANNOUNCEMENT_FEED, INTERNAL_PATHS),
+            )
+
+        /** The routes of the team: an authenticated account with `is_admin` in the database. */
+        val ADMIN_PATHS: RequestMatcher = paths.matcher("/api/v1/admin/**")
+
+        /** The routes of the publisher portal: an authenticated account with at least one active publisher row. */
+        val PUBLISHER_PATHS: RequestMatcher = paths.matcher("/api/v1/publisher/**")
+
+        /**
+         * The routes whose answers no cache may keep (`Cache-Control: no-store`): every route that is not public, and the
+         * public routes that carry announcements (M2-21 spec, section 6).
+         */
+        val NO_STORE_PATHS: RequestMatcher = OrRequestMatcher(NegatedRequestMatcher(PUBLIC_PATHS), ANNOUNCEMENT_FEED, INTERNAL_PATHS)
     }
 }
 
-/** Reads the bearer token of the account routes only, from the Authorization header only (not from the query or the body). */
+/**
+ * Reads the bearer token of every route but the public ones ([SecurityConfiguration.PUBLIC_PATHS]), from the
+ * Authorization header only (not from the query or the body).
+ */
 class AccountBearerTokenResolver : BearerTokenResolver {
     private val headerResolver = DefaultBearerTokenResolver()
 
     override fun resolve(request: HttpServletRequest): String? =
-        if (SecurityConfiguration.ACCOUNT_PATHS.matches(request)) headerResolver.resolve(request) else null
+        if (SecurityConfiguration.PUBLIC_PATHS.matches(request)) null else headerResolver.resolve(request)
 }

@@ -75,6 +75,24 @@ class ServiceUnavailableException(
 /** The request firewall refused the request: a suspicious path or an unknown HTTP method. */
 class RejectedRequestException : RuntimeException("The request is malformed: its method or its URL is not accepted")
 
+/**
+ * The account of the request does not hold the role of the route (M2-15 spec, section 4.3): an admin route without
+ * `is_admin`, a publisher route without an active publisher row. The detail is fixed: it never says which role is missing.
+ */
+class ForbiddenException : RuntimeException(FORBIDDEN_DETAIL) {
+    companion object {
+        const val FORBIDDEN_DETAIL = "Your account does not have access to this resource"
+    }
+}
+
+/**
+ * The action is impossible in the current state of the resource (M2-15 spec, section 4.3). [message] is the detail of the
+ * problem: a fixed text per case, never a value received.
+ */
+class ConflictException(
+    message: String,
+) : RuntimeException(message)
+
 /** A per-account limit is reached: the request would go beyond it. */
 class LimitReachedException(
     message: String,
@@ -141,6 +159,14 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             title = "Request rejected"
             instance = uriReference(request.requestURI)
         }
+
+    @ExceptionHandler(ForbiddenException::class)
+    fun handleForbidden(exception: ForbiddenException): ProblemDetail =
+        problem(HttpStatus.FORBIDDEN, FORBIDDEN_TYPE, "Forbidden", exception.message.orEmpty())
+
+    @ExceptionHandler(ConflictException::class)
+    fun handleConflict(exception: ConflictException): ProblemDetail =
+        problem(HttpStatus.CONFLICT, CONFLICT_TYPE, "Conflict", exception.message.orEmpty())
 
     @ExceptionHandler(LimitReachedException::class)
     fun handleLimitReached(exception: LimitReachedException): ProblemDetail =
@@ -392,6 +418,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         val CONTENT_TOO_LARGE_TYPE: URI = URI.create("/problems/content-too-large")
         val TOO_MANY_REQUESTS_TYPE: URI = URI.create("/problems/too-many-requests")
         val UNAUTHENTICATED_TYPE: URI = URI.create("/problems/unauthenticated")
+        val FORBIDDEN_TYPE: URI = URI.create("/problems/forbidden")
+        val CONFLICT_TYPE: URI = URI.create("/problems/conflict")
         val LIMIT_REACHED_TYPE: URI = URI.create("/problems/limit-reached")
         val REQUEST_REJECTED_TYPE: URI = URI.create("/problems/request-rejected")
         val SERVICE_UNAVAILABLE_TYPE: URI = URI.create("/problems/service-unavailable")

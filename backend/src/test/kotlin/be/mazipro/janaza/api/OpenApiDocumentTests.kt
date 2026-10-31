@@ -65,6 +65,15 @@ class OpenApiDocumentTests
                     "GET /api/v1/communes",
                     // M2-14
                     "POST /api/v1/reports",
+                    // M2-15
+                    "GET /api/v1/me",
+                    "POST /api/v1/me/invitation",
+                    "POST /api/v1/admin/publishers",
+                    "GET /api/v1/admin/publishers",
+                    "GET /api/v1/admin/publishers/{id}",
+                    "POST /api/v1/admin/publishers/{id}/invitation",
+                    "POST /api/v1/admin/publishers/{id}/trust",
+                    "POST /api/v1/admin/publishers/{id}/revocation",
                 ),
                 mapped,
             )
@@ -103,7 +112,8 @@ class OpenApiDocumentTests
                     buildList {
                         if (operation.has("parameters") || operation.has("requestBody")) add("400")
                         if ("{" in key && !key.startsWith("DELETE ")) add("404")
-                        if (isAccountOperation(key)) addAll(listOf("401", "503"))
+                        if (needsToken(key)) addAll(listOf("401", "503"))
+                        if (needsRole(key)) add("403")
                     }
                 assertTrue(errors.isNotEmpty(), key)
                 errors.forEach { status -> assertEquals("#/components/schemas/Problem", problemSchema(operation, status), "$key: $status") }
@@ -111,7 +121,7 @@ class OpenApiDocumentTests
         }
 
         @Test
-        fun `secures the account operations with the Firebase ID token, and only them`() {
+        fun `M2-15 secures the account, publisher and admin operations with the Firebase ID token, and only them`() {
             val scheme = document["components"]["securitySchemes"]["bearerAuth"]
             assertEquals("http", scheme["type"].asString())
             assertEquals("bearer", scheme["scheme"].asString())
@@ -119,12 +129,64 @@ class OpenApiDocumentTests
             assertFalse(document.has("security"), "no global security requirement")
             operations().forEach { (key, operation) ->
                 val schemes = operation.path("security").values().flatMap { it.propertyNames() }
-                assertEquals(if (isAccountOperation(key)) listOf("bearerAuth") else emptyList(), schemes, key)
+                assertEquals(if (needsToken(key)) listOf("bearerAuth") else emptyList(), schemes, key)
+                // 403 on the operations that need a role, never on the account's own (M2-15 spec, section 8).
+                assertEquals(needsRole(key), operation["responses"].has("403"), "$key: 403")
             }
-            operations().filter { isAccountOperation(it.first) }.forEach { (key, operation) ->
+            operations().filter { needsToken(it.first) }.forEach { (key, operation) ->
                 assertTrue(operation["responses"]["401"]["headers"].has("WWW-Authenticate"), key)
                 assertTrue(operation["responses"]["503"]["headers"].has("Retry-After"), key)
             }
+        }
+
+        @Test
+        fun `M2-15 R19 P3 documents the verification number as the organization's reference, never an identity document`() {
+            val body =
+                operation("POST /api/v1/admin/publishers")["requestBody"]["content"]["application/json"]["schema"]["\$ref"]
+                    .asString()
+                    .substringAfterLast('/')
+            val schema = document["components"]["schemas"][body]
+
+            assertFalse(schema["additionalProperties"].asBoolean(), "$body: additionalProperties")
+            assertTrue("never an identity document" in schema["properties"]["verificationNumber"]["description"].asString())
+            assertEquals(listOf("BCE", "MONITEUR"), enumOf(schema["properties"]["verificationKind"]))
+            assertEquals(
+                setOf("organizationId", "referenceName", "referencePhone", "verificationMethod", "verificationKind", "verificationNumber"),
+                schema["required"].values().map { it.asString() }.toSet(),
+            )
+        }
+
+        @Test
+        fun `M2-15 P14 gives only manifestly fictitious examples of a name, a phone, a code or a number`() {
+            val examples =
+                document["components"]["schemas"].properties().flatMap { (name, schema) ->
+                    schema.path("properties").properties().mapNotNull { (property, value) ->
+                        value["example"]?.let { "$name.$property" to it.asString() }
+                    }
+                }
+            val properties = setOf("referenceName", "referencePhone", "invitationCode", "code", "verificationNumber")
+            val sensitive = examples.filter { (key, _) -> key.substringAfter('.') in properties }
+
+            assertTrue(sensitive.size >= 8, "$sensitive")
+            sensitive.forEach { (key, example) ->
+                val fictitious =
+                    example.startsWith("Fictif") || " Fictif " in example || example.startsWith("+3200") ||
+                        example.all { it == '0' } || example == "UUUU-UUUU-UUUU"
+                assertTrue(fictitious, "$key: $example")
+            }
+        }
+
+        @Test
+        fun `M2-15 documents the code of an invitation as a required string, the same 400 for every unusable code`() {
+            val operation = operation("POST /api/v1/me/invitation")
+            listOf("400", "409", "413", "429").forEach { status ->
+                assertEquals("#/components/schemas/Problem", problemSchema(operation, status), status)
+            }
+            assertTrue(operation["responses"]["429"]["headers"].has("Retry-After"))
+            val body = operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"].asString().substringAfterLast('/')
+            val schema = document["components"]["schemas"][body]
+            assertEquals("string", typeOf(schema["properties"]["code"]))
+            assertEquals(listOf("code"), schema["required"].values().map { it.asString() })
         }
 
         @Test
@@ -152,8 +214,9 @@ class OpenApiDocumentTests
                 }
 
             assertEquals(emptyList(), contentWrites)
-            // The routes of the back office (M2-27) will be under /api/v1/admin/.
-            assertTrue(operations().none { it.first.substringAfter(' ').startsWith("/api/v1/admin") })
+            // Nor through the back office: its routes (/api/v1/admin/) never touch what content/ holds.
+            val adminContentPaths = listOf("/api/v1/admin/checklists", "/api/v1/admin/cemeteries", "/api/v1/admin/communes")
+            assertTrue(operations().none { (key, _) -> adminContentPaths.any { key.substringAfter(' ').startsWith(it) } })
         }
 
         @Test
@@ -290,11 +353,15 @@ class OpenApiDocumentTests
                 item.properties().map { (method, operation) -> "${method.uppercase()} $path" to operation }
             }
 
-        private fun isAccountOperation(key: String): Boolean =
-            key.substringAfter(' ').let {
-                it == "/api/v1/me" ||
-                    it.startsWith("/api/v1/me/")
+        /** The operations of the account, of the publisher portal and of the back office (M2-15 spec, section 4.1). */
+        private fun needsToken(key: String): Boolean =
+            key.substringAfter(' ').let { path ->
+                listOf("/api/v1/me", "/api/v1/publisher", "/api/v1/admin").any { path == it || path.startsWith("$it/") }
             }
+
+        /** The operations that need a role read in the database: the publisher portal and the back office. */
+        private fun needsRole(key: String): Boolean =
+            key.substringAfter(' ').let { path -> listOf("/api/v1/publisher/", "/api/v1/admin/").any { path.startsWith(it) } }
 
         private fun problemSchema(
             operation: JsonNode,

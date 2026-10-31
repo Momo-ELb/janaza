@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
+import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,9 +37,10 @@ import kotlin.test.assertTrue
  * Firebase ID tokens on the account routes (StageKamp M1-08 spec, section 4), checked by the real decoder against the
  * test-only key served in Google's X.509 format. The clock is fixed on 2026-11-02T08:00:00Z.
  *
- * No account route exists yet (M2-15): a request that passes authentication gets the 404 of an unknown route, one that
- * does not gets the 401.
+ * A request that passes authentication gets its account (GET /api/v1/me, M2-15), one that does not gets the 401. Rolled
+ * back: the account created by GET /api/v1/me goes with the test.
  */
+@Transactional
 @ExtendWith(OutputCaptureExtension::class)
 class FirebaseAuthenticationTests
     @Autowired
@@ -49,8 +51,8 @@ class FirebaseAuthenticationTests
         @Test
         fun `lets a valid Firebase ID token through`() {
             me("Bearer ${TestIdToken().signed()}").andExpect {
-                status { isNotFound() }
-                content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
+                status { isOk() }
+                content { contentTypeCompatibleWith(MediaType.APPLICATION_JSON) }
             }
         }
 
@@ -132,13 +134,13 @@ class FirebaseAuthenticationTests
                 )
             try {
                 val valid = "Bearer ${tokens.first()}"
-                me(valid).andExpect { status { isNotFound() } }
+                me(valid).andExpect { status { isOk() } }
                 mockMvc
                     .patch("/api/v1/me") {
                         header(HttpHeaders.AUTHORIZATION, valid)
                         contentType = MediaType.APPLICATION_JSON
                         content = """{"language": "FR"}"""
-                    }.andExpect { status { isNotFound() } }
+                    }.andExpect { status { isMethodNotAllowed() } }
                 mockMvc.get("/actuator/health") { header(HttpHeaders.AUTHORIZATION, valid) }.andExpect { status { isOk() } }
                 tokens.drop(1).forEach { token -> me("Bearer $token").andExpect { status { isUnauthorized() } } }
             } finally {

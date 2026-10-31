@@ -1,6 +1,7 @@
 package be.mazipro.janaza.report
 
 import be.mazipro.janaza.api.ParameterError
+import be.mazipro.janaza.api.unknownPropertyErrors
 import com.fasterxml.jackson.annotation.JsonAnySetter
 import io.swagger.v3.oas.annotations.media.Schema
 import tools.jackson.databind.JsonNode
@@ -77,18 +78,7 @@ data class ReportRequest(
 
     /** Errors that do not need the database: unknown properties, the number of targets, the type, the comment. */
     fun formatErrors(): List<ParameterError> =
-        unknownProperties.keys
-            .map {
-                if (PROPERTY_NAME.matches(
-                        it,
-                    )
-                ) {
-                    ParameterError(it, "unknown property")
-                } else {
-                    UNKNOWN_PROPERTY
-                }
-            }.distinct() +
-            listOfNotNull(targetError(), typeError()) + commentErrors()
+        unknownPropertyErrors(unknownProperties.keys) + listOfNotNull(targetError(), typeError()) + commentErrors()
 
     // The comment may hold a name, and the short id opens the page of an announcement (ADR 0003, point 1; ADR 0005): never
     // in a log, even at DEBUG.
@@ -143,12 +133,6 @@ data class ReportRequest(
     companion object {
         const val MAX_COMMENT_LENGTH = 500
 
-        /**
-         * A property name worth quoting back (M2-14 amendment of 2026-10-29, point 4): any other name could carry a value
-         * written as a key, a name included, and is reported on `body`.
-         */
-        private val PROPERTY_NAME = Regex("^[A-Za-z][A-Za-z0-9_]{0,31}$")
-        private val UNKNOWN_PROPERTY = ParameterError("body", "unknown property")
         private val COMMENT_NOT_ACCEPTED = ParameterError("comment", "must be absent for NAME_WITHOUT_CONSENT")
 
         private fun redacted(value: String?): String = if (value == null) "null" else "<redacted>"

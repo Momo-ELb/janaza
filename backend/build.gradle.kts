@@ -182,3 +182,38 @@ val validateContent by tasks.registering(JavaExec::class) {
 tasks.check {
     dependsOn(validateContent)
 }
+
+// The only way to set or clear account.is_admin (M2-15 spec, section 6; ADR 0003, point 3), run from backend/ against the
+// database of infra/, like bootRun:
+// ./gradlew adminCommand --args="grant <account-id>"
+// ./gradlew adminCommand --args="revoke <account-id>"
+// ./gradlew adminCommand --args="list"
+// The command reads the backend's POSTGRES_* variables; those missing from the environment come from ../infra/.env,
+// written by infra/bootstrap.sh, then from the defaults of application.yaml, as for bootRun.
+val adminCommand by tasks.registering(JavaExec::class) {
+    group = "application"
+    description =
+        "Grants or revokes the admin role of an account, or lists the admins: 0 done, 1 unknown account or no change, 2 wrong usage."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "be.mazipro.janaza.account.AdminCommandKt"
+    workingDir = projectDir
+    val envFile = rootProject.file("../infra/.env")
+    doFirst {
+        // The defaults of application.yaml; the password has none.
+        val defaults =
+            mutableMapOf(
+                "POSTGRES_HOST" to "localhost",
+                "POSTGRES_PORT" to "5433",
+                "POSTGRES_DB" to "janaza",
+                "POSTGRES_USER" to "janaza",
+            )
+        if (envFile.isFile) {
+            envFile
+                .readLines()
+                .map { it.trim() }
+                .filter { it.startsWith("POSTGRES_") && "=" in it }
+                .forEach { defaults[it.substringBefore('=')] = it.substringAfter('=') }
+        }
+        defaults.filterKeys { System.getenv(it) == null }.forEach { (name, value) -> (this as JavaExec).environment(name, value) }
+    }
+}

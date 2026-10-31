@@ -28,7 +28,8 @@ class JanazaApplicationTests
                 jdbc.queryForList("select version from flyway_schema_history where success order by installed_rank", String::class.java)
 
             assertTrue(version.orEmpty().startsWith("3."), "unexpected PostGIS version: $version")
-            assertEquals(listOf("1", "2", "3", "4", "5", "6", "7"), migrations)
+            // V8 (communes outside the Region, sprint 3) is delivered in parallel: the lead renumbers before the merge.
+            assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "9"), migrations)
         }
 
         @Test
@@ -53,7 +54,9 @@ class JanazaApplicationTests
         @Test
         fun `exposes no other actuator endpoint`() {
             listOf("/actuator/env", "/actuator/info", "/actuator/metrics", "/actuator/beans").forEach { path ->
-                assertEquals(404, get(path).statusCode(), path)
+                // M2-15: deny by default, a route that is not public needs a token, then does not exist.
+                assertEquals(401, get(path).statusCode(), path)
+                assertEquals(404, get(path, TestIdToken().signed()).statusCode(), path)
             }
         }
 
@@ -63,9 +66,16 @@ class JanazaApplicationTests
             assertEquals("Europe/Brussels", BRUSSELS.id)
         }
 
-        private fun get(path: String): HttpResponse<String> {
+        private fun get(
+            path: String,
+            token: String? = null,
+        ): HttpResponse<String> {
             val port = environment.getRequiredProperty("local.server.port")
-            val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).build()
+            val request =
+                HttpRequest
+                    .newBuilder(URI("http://localhost:$port$path"))
+                    .apply { token?.let { header("Authorization", "Bearer $it") } }
+                    .build()
             return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
         }
     }

@@ -1,3 +1,4 @@
+import { bearer } from '../../support/auth';
 import { appliedMigrations, extensionVersion } from '../../support/db';
 import { expect, test } from '../../support/fixtures';
 
@@ -20,10 +21,14 @@ test.describe('Actuator health', () => {
     });
   }
 
-  test('exposes no actuator endpoint but health', async ({ request }) => {
+  // M2-15, deny by default: the other paths need a token like any route that is not public, then do not exist.
+  test('exposes no actuator endpoint but health', async ({ request, users }) => {
+    const headers = bearer(await users.token());
+
     for (const endpoint of ['env', 'beans', 'configprops', 'heapdump', 'loggers', 'mappings', 'metrics']) {
       await test.step(endpoint, async () => {
-        const response = await request.get(`/actuator/${endpoint}`);
+        expect((await request.get(`/actuator/${endpoint}`)).status()).toBe(401);
+        const response = await request.get(`/actuator/${endpoint}`, { headers });
 
         expect(response.status(), await response.text()).toBe(404);
       });

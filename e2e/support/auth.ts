@@ -2,13 +2,29 @@ import { type APIResponse, expect } from '@playwright/test';
 
 import { type Problem, PROBLEM_JSON } from './api';
 
-// The account routes (/api/v1/me and below) need a Firebase ID token; every other route ignores the Authorization
-// header (backend SecurityConfiguration, StageKamp ADR 0006).
+// Deny by default (backend SecurityConfiguration, M2-15 spec, section 4.1): every route needs a Firebase ID token but the
+// public ones, which ignore the Authorization header. The admin and publisher routes also need a role, read in the
+// database.
 
-/** The account of the signed-in user. Its operations arrive with M2-15: the route is already protected. */
+/** The account of the signed-in user (M2-15). */
 export const ME = '/api/v1/me';
 
-/** What the account routes send so that no cache keeps account data, errors included (Spring Security defaults). */
+/**
+ * The public routes (backend SecurityConfiguration.PUBLIC_PATHS), a path parameter (`;x=y`) after a segment included:
+ * no token needed, the Authorization header ignored.
+ */
+const PUBLIC_PATH =
+  /^\/(?:api\/v1\/(?:checklists|organizations|cemeteries|communes|internal)(?:[/;]|$)|api\/v1\/(?:reports|announcements)(?:;|$)|v3\/api-docs(?:[/;]|$)|swagger-ui(?:\.html)?(?:[/;]|$)|actuator\/health(?:[/;]|$)|error(?:;|$))/;
+
+/** The public routes that carry announcements: never cached either (M2-21 spec, section 6). */
+const ANNOUNCEMENT_PATH = /^\/api\/v1\/(?:announcements(?:;|$)|internal(?:[/;]|$))/;
+
+/** True when every answer of the route is no-store: every route but the public ones, and those that carry announcements. */
+export function isNoStorePath(pathname: string): boolean {
+  return !PUBLIC_PATH.test(pathname) || ANNOUNCEMENT_PATH.test(pathname);
+}
+
+/** What the routes that are not public send so that no cache keeps their data, errors included (Spring Security defaults). */
 export const NO_STORE = {
   'cache-control': 'no-cache, no-store, max-age=0, must-revalidate',
   pragma: 'no-cache',
@@ -41,12 +57,8 @@ export async function expectUnauthenticated(response: APIResponse): Promise<Prob
 }
 
 /**
- * What an account route answers today to a request that passed authentication: no account operation exists yet, so
- * the 404 /problems/not-found of an unknown route, without a Bearer challenge and never cached. Anything else fails,
- * a 401, a 500 or a 503 included.
- *
- * M2-15: GET /api/v1/me then answers 200 with the account; its callers expect that instead, and only the routes that
- * stay unknown keep this answer.
+ * What an unknown route under /api/v1/me answers to a request that passed authentication: the 404 /problems/not-found of
+ * an unknown route, without a Bearer challenge and never cached. Anything else fails, a 401, a 500 or a 503 included.
  */
 export async function expectAuthenticatedNotFound(response: APIResponse): Promise<Problem> {
   expect(response.status(), await response.text()).toBe(404);

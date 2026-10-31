@@ -4,7 +4,7 @@ import type { APIResponse } from '@playwright/test';
 import type { Pool } from 'pg';
 
 import { type Problem, PROBLEM_JSON } from '../../support/api';
-import { NO_STORE } from '../../support/auth';
+import { bearer, expectUnauthenticated, NO_STORE } from '../../support/auth';
 import { expectNotCached, expectRevalidatable } from '../../support/content-api';
 import { contentCemetery, contentOrganization } from '../../support/directory';
 import { baseURL } from '../../support/env';
@@ -61,23 +61,46 @@ test.describe('Unknown routes', () => {
     expect(problem).toEqual(notFound(path));
   }
 
+  // M2-15, deny by default: an unknown route needs a token like any route that is not public, then does not exist.
   for (const path of ['/api/v1/no-such-route', '/api/v2/announcements', '/no-such-page']) {
-    test(`answer ${path} with the not-found problem, even to a browser`, async ({ request }) => {
-      await expectNotFound(await request.get(path, { headers: { accept: 'text/html' } }), path);
+    test(`answer ${path} with the not-found problem once authenticated, even to a browser, never cached`, async ({
+      request,
+      users,
+    }) => {
+      const response = await request.get(path, { headers: { accept: 'text/html', ...bearer(await users.token()) } });
+
+      await expectNotFound(response, path);
+      expect(response.headers()).toMatchObject(NO_STORE);
+    });
+
+    test(`answer ${path} with 401 without a token`, async ({ request }) => {
+      await expectUnauthenticated(await request.get(path));
     });
   }
 
-  test('answer the not-found problem whatever the method', async ({ request }) => {
+  test('answer the not-found problem under a public prefix without a token', async ({ request }) => {
+    for (const path of ['/api/v1/organizations/x/y', '/api/v1/cemeteries/x/y', '/api/v1/communes/x']) {
+      await test.step(path, async () => {
+        const response = await request.get(path, { headers: { accept: 'text/html' } });
+
+        await expectNotFound(response, path);
+        expect(response.headers()['cache-control']).toBeUndefined();
+      });
+    }
+  });
+
+  test('answer the not-found problem whatever the method', async ({ request, users }) => {
     const path = '/api/v1/no-such-route';
+    const headers = bearer(await users.token());
 
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
       await test.step(method, async () => {
-        await expectNotFound(await request.fetch(path, { method }), path);
+        await expectNotFound(await request.fetch(path, { method, headers }), path);
       });
     }
 
     await test.step('HEAD, without a body', async () => {
-      const response = await request.head(path);
+      const response = await request.head(path, { headers });
 
       expect(response.status()).toBe(404);
       expect(response.headers()).toMatchObject({ 'content-type': PROBLEM_JSON, ...SECURITY_HEADERS });
@@ -116,6 +139,14 @@ test.describe('Requests the firewall refuses', () => {
 
   for (const path of ['/api//v1/me', '/actuator/health;jsessionid=abc']) {
     test(`refuse ${path} with request-rejected`, async ({ request }) => {
+      await expectRejected(await request.get(path), path);
+    });
+  }
+
+  // Privacy review of the sprint 3 specs, P5: a variant of an internal route that one rule could read differently from
+  // another never reaches the backend's routes.
+  for (const path of ['/api/v1//internal/announcements/AbCdEfGhIj', '/api/v1/internal;x=1/announcements/AbCdEfGhIj']) {
+    test(`refuse the internal route variant ${path} with request-rejected`, async ({ request }) => {
       await expectRejected(await request.get(path), path);
     });
   }

@@ -2,12 +2,16 @@ package be.mazipro.janaza.api
 
 import be.mazipro.janaza.FixedClockConfiguration
 import be.mazipro.janaza.PostgisIntegrationTest
+import be.mazipro.janaza.TestIdToken
 import be.mazipro.janaza.TestcontainersConfiguration
+import be.mazipro.janaza.insertAccount
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Pattern
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
@@ -21,6 +25,8 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.web.servlet.MockHttpServletRequestDsl
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.get
@@ -45,6 +51,9 @@ import kotlin.test.assertTrue
  * covered as they arrive; the 415 case runs on POST /api/v1/reports (M2-14). [Probe], a controller of this test only,
  * adds the validation annotations that no route uses yet, in this test's own context (the shared context, and so
  * OpenApiDocumentTests, never sees it).
+ *
+ * Since M2-15 (deny by default), the probe and the account, publisher and admin routes need a token, and the admin routes
+ * an admin: the requests are signed in as an admin of this test, whom the public routes ignore.
  */
 @Import(TestcontainersConfiguration::class, FixedClockConfiguration::class, DefaultProblemsTests.ProbeConfiguration::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -53,6 +62,7 @@ class DefaultProblemsTests
     constructor(
         private val mockMvc: MockMvc,
         @Qualifier("requestMappingHandlerMapping") private val handlerMapping: RequestMappingHandlerMapping,
+        private val jdbc: JdbcTemplate,
     ) : PostgisIntegrationTest() {
         /** The methods of each route pattern under /api/v1, and so which ones it refuses. */
         private val methodsByPattern: Map<String, Set<HttpMethod>> by lazy {
@@ -75,6 +85,16 @@ class DefaultProblemsTests
                 .map { it.replace(PATH_VARIABLE, "x") }
                 .sorted()
 
+        @BeforeAll
+        fun givenAnAdmin() {
+            jdbc.insertAccount(ADMIN_UID, admin = true)
+        }
+
+        @AfterAll
+        fun deleteTheAdmin() {
+            jdbc.update("DELETE FROM account WHERE firebase_uid = ?", ADMIN_UID)
+        }
+
         @Test
         fun `M2-13 the probe routes are under api v1 in this context only`() {
             assertTrue(getRoutes().containsAll(listOf("$PROBE/items", "$PROBE/items/x")), "${getRoutes()}")
@@ -85,7 +105,7 @@ class DefaultProblemsTests
         fun `M2-13 D1 answers 405 with Allow when a route does not accept the method`(path: String) {
             val accepted = methodsByPattern.getValue(methodsByPattern.keys.single { it.replace(PATH_VARIABLE, "x") == path })
             (listOf(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE) - accepted).forEach { method ->
-                mockMvc.request(method, URI(path)).andExpect {
+                mockMvc.request(method, URI(path)) { signedIn() }.andExpect {
                     status { isMethodNotAllowed() }
                     header { string(HttpHeaders.ALLOW, containsString("GET")) }
                     header { string("X-Content-Type-Options", "nosniff") }
@@ -99,7 +119,7 @@ class DefaultProblemsTests
         @ParameterizedTest(name = "{0}")
         @MethodSource("getRoutes")
         fun `M2-13 keeps Spring's answer to OPTIONS on an existing route`(path: String) {
-            mockMvc.request(HttpMethod.OPTIONS, URI(path)).andExpect {
+            mockMvc.request(HttpMethod.OPTIONS, URI(path)) { signedIn() }.andExpect {
                 status { isOk() }
                 header { string(HttpHeaders.ALLOW, containsString("GET")) }
             }
@@ -108,12 +128,12 @@ class DefaultProblemsTests
         @Test
         fun `M2-13 keeps Spring's answer to HEAD on an existing route`() {
             // MockMvc keeps the body of a HEAD response; the servlet container drops it.
-            mockMvc.request(HttpMethod.HEAD, URI("$PROBE/items?lang=FR")).andExpect { status { isOk() } }
+            mockMvc.request(HttpMethod.HEAD, URI("$PROBE/items?lang=FR")) { signedIn() }.andExpect { status { isOk() } }
         }
 
         @Test
         fun `M2-13 D1 reports a missing required parameter as required`() {
-            mockMvc.get("$PROBE/items").andExpect {
+            mockMvc.get("$PROBE/items") { signedIn() }.andExpect {
                 status { isBadRequest() }
                 invalidParameter("$PROBE/items", "lang: is required")
                 jsonPath("$.errors.length()") { value(1) }
@@ -136,7 +156,7 @@ class DefaultProblemsTests
 
         @Test
         fun `M2-13 D1 reports each parameter that a validation annotation refuses, on its own name`() {
-            mockMvc.get("$PROBE/items?lang=FR&limit=0&country=mar").andExpect {
+            mockMvc.get("$PROBE/items?lang=FR&limit=0&country=mar") { signedIn() }.andExpect {
                 status { isBadRequest() }
                 invalidParameter("$PROBE/items", "limit: invalid value; country: invalid value")
                 jsonPath("$.errors.length()") { value(2) }
@@ -144,27 +164,31 @@ class DefaultProblemsTests
                 jsonPath("$.errors[1].parameter") { value("country") }
                 jsonPath("$.errors[1].message") { value("invalid value") }
             }
-            mockMvc.get("$PROBE/items/Bad_Key").andExpect {
+            mockMvc.get("$PROBE/items/Bad_Key") { signedIn() }.andExpect {
                 status { isBadRequest() }
                 invalidParameter("$PROBE/items/Bad_Key", "key: invalid value")
             }
-            mockMvc.get("$PROBE/items?lang=FR&limit=100&country=MA").andExpect { status { isOk() } }
+            mockMvc.get("$PROBE/items?lang=FR&limit=100&country=MA") { signedIn() }.andExpect { status { isOk() } }
         }
 
         @ParameterizedTest
         @ValueSource(strings = ["application/xml", "text/html", "image/png"])
         fun `M2-13 D1 answers 406 in application problem json whatever the client accepts`(accept: String) {
-            mockMvc.get("$PROBE/items?lang=FR") { header(HttpHeaders.ACCEPT, accept) }.andExpect {
-                status { isNotAcceptable() }
-                problem(
-                    "$PROBE/items",
-                    "/problems/not-acceptable",
-                    "Not acceptable",
-                    406,
-                    "This resource is only available as application/json",
-                )
-                content { string(not(containsString(accept))) }
-            }
+            mockMvc
+                .get("$PROBE/items?lang=FR") {
+                    signedIn()
+                    header(HttpHeaders.ACCEPT, accept)
+                }.andExpect {
+                    status { isNotAcceptable() }
+                    problem(
+                        "$PROBE/items",
+                        "/problems/not-acceptable",
+                        "Not acceptable",
+                        406,
+                        "This resource is only available as application/json",
+                    )
+                    content { string(not(containsString(accept))) }
+                }
         }
 
         @Test
@@ -202,12 +226,15 @@ class DefaultProblemsTests
         fun `M2-13 D1 no error response under api v1 is about blank`() {
             val failures =
                 listOf(
-                    mockMvc.get("$PROBE/items"),
-                    mockMvc.get("$PROBE/items?lang=FR&limit=abc"),
-                    mockMvc.get("$PROBE/items?lang=FR&limit=0"),
-                    mockMvc.get("$PROBE/items/Bad_Key"),
-                    mockMvc.get("$PROBE/items?lang=FR") { header(HttpHeaders.ACCEPT, "application/xml") },
-                    mockMvc.request(HttpMethod.DELETE, URI("$PROBE/items")),
+                    mockMvc.get("$PROBE/items") { signedIn() },
+                    mockMvc.get("$PROBE/items?lang=FR&limit=abc") { signedIn() },
+                    mockMvc.get("$PROBE/items?lang=FR&limit=0") { signedIn() },
+                    mockMvc.get("$PROBE/items/Bad_Key") { signedIn() },
+                    mockMvc.get("$PROBE/items?lang=FR") {
+                        signedIn()
+                        header(HttpHeaders.ACCEPT, "application/xml")
+                    },
+                    mockMvc.request(HttpMethod.DELETE, URI("$PROBE/items")) { signedIn() },
                     mockMvc.post(REPORTS) {
                         contentType = MediaType.TEXT_PLAIN
                         content = "Fictif"
@@ -219,7 +246,9 @@ class DefaultProblemsTests
                     mockMvc.get("/api/v1/checklists/BRUSSELS/BURIAL_BE"),
                     mockMvc.get("/api/v1/cemeteries?lang=XX"),
                     mockMvc.get("/api/v1/no-such-route"),
-                    mockMvc.request(HttpMethod.PUT, URI("/api/v1/no-such-route")),
+                    mockMvc.get("/api/v1/no-such-route") { signedIn() },
+                    mockMvc.request(HttpMethod.PUT, URI("/api/v1/no-such-route")) { signedIn() },
+                    mockMvc.get("/api/v1/admin/publishers") { header(HttpHeaders.AUTHORIZATION, TestIdToken().bearer()) },
                 ).map { it.andReturn().response }
 
             failures.forEach { response ->
@@ -228,6 +257,10 @@ class DefaultProblemsTests
                 assertFalse("about:blank" in response.contentAsString, response.contentAsString)
                 assertTrue(""""type":"/problems/""" in response.contentAsString, response.contentAsString)
             }
+        }
+
+        private fun MockHttpServletRequestDsl.signedIn() {
+            header(HttpHeaders.AUTHORIZATION, ADMIN)
         }
 
         private fun MockMvcResultMatchersDsl.problem(
@@ -286,6 +319,8 @@ class DefaultProblemsTests
         companion object {
             const val PROBE = "/api/v1/default-problems-probe"
             const val REPORTS = "/api/v1/reports"
+            private const val ADMIN_UID = "test-uid-default-problems"
+            private val ADMIN = TestIdToken(uid = ADMIN_UID).bearer()
             private val PATH_VARIABLE = Regex("""\{[^}]+}""")
         }
     }
