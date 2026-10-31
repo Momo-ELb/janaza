@@ -5,6 +5,12 @@
 - **Dépend de** : M2-15 (`publisher`, `audit_log`, rôles, refus par défaut).
 - **Reprise de StageKamp** : rien pour l'annonce elle-même (propre à Janaza). Lecture stricte des corps, erreurs groupées et `toString()` masqué, comme `ReportRequest` (M2-14).
 - **Point de revue repris** (revue `tech-lead` du sprint 1, M2-16) : contrainte hors production par un callback Flyway `afterMigrate`, contrôle de référence des noms fictifs ; la garde statique de CI reste un filet.
+- **Revue privacy du 2026-10-31** (`docs/legal/sprint-3-specs-annonces.md`) appliquée :
+  - P4 : environnement lié à un projet Firebase exact et à l'adresse publique ;
+  - P7 : preuve du consentement immuable après la publication ;
+  - P8 : les actions d'audit des annonces sont déjà dans la liste fermée de V9 (M2-15) ;
+  - P2 : `withdrawalUrl` masqué ;
+  - P14 : sonde de locale sans nom réaliste.
 
 ## 1. Périmètre
 
@@ -20,14 +26,16 @@
 Elle implémente l'ADR 0003 tel quel. Ajouts, tous dans l'esprit du point 1 (« les règles critiques sont garanties par la base ») :
 - un garde de locale en tête ;
 - dans le déclencheur : colonnes immuables, statuts terminaux, pas de « dé-purge », report seulement vers plus tard ;
+- dans le déclencheur, après la publication : la preuve du consentement (`consent_text_version`, `published_at`) est immuable, et `publisher_id` ne peut que passer à `NULL` (P7) ;
 - la contrainte `announcement_purged_when_ended` : une annonce retirée ou expirée est toujours purgée.
 
 ```sql
 -- The name format relies on the database's character classes (LC_CTYPE en_US.utf8 in postgis/postgis:18-3.6): refuse
--- to migrate a database whose locale would not see Arabic or Turkish letters as letters.
+-- to migrate a database whose locale would not see Arabic or Turkish letters as letters. The probe is "Fictif" and
+-- isolated letters (alif, ba, ta; İ, Ö, Ç), not a name.
 DO $$
 BEGIN
-    IF NOT ('محمد İbrahim Öztürk' ~ '^[[:alpha:] ]+$') OR '١٩٥٠' ~ '^[[:digit:]]+$' THEN
+    IF NOT (U&'Fictif \0627\0628\062A \0130\00D6\00C7' ~ '^[[:alpha:] ]+$') THEN
         RAISE EXCEPTION 'the database locale must classify non-ASCII letters as [[:alpha:]] (UTF-8 LC_CTYPE)';
     END IF;
 END
@@ -151,8 +159,17 @@ BEGIN
     IF NEW.prayer_date < OLD.prayer_date THEN
         RAISE EXCEPTION 'prayer date can only move later' USING ERRCODE = 'restrict_violation';
     END IF;
-    -- A name is added only before publication (R18): never on a published row that had none, or no longer has one.
     IF OLD.status <> 'DRAFT' THEN
+        -- The proof of consent (R18): which text, when, by whom. The publisher may only become NULL, when its pseudonymous
+        -- row is deleted 12 months after its purge (M2-20).
+        IF NEW.consent_text_version IS DISTINCT FROM OLD.consent_text_version
+            OR NEW.published_at IS DISTINCT FROM OLD.published_at THEN
+            RAISE EXCEPTION 'consent proof is immutable after publication' USING ERRCODE = 'restrict_violation';
+        END IF;
+        IF NEW.publisher_id IS DISTINCT FROM OLD.publisher_id AND NEW.publisher_id IS NOT NULL THEN
+            RAISE EXCEPTION 'publisher can only be cleared after publication' USING ERRCODE = 'restrict_violation';
+        END IF;
+        -- A name is added only before publication (R18): never on a published row that had none, or no longer has one.
         IF NEW.deceased_display IS NOT NULL AND OLD.deceased_display IS NULL THEN
             RAISE EXCEPTION 'name cannot be added after publication' USING ERRCODE = 'restrict_violation';
         END IF;
@@ -172,6 +189,8 @@ CREATE TRIGGER announcement_update_rules BEFORE UPDATE ON announcement
 ALTER TABLE report
     ADD CONSTRAINT report_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES announcement (id) ON DELETE CASCADE;
 ```
+
+Les actions d'audit des annonces, de la modération et du job sont déjà dans la liste fermée de V9 (M2-15, P8) : V10 n'y touche pas. `AuditField` reçoit en même temps les listes des cibles `ANNOUNCEMENT` (colonnes d'`announcement`) et `REPORT` (`status`, `reviewed_at`, `comment`, `purged_at`), vérifiées contre `information_schema.columns` (M2-15, section 7).
 
 ### 2.1 Vérification sur l'image (2026-10-31)
 
@@ -235,6 +254,13 @@ Vérifié avec Podman sur `docker.io/postgis/postgis:18-3.6` (PostgreSQL 18.6, `
 | 2027-10-29 | 2027-10-31 00:00 +02 | 2027-11-05 00:00 +01 |
 | 2027-10-30 | 2027-11-01 00:00 +01 | 2027-11-06 00:00 +01 |
 
+**Second passage, après la revue privacy (2026-10-31, même image)** :
+- le déclencheur refuse de changer `consent_text_version` ou `published_at` après la publication (« consent proof is immutable after publication »), et de remplacer `publisher_id` par un autre publisher (« publisher can only be cleared after publication ») ;
+- il accepte `publisher_id` à `NULL`, et l'anonymisation, qui garde `consent_text_version` ;
+- la suppression d'un publisher purgé depuis plus de 12 mois met à `NULL` le `publisher_id` d'une annonce vivante et d'une annonce retirée et purgée, sans erreur : l'action `ON DELETE SET NULL` passe par le déclencheur ;
+- la sonde de locale passe dans la base `en_US.utf8`. Dans une base créée avec `LC_CTYPE 'C'`, la migration s'arrête : « the database locale must classify non-ASCII letters as [[:alpha:]] (UTF-8 LC_CTYPE) » ;
+- avec la V9 de backend-dev (liste fermée des 21 actions du sprint), `PUBLISHER_DELETED` et `ANNOUNCEMENT_PUBLISHED` sont acceptés, `FICTIF_EXEMPLE` refusé.
+
 **Constat** : la classe `[[:alpha:]]` de glibc compte aussi comme lettres les chiffres d'autres écritures (arabes-indiens, devanagari, pleine chasse), et les chiffres romains. D'où le refus explicite des chiffres dans la contrainte et le garde de locale en tête de migration. L'API, elle, refuse tout `\p{N}` (section 5.3).
 
 **Remarque pour les tests** : hors production, la contrainte de la section 3 s'évalue aussi. Un nom qui ne commence pas par `Fictif` est refusé par `announcement_fictitious_name_nonprod` avant `announcement_name_format`. Les tests du format utilisent donc des noms qui commencent par « Fictif » (« Fictif Exemple 1950 », « Fictif Exemple, cancer »).
@@ -244,9 +270,18 @@ Vérifié avec Podman sur `docker.io/postgis/postgis:18-3.6` (PostgreSQL 18.6, `
 ### 3.1 `JANAZA_ENVIRONMENT`
 
 - Nouvelle propriété `janaza.environment` (`JANAZA_ENVIRONMENT`), **obligatoire, sans valeur par défaut** : `local`, `test`, `e2e`, `staging` ou `production`. Le backend ne démarre pas sans elle : un oubli se voit au déploiement, pas à la première annonce nominative.
-- Cohérence avec le projet Firebase, vérifiée au démarrage :
-  - `local`, `test` et `e2e` exigent un projet de `FirebaseProperties.TEST_PROJECT_IDS` ;
-  - `staging` et `production` exigent un projet hors de cette liste.
+- **Cohérence avec le projet Firebase, vérifiée au démarrage** (P4) :
+  - `production` exige exactement `FirebaseProperties.PRODUCTION_PROJECT_ID` ;
+  - `staging` exige exactement `FirebaseProperties.STAGING_PROJECT_ID` ;
+  - `local`, `test` et `e2e` exigent un projet de `TEST_PROJECT_IDS` ;
+  - le projet de production est refusé dans tout autre environnement que `production`.
+
+  Les deux constantes valent `janaza-prod` et `janaza-staging` à titre provisoire. M2-37 les fixe à la création des projets Firebase, et un test vérifie qu'elles sont distinctes et hors de `TEST_PROJECT_IDS`.
+- **Cohérence avec `JANAZA_PUBLIC_BASE_URL`, vérifiée au démarrage** (P4) :
+  - `local`, `test` et `e2e` exigent l'hôte `localhost` ou `127.0.0.1` ;
+  - `staging` et `production` exigent `https` et un autre hôte.
+
+  Une instance déployée, qui sert une adresse publique, ne peut donc jamais être `e2e` (horloge pilotée, spec M2-20, section 8) ni `local`.
 - Valeurs posées :
   - `.env.example` : `local` (`bootstrap.sh` complète déjà un ancien `infra/.env` avec les clés manquantes) ;
   - `infra/compose.e2e.yaml` : `e2e` ;
@@ -276,9 +311,10 @@ $$;
 - Un `FlywayConfigurationCustomizer` ajoute `classpath:db/nonprod` aux emplacements, sauf en `production`. Le fichier est dans `src/main/resources/db/nonprod/` : il est dans l'image. C'est l'environnement qui décide s'il s'applique.
 - Vérifié le 2026-10-31 sur l'image : appliqué deux fois de suite sans erreur. Refuse « Exemple Fictif » et « Fictifx Exemple », accepte « Fictif » et « Fictif Exemple ».
 - Une migration future qui touche `deceased_display` doit tenir compte de cette contrainte, présente hors production seulement.
-- **Étiquetage erroné** : une production lancée avec `JANAZA_ENVIRONMENT=staging` refuserait le premier vrai nom. Deux parades :
+- **Étiquetage erroné** : avec la section 3.1, une production ne peut plus démarrer étiquetée `staging` (projet exact), ni un staging étiqueté `production`. Restent deux filets :
   - `ApiExceptionHandler` traduit la violation de `announcement_fictitious_name_nonprod` en 400 sur `deceasedName` (« outside production, a name must start with "Fictif" »), et journalise en `ERROR` « non-production name guard refused a name: check JANAZA_ENVIRONMENT », sans valeur ;
-  - M2-37 ajoute au déploiement de production la vérification `SELECT count(*) FROM pg_constraint WHERE conname = 'announcement_fictitious_name_nonprod'` = 0.
+  - **M2-37 vérifie au déploiement, dans les deux sens** (P4) : `SELECT count(*) FROM pg_constraint WHERE conname = 'announcement_fictitious_name_nonprod'` vaut 0 en production, et 1 en staging.
+- **M2-37, procédure d'exploitation** : comment retirer la contrainte d'une base de production qui l'aurait reçue par erreur, une fois l'étiquette corrigée. Le callback ne fait qu'ajouter la contrainte : il ne la retire jamais. Commande : `ALTER TABLE announcement DROP CONSTRAINT announcement_fictitious_name_nonprod;`, lancée sans historique (`PSQL_HISTORY=/dev/null`) et inscrite au journal d'exploitation.
 
 ## 4. Organisation du code
 
@@ -386,6 +422,7 @@ En-tête `Location: /api/v1/publisher/announcements/{id}`, `Cache-Control: no-st
 ```
 
 - `withdrawalUrl` n'est renvoyé **qu'ici** (et à la régénération, M2-19). Le portail l'affiche une fois, avec la consigne de le remettre à la famille (ADR 0003, R7). Il n'est jamais journalisé.
+- **Masquage (P2)** : `toString()` de la réponse et de la vue rend `<redacted>` pour `withdrawalUrl` et `deceasedName`.
 - `publicUrl` et `withdrawalUrl` sont construits avec `janaza.public-base-url` (`JANAZA_PUBLIC_BASE_URL`, obligatoire, `https` en staging et en production ; `http://localhost:4321` en local et en e2e).
 - `deceasedName` n'est présent que si `now < name_expires_at` (composant de la section 7).
 
@@ -446,7 +483,16 @@ En-tête `Location: /api/v1/publisher/announcements/{id}`, `Cache-Control: no-st
 
 **Backend** (`announcement/`, Testcontainers, horloge fixe ; noms `Fictif …`) :
 - **Migration** (`AnnouncementTableTests`) : un test par ligne des tableaux de la section 2.1, plus les changements d'heure. Chaque violation est provoquée avec un nom fictif unique (« Fictif Contrainte »). L'exception reçue par le code ne contient ni « Failing row » ni ce nom (ADR 0003, point 1).
-- **Garde hors production** : la contrainte existe sous `JANAZA_ENVIRONMENT=test` ; le customizer n'ajoute pas `db/nonprod` en `production` (test unitaire) ; démarrage refusé sans `JANAZA_ENVIRONMENT`, ou avec `production` et le projet `janaza-test`.
+- **Garde hors production** : la contrainte existe sous `JANAZA_ENVIRONMENT=test` ; le customizer n'ajoute pas `db/nonprod` en `production` (test unitaire).
+- **Démarrage refusé** (P4, tests unitaires de la validation des propriétés) :
+  - sans `JANAZA_ENVIRONMENT` ;
+  - `production` avec `janaza-test` ou avec `janaza-staging` ;
+  - `staging` avec `janaza-prod` ;
+  - `local` avec `janaza-prod` ;
+  - `e2e` avec `JANAZA_PUBLIC_BASE_URL=https://janaza.invalid` ;
+  - `production` avec `http://localhost:4321`.
+- **Déclencheur (P7)** : un test par cas du second passage de la section 2.1 (version du texte, `published_at`, autre publisher, `publisher_id` à `NULL`).
+- **Audit** : `AuditAction` reste égale à la liste de `audit_log_action_check` ; chaque `AuditField` d'`ANNOUNCEMENT` et de `REPORT` existe dans sa table.
 - `C2 publishes anonymously by default` : sans `consentName`, `deceased_display` nul, `consent_name` faux.
 - `C2 refuses a name without consent` : 400 sur `deceasedName`, rien d'écrit, la valeur n'est pas dans la réponse.
 - `C1 publishes with a consented name` : ligne, audit avec `deceased_display` dans les champs et sans la valeur, `consent_text_version = "2026-10-28"`.
@@ -456,7 +502,7 @@ En-tête `Location: /api/v1/publisher/announcements/{id}`, `Cache-Control: no-st
 - `E1 test mode writes no announcement` : `count(*)` d'`announcement` inchangé, `test_announcement_at` posé, une ligne d'audit, aucun événement, `notification` sans clé `deceasedName`. Refus d'un nom non fictif en mode essai, y compris avec `JANAZA_ENVIRONMENT=production` (test unitaire du validateur).
 - `short_id` : 10 caractères base62 ; collision simulée (générateur injecté) → nouvel essai ; trois collisions → 500 sans détail.
 - Jeton de retrait : 22 caractères base64url dans `withdrawalUrl`, empreinte SHA-256 en base, jeton absent des journaux capturés.
-- **Journaux** : au niveau `TRACE` racine, ni « Fictif Journal-Secret » ni le jeton n'apparaissent dans les journaux d'une publication réussie, d'un 400 ou d'une violation de contrainte.
+- **Journaux** (P2) : au niveau `TRACE` racine, ni « Fictif Journal-Secret » ni le jeton n'apparaissent dans les journaux d'une publication réussie (réponse 201 avec `withdrawalUrl` comprise), d'un 400 ou d'une violation de contrainte.
 - Parité de la section 5.3 et parité des échéances (section 6).
 - Kover : 100 % sur `announcement.rules` et `announcement.lifecycle`.
 

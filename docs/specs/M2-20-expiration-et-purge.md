@@ -10,6 +10,10 @@
   - verrou `pg_try_advisory_xact_lock` ;
   - diagnostic d'échec sans message (types, `SQLState`, contrainte, table, première ligne de notre code).
 - **Points de revue repris** : S3 (la purge des signalements existe avant qu'un environnement soit joignable depuis Internet) ; S1 côté job ; couverture de 100 % avec des seuils Kover par paquet (M2-12).
+- **Revue privacy du 2026-10-31** (`docs/legal/sprint-3-specs-annonces.md`) appliquée :
+  - P3 : la ligne publisher purgée est supprimée 12 mois après sa purge (décision par défaut du lead, que le fondateur peut changer) ;
+  - P4 : horloge pilotée impossible sur un hôte déployé ;
+  - P11 : l'UUID d'un publisher dans un journal est un identifiant pseudonyme.
 
 ## 1. Périmètre
 
@@ -22,6 +26,7 @@ Un passage horaire, idempotent : un passage manqué est rattrapé par le suivant
 | 3 | Journal privé | ligne purgée supprimée **12 mois après la date de prière** ; ses signalements et notifications partent en cascade | points 6 et 7 |
 | 4 | Signalements | commentaire effacé à `expires_at`, ou 30 jours après la décision pour une fiche ; ligne supprimée 12 mois après sa création | point 7, amendement du 2026-10-29 |
 | 5 | Publishers | personne de référence et code effacés à la révocation (filet), à l'échéance de la vérification, quand le compte a été supprimé, ou 30 jours après un code jamais utilisé | point 7 |
+| 5b | Publishers purgés | ligne pseudonyme supprimée **12 mois après `purged_at`** ; `announcement.publisher_id` passe à `NULL` | point 7 (P3) |
 | 6 | Journal d'audit | lignes de plus de 12 mois supprimées | point 8 |
 | 7 | Notifications internes | supprimées 90 jours après leur création | spec M2-18-M2-19, section 8 |
 
@@ -149,7 +154,24 @@ WHERE id IN (
 RETURNING id;
 ```
 
-Audit `PUBLISHER_PURGED` (acteur `SYSTEM`) par ligne. La ligne reste, pseudonyme, pour l'audit et pour le journal privé des annonces.
+Audit `PUBLISHER_PURGED` (acteur `SYSTEM`) par ligne. La ligne reste, pseudonyme, 12 mois (étape 5b).
+
+### 3.5b Étape 5b — lignes publisher purgées (P3)
+
+```sql
+DELETE FROM publisher
+WHERE id IN (
+    SELECT id FROM publisher
+    WHERE purged_at IS NOT NULL AND purged_at <= :cutoff12Months
+    ORDER BY id LIMIT 500 FOR UPDATE SKIP LOCKED)
+RETURNING id;
+```
+
+- Audit `PUBLISHER_DELETED` (acteur `SYSTEM`) par ligne.
+- `announcement.publisher_id` passe à `NULL` (`ON DELETE SET NULL`). Le déclencheur d'`announcement` l'autorise : après la publication, `publisher_id` ne peut que devenir `NULL` (M2-16, P7). Le journal privé se lit par `organization_id`.
+- Les lignes d'audit de ce publisher ont alors plus de 12 mois et sont supprimées par l'étape 6.
+- Vérifié le 2026-10-31 sur l'image : la suppression d'un publisher purgé depuis 13 mois, cité par une annonce vivante et par une annonce retirée et purgée, réussit. Les deux annonces restent, avec `publisher_id` à `NULL`.
+- On perd au-delà de ces 12 mois l'historique « qui a vérifié ce publisher, et quand ». La fiche de l'organisation garde son `verified_at` et son `verified_by`.
 
 ### 3.6 Étape 6 — journal d'audit
 
@@ -177,7 +199,7 @@ WHERE id IN (SELECT id FROM internal_notification WHERE created_at <= :cutoff90D
 
 - Une ligne `INFO` par passage : `retention.pass namesEnded=1 expired=2 privateLogDeleted=0 reportCommentsPurged=3 reportsDeleted=0 publishersPurged=0 auditDeleted=0 notificationsDeleted=0 skipped=0 durationMs=41`. Des nombres seulement.
 - Échec d'une étape : `retention.step <name> failed: <diagnosis>` en `ERROR`, avec le diagnostic de StageKamp (types d'exception, `SQLState`, contrainte, table, première ligne de `be.mazipro.`), **jamais le message ni le DETAIL**.
-- Ligne sautée après la reprise une par une : `retention.step <name> skipped row <uuid>: <diagnosis>`. L'UUID interne d'une annonce, d'un signalement ou d'un publisher n'est pas une donnée personnelle, et l'exploitation en a besoin. Jamais un identifiant de compte (ADR 0004, point 9).
+- Ligne sautée après la reprise une par une : `retention.step <name> skipped row <uuid>: <diagnosis>`. L'UUID d'une annonce, d'un signalement ou d'un publisher est un **identifiant pseudonyme**, jamais un identifiant de compte (ADR 0004, point 9), utile à l'exploitation. Les journaux du conteneur sont gardés au plus N jours : M2-37 fixe N (la revue des ADR propose 7 jours) et l'inscrit au registre (ligne T8) (P11).
 - Aucune valeur de colonne n'est journalisée, à aucun niveau.
 
 ## 5. Couverture (100 %)
@@ -221,6 +243,7 @@ StageKamp ne pilote pas l'horloge en e2e : ses tests calculent des dates relativ
   - route interne, donc jeton interne exigé (spec M2-18-M2-19, section 7.1) ;
   - bean absent hors `e2e` ;
   - l'environnement `e2e` exige un projet Firebase de test (spec M2-16-M2-17, section 3.1) : une configuration de production marquée `e2e` ne démarre pas ;
+  - **P4** : l'environnement `e2e` exige aussi que `JANAZA_PUBLIC_BASE_URL` vise `localhost` ou `127.0.0.1` (même section). Une instance déployée sert une adresse publique en `https` : elle ne peut pas être `e2e`. L'horloge pilotée n'existe donc que sur un poste local ou en CI ;
   - un `WARN` au démarrage : « test clock enabled (e2e environment) ».
 - Tout ce qui lit l'horloge injectée avance : validations, vues, job, limites de débit, et aussi la vérification des jetons Firebase (`exp`, `iat`). L'e2e signe donc ses jetons à l'heure pilotée (spec M2-23, section 2). Le cache des clés publiques expire et se recharge depuis le faux serveur de clés.
 - L'horloge de la base ne bouge pas. Seul le déclencheur d'`audit_log` s'en sert, d'où la double borne de la section 3.6. Les tests e2e de l'étape 6 insèrent des lignes d'audit déjà anciennes, ce que le déclencheur permet.
@@ -240,6 +263,7 @@ StageKamp ne pilote pas l'horloge en e2e : ses tests calculent des dates relativ
 - Une annonce retirée (déjà purgée) n'est pas retouchée par l'étape 2.
 - Signalements : fiche à 90 jours moins une minute, 90 jours, 90 jours plus une heure ; fiche décidée il y a 29 et 30 jours ; annonce à son `expires_at` ; suppression à 12 mois moins un jour et à 12 mois.
 - Publishers : vérification échue ; compte supprimé (`DELETE FROM account`) ; code jamais utilisé, 29 puis 30 jours après son échéance ; ligne révoquée non purgée (filet).
+- **Publishers purgés (P3)** : ligne supprimée à `purged_at` + 12 mois, gardée la veille ; une annonce qui la cite garde sa ligne, avec `publisher_id` à `NULL` ; une ligne d'audit `PUBLISHER_DELETED`.
 - Audit : ligne insérée 13 mois avant l'horloge de la base supprimée ; ligne récente gardée, même avec une horloge de test avancée de 2 ans (l'étape n'échoue pas).
 - Notifications : 90 jours.
 - **Robustesse** : une ligne rendue impossible à purger (déclencheur de test ajouté dans le test, qui refuse une ligne précise) n'empêche pas les 600 autres d'un même passage d'être traitées ; le passage journalise `skipped row <uuid>` sans valeur. Une étape qui lève une exception n'empêche pas les suivantes.
@@ -254,6 +278,7 @@ StageKamp ne pilote pas l'horloge en e2e : ses tests calculent des dates relativ
 ## 11. Hors périmètre
 
 - Suppression des comptes inactifs (12 mois, avertissement à 11 mois) et suppression chez Firebase : M2-31.
+- **Pour M2-31 (P3)** : la suppression d'un compte purge la personne de référence de ses lignes publisher **dans la même transaction**. L'étape 5 du job reste le filet.
 - Lignes `delivery` et signaux aux téléphones : M2-32 (section 6).
 - Fichier de rejeu, sonde d'exploitation, procédure de restauration : M2-38 (section 7).
 - Suppression des `checklist_share` (M3-06) et des `checklist_usage` (avec leur table) : leurs tâches ajouteront une étape.

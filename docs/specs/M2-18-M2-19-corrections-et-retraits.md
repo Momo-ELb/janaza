@@ -8,6 +8,12 @@
   - S10 : identifiant court, même réponse pour tout identifiant inconnu ;
   - S4 : limites séparées par type de cible, contact de l'équipe sur un 429. Le point est rangé en M2-21 dans les milestones, mais il est traité ici, pour que le paquet `report/` ne soit modifié que par une tâche ;
   - M2-18 : `@JsonSetter(nulls = FAIL)` vérifié avant les premiers corps PATCH.
+- **Revue privacy du 2026-10-31** (`docs/legal/sprint-3-specs-annonces.md`) appliquée :
+  - P2 : corps du PATCH et du lien masqués, tests au niveau `TRACE` ;
+  - P5 : filtre interne dans la chaîne de sécurité, même constante que la règle `permitAll` ;
+  - P6 : portée par l'organisation qui publie ;
+  - P9 : seau « annonce » réservé aux annonces vivantes ;
+  - P12 : commentaire écrit après la fin du nom.
 
 ## 1. Périmètre
 
@@ -34,10 +40,13 @@ Toutes les écritures passent par `AnnouncementTransitions` (`announcement/lifec
   - Chaque champ y devient `Absent`, `Null` ou `Value(v)`. Toutes les erreurs sont groupées : propriété inconnue, mauvais type JSON, `null` refusé, valeur invalide. Le même procédé lit déjà `ReportRequest.type` (M2-14, D4).
   - La documentation OpenAPI vient d'une classe de description (`@Schema(implementation = AnnouncementPatchDocument::class)`), qui marque `estimatedTime` et `ceremonyLanguage` comme `nullable` et les autres comme non nullables.
 - `{}` ne change rien et répond 200.
+- **Masquage (P2)** : le `ObjectNode` ne sort jamais de `AnnouncementPatch.parse`. Aucune exception ne le cite, ni le texte JSON reçu. Le résultat de l'analyse a un `toString()` qui rend `<redacted>` pour `deceasedName`. Le corps lu par Spring n'est pas journalisé (niveaux verrouillés à `INFO`, M2-14).
 
 ## 3. Corrections et report (M2-18)
 
 `PATCH /api/v1/publisher/announcements/{id}` (annonce d'une organisation dont le compte est publisher actif) et `PATCH /api/v1/admin/announcements/{id}` (équipe). Même service, l'acteur change : `PUBLISHER` ou `ACCOUNT`.
+
+**Portée d'un publisher (P6)** : toutes les routes publisher de ce document (sections 3 à 6) choisissent l'annonce par `announcement.organization_id`, **jamais par `mosque_id`**. Une mosquée ne voit, ne corrige, ne rend anonyme ni ne retire l'annonce qu'une pompe funèbre a publiée pour une prière dans ses murs : elle reçoit 404.
 
 ```json
 { "prayerDate": "2026-12-04", "prayer": "ASR", "estimatedTime": null }
@@ -130,6 +139,7 @@ Les pages publiques lisent l'API par le réseau interne de Compose (ADR 0005, po
 Ces routes sont sous `/api/v1/internal/**` :
 - Spring Security les laisse passer sans jeton Firebase (M2-15, section 4.1) ;
 - un filtre `InternalRouteFilter` exige l'en-tête `X-Janaza-Internal-Token` égal à `janaza.internal-token` (`JANAZA_INTERNAL_TOKEN`). La comparaison est en temps constant (`MessageDigest.isEqual` sur les octets) ;
+- **P5** : le filtre est **dans la chaîne de sécurité, avant l'autorisation**. Il utilise la **même constante** `INTERNAL_PATHS` que la règle `permitAll` (M2-15, section 4.1). Aucun test de préfixe sur l'URI brute : ce que Spring Security laisse passer comme route interne est exactement ce que le filtre garde ;
 - en-tête absent ou faux : **404 `/problems/not-found`**, identique à celui d'une route inconnue, sans `WWW-Authenticate`. Rien ne révèle que la route existe ;
 - `JANAZA_INTERNAL_TOKEN` est **obligatoire**, 32 caractères au moins. Le backend ne démarre pas sans lui. devops :
   - `bootstrap.sh` le génère dans `infra/.env`, comme `POSTGRES_PASSWORD` ;
@@ -139,8 +149,12 @@ Ces routes sont sous `/api/v1/internal/**` :
 - l'en-tête n'est jamais journalisé. Corps limités à 1 024 octets ;
 - pas de limite de débit dans le backend : Astro est le seul client. La limite est celle du reverse proxy par adresse IP, en mémoire, sur les pages `/{shortId}` et `/retrait/…` (ADR 0005, point 1 ; M2-37). Une limite globale dans le backend permettrait à un seul client de bloquer toutes les pages ;
 - OpenAPI : schéma de sécurité `internalToken` (clé d'API dans l'en-tête) sur ces opérations.
+- **M2-37** (P5), à reporter dans les milestones :
+  - le port du backend n'est pas publié sur l'hôte en production ;
+  - le reverse proxy refuse `/api/v1/internal` et ses variantes depuis l'extérieur (barre finale, double barre, encodage, paramètre de chemin), ce qui se vérifie à la mise en service ;
+  - une procédure décrit la rotation de `JANAZA_INTERNAL_TOKEN` (backend et Astro redémarrés ensemble, en journée).
 
-Le jeton du lien de retrait va **dans le corps**, jamais dans l'URL de l'API : aucune trace d'URL (Sentry, journal d'un proxy) ne peut le garder.
+Le jeton du lien de retrait va **dans le corps**, jamais dans l'URL de l'API : aucune trace d'URL (Sentry, journal d'un proxy) ne peut le garder. Le corps `{ "token" }` des deux routes a un `toString()` qui rend `<redacted>` (P2).
 
 ### 7.2 `POST /api/v1/internal/withdrawals/preview` — ce que montre la page, sans rien changer
 
@@ -234,6 +248,8 @@ WHERE announcement_id = :announcementId AND purged_at IS NULL;
 
 La décision de l'équipe sur un signalement d'annonce efface aussi son commentaire (M2-21, section 7). Vérifié sur l'image le 2026-10-31 : après la purge, aucun commentaire ne contient le nom fictif de l'annonce.
 
+**Limite (P12)** : un commentaire écrit **après** la fin du nom, le masquage ou l'anonymisation vit jusqu'à la décision de l'équipe ou l'expiration de l'annonce, 7 jours au plus. La phrase de l'ADR 0003 (amendement du 2026-10-29) est corrigée en ce sens. Consigne pour M2-28 : l'équipe décide les signalements d'annonce en premier.
+
 ## 10. Signalements d'annonce (M2-19, C6, S10, S4)
 
 ### 10.1 Cible
@@ -265,9 +281,10 @@ Sans nom visible (annonce anonyme, ou nom déjà effacé au lendemain de la pri�
 ### 10.3 Limites globales par type de cible (S4)
 
 - `ReportGlobalLimitFilter` tient **deux seaux** de 60 requêtes par minute :
-  - « annonce » : le corps est un objet JSON qui a la propriété `announcementShortId` au premier niveau ;
-  - « fiche » : tout le reste, corps illisible, trop grand ou d'un autre type compris.
-- Chaque requête compte, même invalide (amendement M2-14, point 5).
+  - « annonce » : le corps est un objet JSON dont `announcementShortId`, au premier niveau, **désigne une annonce publiée et vivante** (`SELECT 1 FROM announcement WHERE short_id = :shortId AND status = 'PUBLISHED' AND :now < expires_at`, par l'index unique) ;
+  - « autre » : tout le reste, identifiants inconnus ou inventés compris (P9), corps illisible, trop grand ou d'un autre type.
+- Un script qui envoie des identifiants au bon format mais inventés ne vide donc plus le seau des familles. Une attaque qui vise de vraies annonces suppose d'en avoir reçu les liens.
+- Chaque requête compte une fois, même invalide (amendement M2-14, point 5). La limite par IP du reverse proxy (M2-37) reste la première barrière.
 - Le filtre lit au plus 4 097 octets en mémoire pour classer la requête, puis rejoue ces octets à la suite de la chaîne. `RequestBodyLimitFilter` répond toujours 413 au-delà de 4 096.
 - Un flot de signalements de fiches ne bloque donc plus la demande urgente d'une famille.
 - Un 429 de `/api/v1/reports` porte l'extension `teamContact` : `{ "email": "<JANAZA_TEAM_CONTACT_EMAIL>" }`, plus `Retry-After` (S4).
@@ -292,13 +309,19 @@ Sans nom visible (annonce anonyme, ou nom déjà effacé au lendemain de la pri�
   - jeton inconnu, mal formé, d'une annonce retirée ou expirée (horloge après `expires_at`) → même 404, octet pour octet hors `instance` ;
   - après une régénération, l'ancien jeton → 404 et le nouveau marche.
 - **Routes internes** : sans en-tête, avec un mauvais en-tête, avec un jeton Firebase valide mais sans en-tête → 404 identique à une route inconnue. Démarrage refusé sans `JANAZA_INTERNAL_TOKEN`, ou avec 31 caractères.
+- **Variantes de chemin (P5)**, sans l'en-tête : `/api/v1/internal`, `/api/v1/internal/`, `/api/v1/internal/withdrawals/`, `/api/v1/internal/announcements/AbCdEfGhIj/` (M2-21), `/api/v1//internal/withdrawals`, `/api/v1/%69nternal/withdrawals` et `/api/v1/internal;x=1/withdrawals` ne répondent jamais 200 : 404, ou 400 du pare-feu. Avec l'en-tête, les variantes avec barre finale ne contournent rien non plus (même réponse que la route canonique, ou 404).
+- **Portée (P6)** : une pompe funèbre publie pour la mosquée M ; le publisher de M reçoit 404 sur le PATCH, l'anonymisation, le retrait et la régénération du lien de cette annonce.
 - **Signalements** :
   - `NAME_WITHOUT_CONSENT` sur une annonce nommée → nom effacé dans la même transaction, audit `PUBLIC_REPORT`, deux notifications `NAME_MASKED` ; sur une annonce anonyme → une notification `ANNOUNCEMENT_REPORTED` ;
   - identifiant court inconnu, retiré, expiré → même 400 ;
   - `expires_at` du signalement = celui de l'annonce ;
-  - 61e signalement d'annonce en une minute → 429 avec `teamContact` et `Retry-After`, alors qu'un signalement de fiche passe encore, et inversement.
+  - 61e signalement d'annonce en une minute → 429 avec `teamContact` et `Retry-After`, alors qu'un signalement de fiche passe encore, et inversement ;
+  - **P9** : 100 signalements avec des identifiants courts bien formés mais inconnus comptent dans le seau « autre » ; un signalement sur une vraie annonce passe encore.
 - **Notifications** : aucune colonne de texte libre (test de la liste exacte des colonnes, comme pour `report`) ; leur contenu ne contient jamais le marqueur ni le nom.
-- **Journaux** : au niveau `TRACE` racine, ni le nom fictif, ni le commentaire, ni le jeton de retrait, ni l'en-tête interne n'apparaissent, y compris sur un 400, un 404 interne et un 409.
+- **Journaux (P2)** : au niveau `TRACE` racine, ni le nom fictif, ni le commentaire, ni le jeton de retrait, ni l'en-tête interne n'apparaissent. Cas couverts :
+  - un PATCH 200 et un PATCH 400, avec `deceasedName` ;
+  - les deux routes internes, avec un jeton de retrait valide et avec un jeton inconnu ;
+  - un 404 interne et un 409.
 
 **`OpenApiDocumentTests`** : les nouvelles routes ; `internalToken` sur les routes internes ; `PATCH` documente `estimatedTime` et `ceremonyLanguage` comme nullables, les autres non ; 429 de `/api/v1/reports` avec `teamContact`.
 

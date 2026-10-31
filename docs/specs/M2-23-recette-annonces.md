@@ -3,6 +3,11 @@
 - **Tâche** : M2-23 (1,5 DJ). Agents : `tester` (e2e, 1 DJ), `privacy-officer` et `tech-lead` (revues, 0,5 DJ à eux deux), `devops` (motifs des journaux dans `e2e.yml`). C'est la **porte de la diffusion** : `ANNOUNCEMENT_BROADCAST_ENABLED` ne pourra passer à `true` (M2-32) que si cette recette est verte (`CLAUDE.md`, ADR 0004, point 1).
 - **Exigences** : C1 à C6, E1, E3, N5, N9, N16, ADR 0003 (pré-mortem 1 : test canari ; pré-mortem 7 : horloge pilotée), ADR 0004 (point 1), ADR 0005 (point 3).
 - **Dépend de** : M2-15 à M2-21 fusionnés sur `sprint-3`, avec la partie backend de l'horloge pilotée (spec M2-20, section 8).
+- **Revue privacy du 2026-10-31** (`docs/legal/sprint-3-specs-annonces.md`) appliquée :
+  - P1 : ligne du canari « UUID jamais dans le flux public » ;
+  - P2 : motif `+3200` dans les journaux ;
+  - P13 : conditions avant la première donnée réelle (section 7) ;
+  - liste de la revue (section 5) complétée.
 - **Reprise de StageKamp** : harnais Playwright, fixtures et nettoyage (`e2e/support/fixtures.ts`, `db.ts`), signature de jetons de test (`firebase.ts`), attente d'un passage périodique par sondage (`alerts-api.ts`, `ALERT_TIMEOUT_MS`). StageKamp ne pilote pas l'horloge : ses tests calculent des dates relatives au présent.
 
 ## 1. Pile de l'e2e
@@ -31,7 +36,7 @@
 
 ## 3. Scénarios e2e (`e2e/tests/time/` et `e2e/tests/api/`)
 
-Données : mosquée `E2E …` ; publisher confirmé (fixtures SQL : `test_announcement_at` et `trusted_at` posés) ; admin `e2e-admin-<run>` ; noms `Fictif <lettres aléatoires>`, sans chiffre (format du nom).
+Données : mosquée `E2E …` ; publisher confirmé (fixtures SQL : `test_announcement_at` et `trusted_at` posés) ; admin `e2e-admin-<run>` ; noms `Fictif <lettres aléatoires>`, sans chiffre (format du nom) ; téléphones de référence `+3200…` (P2).
 
 Nettoyage (`e2e/support/db.ts`), dans cet ordre, car `announcement.organization_id` et `mosque_id` n'ont pas de cascade :
 1. annonces des organisations `E2E %` (leurs signalements et notifications partent en cascade) ;
@@ -77,13 +82,14 @@ Les scénarios `time` reprennent leurs annonces à partir de l'heure pilotée. I
 | Canal | Règle |
 | --- | --- |
 | Réponses du flux public `GET /api/v1/announcements` (toutes les pages, à chaque étape) | **jamais** |
+| **UUID des annonces A à D** (P1) | **jamais** dans le flux public : ni dans le corps, ni dans le curseur décodé en base64url (texte ou 16 octets) |
 | Page interne, routes publisher et admin | seulement avant `name_expires_at` de l'annonce, et jamais pour B après le masquage, ni pour C après le retrait |
 | Toutes les réponses après l'heure de fin du nom de A et de D | **jamais** (page, journal privé, admin, notifications) |
 | `audit_log` (toute la table, en texte) | **jamais** |
 | `report.comment` | aucune ligne ne contient `Zorbec` après le retrait de C (S1) |
 | `internal_notification` (toute la table, en texte) | **jamais** (aucune colonne de texte, vérifié quand même) |
 | Messages reçus par le faux FCM | **aucun message** (C3-off) |
-| Journaux de **tous** les conteneurs de la pile (`backend`, `db`, `firebase-keys`, `fcm`) | **jamais** : devops ajoute `Zorbec` aux motifs de l'étape « No token, UID, e-mail or deceased name in the backend logs » d'`e2e.yml`, et étend l'étape à tous les services (elle couvre déjà `Fictif` et `E2E-COMMENT-`) |
+| Journaux de **tous** les conteneurs de la pile (`backend`, `db`, `firebase-keys`, `fcm`) | **jamais** : devops ajoute `Zorbec` et `+3200` (téléphones de référence, P2) aux motifs de l'étape « No token, UID, e-mail or deceased name in the backend logs » d'`e2e.yml`, et étend l'étape à tous les services (elle couvre déjà `Fictif` et `E2E-COMMENT-`) |
 
 **Hors du canari de ce sprint**, ajoutés à leur arrivée (règle du pré-mortem 1 : « puis à chaque nouveau canal ») : `<head>` et en-têtes de la page Astro (M2-29), `.ics` (M2-29, M3-11), messages FCM avec contenu (M2-32), emails du faux Brevo (M2-33), événements du faux Sentry (M2-38).
 
@@ -100,6 +106,17 @@ Les scénarios `time` reprennent leurs annonces à partir de l'heure pilotée. I
 8. **Garde hors production** : présente en `local`, `test` et `e2e`, absente en `production`.
 9. Consentement de l'article 9 : décision de la spec M2-15 (section 2.2) acceptée ou amendée.
 10. Registre des traitements (brouillon) : annonces, publishers, signalements d'annonce, journal d'audit, notifications internes.
+11. Constats de `docs/legal/sprint-3-specs-annonces.md` :
+    - **P1** : aucune route sans compte ne renvoie l'UUID d'une annonce ni son heure de création ; curseur public chiffré ;
+    - **P2** : `toString()` masqués et tests `TRACE` ;
+    - **P3** : `verification_kind` et `verification_number`, et suppression des lignes publisher purgées ;
+    - **P4** : environnement lié au projet Firebase exact et à l'adresse publique ;
+    - **P5** : filtre interne sur la même constante que la règle `permitAll`, variantes de chemin testées ;
+    - **P6** : portée par `organization_id` ;
+    - **P7** : preuve du consentement immuable ;
+    - **P8** : liste fermée des actions ;
+    - **P9** : seau « annonce » réservé aux annonces vivantes ;
+    - **P11** : formulation du journal du job.
 
 ## 6. Revue `tech-lead`
 
@@ -112,13 +129,28 @@ Les scénarios `time` reprennent leurs annonces à partir de l'heure pilotée. I
 7. Aucune dépendance ajoutée sans entrée dans `docs/VERSIONS.md`.
 8. Les points de revue du sprint 3 sont fermés dans le tableau des milestones (le lead met à jour).
 
-## 7. Critère de sortie
+## 7. Conditions avant la première donnée réelle (P13)
+
+Elles ne bloquent pas la sortie de M2-23. Elles bloquent la première personne réelle, la première annonce réelle et l'ouverture de la bêta. Le lead les reporte dans le tableau des points de revue des milestones.
+
+| Condition | Tâche qui la remplit | Vérifiée par |
+| --- | --- | --- |
+| **Aucune personne réelle ne se connecte avant `DELETE /me`** (suppression du compte et suppression chez Firebase). La démonstration du portail aux mosquées (sprint 4) se fait sur la pile locale, avec des comptes fictifs. Décision par défaut du lead, que le fondateur peut changer | M2-31 | M2-39 |
+| **Pas de case de consentement de l'article 9 dans le portail** jusqu'à l'avis de l'avocat (question A de la revue). Les comptes de tous les environnements restent fictifs d'ici là. La notice d'information du portail est affichée avant la saisie du code d'invitation. Décision par défaut du lead | M2-24, L-01 | privacy-officer |
+| **Comptes sans rôle ni consentement** : consentement enregistré dans la requête qui crée un compte d'abonné, ou suppression après 24 heures | M2-31 | tests de M2-31 |
+| **Texte de la case de consentement au nom validé** (L-01), avec une nouvelle version avant la première annonce réelle. `"2026-10-28"` reste la version provisoire | L-01, puis la tâche qui change `ConsentText.CURRENT_VERSION` | privacy-officer |
+| **N9 (retrait traité en moins d'une heure en journée)** : un signalement `WITHDRAWAL_REQUEST` alerte l'équipe, par les emails de M2-33 lus dans `internal_notification`, ou par une vérification manuelle planifiée | M2-33, ou consigne d'exploitation | M2-39 |
+| **Sonde de M2-38** : elle alerte aussi quand la ligne `retention.pass` compte `skipped > 0` | M2-38 | devops |
+| **Journaux du conteneur gardés N jours au plus** (N fixé en M2-37, 7 jours proposés), inscrits au registre (T8) | M2-37 | privacy-officer |
+| **Vérification du déploiement dans les deux sens** (contrainte des noms fictifs absente en production, présente en staging), procédure pour la retirer, port du backend non publié, variantes de `/api/v1/internal` refusées au proxy, rotation de `JANAZA_INTERNAL_TOKEN` | M2-37 | M2-39 |
+
+## 8. Critère de sortie
 
 - Tous les scénarios de la section 3 et le canari sont verts **deux fois de suite** sur la pile e2e locale, et une fois en CI (`e2e.yml`).
 - Les revues des sections 5 et 6 sont écrites, et leurs constats bloquants corrigés.
 - Le lead note dans `docs/milestones/M0-M3.md` que la diffusion peut être activée en M2-32. Le drapeau reste `false` par défaut dans tous les fichiers de configuration jusqu'à la fin de M2-35.
 
-## 8. Hors périmètre
+## 9. Hors périmètre
 
 - e2e navigateur (page Astro, publication chronométrée) : M2-30.
 - Diffusion, accusés de réception, repli email, heures silencieuses : M2-35.

@@ -5,6 +5,14 @@
 - **Dépend de** : rien dans le sprint 3. M2-16 à M2-21 dépendent de cette tâche (table `audit_log`, rôles, refus par défaut).
 - **Reprise de StageKamp** (ADR 0001) : paquet `account/` (`AccountRepository.lockOrCreate` et `lock`, `AccountController`, `AccountWebConfiguration`), `V10__create_account.sql` et `V11__account_last_active.sql`, spec `StageKamp/docs/specs/M1-08-auth-follows.md` (création du compte à la première requête authentifiée, aucun identifiant de compte dans les routes `/me`). Les abonnements, les appareils, `PATCH /me` et `DELETE /me` de StageKamp arrivent avec M2-31 et M2-32.
 - **Point de revue repris** (revue `tech-lead` du sprint 1) : `SecurityConfiguration` passe en refus par défaut, et l'e2e remplace `expectAuthenticatedNotFound` sur `GET /me` par le résultat exact (200).
+- **Revue privacy du 2026-10-31** (`docs/legal/sprint-3-specs-annonces.md`) appliquée :
+  - P2 : `toString()` masqués, test au niveau `TRACE` ;
+  - P3 : `verification_kind` et `verification_number` à la place du texte libre ;
+  - P5 : une seule constante pour les routes internes ;
+  - P8 : liste fermée des actions, champs tirés d'une liste par cible ;
+  - P14 : exemples manifestement fictifs ;
+  - P10 : rectification de la personne de référence renvoyée à M2-27b ;
+  - conditions des décisions 5.1 et 5.2 (sections 2.1, 2.2 et 5.3).
 
 ## 1. Périmètre
 
@@ -32,16 +40,29 @@ Règles du code :
 - À la saisie : majuscules, tirets et espaces ignorés, `I` et `L` lus `1`, `O` lu `0` (décodage de Crockford). Une personne au téléphone ne confond donc pas deux caractères.
 - Seule son empreinte SHA-256 (hex) est stockée (`invitation_code_hash`). Le code n'est jamais journalisé.
 - Valable **72 heures**. L'admin peut en créer un nouveau, ce qui annule le précédent.
-- Limite de débit : 5 essais par compte et par 15 minutes, 30 essais par minute au total (en mémoire, `TokenBucket`). Avec 60 bits, une recherche exhaustive est exclue.
+- Limite de débit : 5 essais par compte et par 15 minutes, 30 essais par minute au total. Avec 60 bits, une recherche exhaustive est exclue.
+  - Les seaux sont en mémoire (`TokenBucket`). Le seau par compte est indexé par l'UUID du compte, dans une table bornée comme celle de `ReportRateLimiter`.
+  - Ni la clé ni le compte ne sont jamais journalisés.
+- Un code ne se renouvelle que sur une ligne **jamais rattachée** (statuts `INVITED` et `INVITATION_EXPIRED`). Une ligne dont le compte a été supprimé n'est pas réutilisée : l'équipe crée un nouveau publisher. Une ligne n'est donc rattachée qu'une fois.
 
 Pendant le même appel, la personne fait l'annonce d'essai avec l'équipe (M2-17, E1), puis l'admin pose `trusted_at`.
+- **Condition de la revue privacy** (5.2, point 3) : `trusted_at` ne se pose que si l'annonce d'essai a été faite **par le compte que la personne vient de rattacher**, c'est-à-dire si `test_announcement_at` est postérieur à l'heure de la ligne `PUBLISHER_LINKED` d'`audit_log` (section 5.3). Aucune colonne de plus.
+- Si quelqu'un d'autre a utilisé le code, la vraie personne reçoit le 400. L'équipe révoque alors la ligne et recrée le publisher.
 
 ### 2.2 Consentement de l'article 9 : pas pour un compte publisher, demandé avant le premier abonnement
 
 - L'ADR 0003 (point 9) demande le consentement explicite parce que suivre une mosquée, ou avoir un compte d'abonné, rend une conviction religieuse probable.
 - Un compte publisher ou admin est un **compte professionnel** : la personne agit pour une organisation, sur la base de l'accord de publication conclu à la vérification. Il ne demande pas ce consentement. Le portail affiche la notice d'information du portail (L-01). La DPIA traite l'inférence possible (privacy-officer).
 - Le consentement d'un abonné est demandé dans l'app **avant la connexion** (ADR 0007, point 6, inchangé). L'app l'enregistre par son premier appel authentifié. Le serveur l'exige avant toute donnée qui révèle l'inférence : abonnements et appareils (M2-31, M2-32). Les colonnes `consent_version` et `consented_at` arrivent donc avec M2-31.
-- Un publisher qui veut aussi s'abonner avec le même compte donne ce consentement à ce moment-là.
+- Un publisher qui veut aussi s'abonner avec le même compte donne ce consentement à ce moment-là, sans exception pour les publishers (M2-31, M2-32).
+
+**Décision par défaut du lead (2026-10-31), que le fondateur peut changer** : le portail reste **sans case de consentement de l'article 9** jusqu'à l'avis de l'avocat (question A de la revue privacy : base de l'article 9.2.e, ou information suffisante). D'ici là, les comptes de tous les environnements sont fictifs (règle de `CLAUDE.md`, déjà en place).
+
+**Conditions de la revue privacy** (section 5.1) :
+1. **Notice d'information dans le portail, avant la saisie du code** (M2-24, texte validé en L-01). Ce n'est pas une case de consentement. Brouillon FR de la revue, section 5.1 : « Ce portail sert à publier les annonces de janaza de votre organisation. Nous enregistrons votre nom et votre téléphone de personne de référence, le lien entre votre compte et l'organisation, et les actions faites en son nom (journal gardé 12 mois). Votre adresse email et votre connexion sont gérées par Google (Firebase), aux États-Unis. Publier pour une mosquée peut laisser deviner une conviction religieuse : ces données servent uniquement au portail, nous ne les transmettons à personne, et votre nom et votre téléphone sont effacés quand votre accès prend fin. Pour les corriger ou les effacer : [adresse vie privée]. » NL à écrire avec le texte final, puis à faire relire ; AR et TR à traduire.
+2. **Comptes sans rôle** (M2-31) : M2-31 enregistre le consentement d'abonné dans la requête qui crée un compte d'abonné, **ou** supprime après 24 heures tout compte sans rôle ni consentement, comme les orphelins Firebase.
+3. **Rien chez Google** : aucune revendication personnalisée, jamais (ni rôle, ni organisation) ; ADR 0007, point 4.
+4. Registre (ligne T5) et DPIA (L-01).
 
 ### 2.3 Colonnes du compte dans cette tâche
 
@@ -83,7 +104,7 @@ ALTER TABLE organization
 -- A verified person who publishes for a mosque or a funeral home (D2, E1, N7; ADR 0003, points 2 and 3). One row per
 -- person and organization. The reference person's name and phone are the only personal data: set to NULL with
 -- purged_at at the revocation, at the end of the verification (expires_at), when the account is deleted, or 30 days
--- after an invitation that was never redeemed (M2-20). The pseudonymous row stays for the audit and the private log.
+-- after an invitation that was never redeemed (M2-20). The pseudonymous row is deleted 12 months after purged_at (M2-20).
 CREATE TABLE publisher (
     id                     uuid PRIMARY KEY DEFAULT uuidv7(),
     organization_id        uuid NOT NULL,
@@ -94,9 +115,11 @@ CREATE TABLE publisher (
     -- E.164, as the phones of the directory.
     reference_phone        text CHECK (reference_phone ~ '^\+[1-9][0-9]{7,14}$'),
     verification_method    text NOT NULL CHECK (verification_method IN ('PHONE_CALL', 'DOCUMENT', 'IN_PERSON')),
-    -- The organization's public reference (BCE number, Moniteur belge publication), never an identity document (R19).
-    verification_reference text NOT NULL CHECK (btrim(verification_reference) = verification_reference
-                                                AND char_length(verification_reference) BETWEEN 2 AND 200),
+    -- The organization's public reference, never an identity document (R19): its enterprise number at the BCE (KBO) or
+    -- the numac of its publication in the Moniteur belge, 10 digits in both cases (the API strips dots, spaces and a
+    -- leading "BE"). No letter can enter, hence no name, nor a national register number (11 digits).
+    verification_kind      text NOT NULL CHECK (verification_kind IN ('BCE', 'MONITEUR')),
+    verification_number    text NOT NULL CHECK (verification_number ~ '^[0-9]{10}$'),
     verified_at            timestamptz NOT NULL,
     verified_by            uuid REFERENCES account (id) ON DELETE SET NULL,
     -- SHA-256 (hex) of the one-time invitation code read to the person during the verification call; the code itself
@@ -134,9 +157,17 @@ CREATE TABLE audit_log (
     -- No foreign key: the actor may be deleted. ACCOUNT: account id (the team). PUBLISHER: publisher id, which survives
     -- the deletion of the account. PUBLIC_REPORT: report id. RELATIVE_LINK and SYSTEM: none.
     actor_id       uuid,
-    action         text NOT NULL CHECK (action ~ '^[A-Z][A-Z_]{2,62}$'),
+    -- A closed list (privacy review P8): the actions of ADR 0003, point 8, through M2-21. A task that adds an action adds
+    -- it here by a migration, and to the Kotlin enumeration AuditAction, the only way the code writes one.
+    action         text NOT NULL CHECK (action IN (
+        'PUBLISHER_CREATED', 'PUBLISHER_INVITATION_RENEWED', 'PUBLISHER_LINKED', 'PUBLISHER_TEST_ANNOUNCEMENT',
+        'PUBLISHER_TRUSTED', 'PUBLISHER_REVOKED', 'PUBLISHER_PURGED', 'PUBLISHER_DELETED', 'ADMIN_GRANTED', 'ADMIN_REVOKED',
+        'ANNOUNCEMENT_PUBLISHED', 'ANNOUNCEMENT_CORRECTED', 'ANNOUNCEMENT_POSTPONED', 'ANNOUNCEMENT_REVIEWED',
+        'ANNOUNCEMENT_ANONYMISED', 'ANNOUNCEMENT_WITHDRAWN', 'ANNOUNCEMENT_EXPIRED', 'ANNOUNCEMENT_DELETED',
+        'WITHDRAWAL_LINK_REGENERATED', 'REPORT_DECIDED', 'REPORT_COMMENT_ERASED')),
     target_kind    text NOT NULL CHECK (target_kind IN ('ACCOUNT', 'PUBLISHER', 'ANNOUNCEMENT', 'REPORT', 'ORGANIZATION')),
     target_id      uuid NOT NULL,
+    -- Column names of the target's table, from a Kotlin allow-list per target (AuditField); this pattern is the net.
     changed_fields text[] NOT NULL DEFAULT '{}' CHECK (text_array_matches(changed_fields, '^[a-z][a-z_]{0,62}$')),
     CONSTRAINT audit_log_actor_id CHECK ((actor_kind IN ('ACCOUNT', 'PUBLISHER', 'PUBLIC_REPORT')) = (actor_id IS NOT NULL))
 );
@@ -179,10 +210,19 @@ Le même jour :
 - `audit_log` refuse un `UPDATE` et le `DELETE` d'une ligne récente, accepte celui d'une ligne de plus de 12 mois ;
 - `audit_log` refuse un nom de champ qui ressemble à une valeur (`{"Fictif Exemple"}`) et un acteur incohérent.
 
+**Second passage, après la revue privacy (2026-10-31, même image)** :
+- `verification_number` accepte `0123456789` (`BCE`) et `2019012345` (`MONITEUR`) ;
+- il refuse `0123.456.789` (la normalisation est faite par l'API), 11 chiffres (forme d'un numéro de registre national) et « Fictif Nom » ;
+- `verification_kind` refuse une autre valeur ;
+- la liste fermée d'`action` (contrainte nommée `audit_log_action_check` par PostgreSQL) refuse `FICTIF_EXEMPLE`, une valeur écrite en capitales qui respectait l'ancien motif, et accepte les 21 actions de la liste.
+
+Le texte SQL ci-dessus est celui de la migration écrite par backend-dev ; il ne diffère de la vérification que par les commentaires.
+
 Remarques :
 - `created_at` sans `DEFAULT now()`, contrairement à StageKamp : l'API l'écrit avec l'horloge injectée, que l'e2e pilote (spec M2-20, section 8).
 - Le déclencheur de `audit_log` compare à l'horloge de la base (`now()`). En production, c'est la même que celle de l'API. Le job de M2-20 borne donc sa suppression par les deux horloges.
 - `audit_log` n'a ni `expires_at` ni `purged_at` : il ne contient aucun nom. Sa ligne est supprimée après 12 mois.
+- La liste des actions est fermée. V9 porte **toutes celles du sprint 3** (M2-15 à M2-21), connues dès maintenant. Une tâche ultérieure qui en ajoute une remplace la contrainte (`DROP CONSTRAINT audit_log_action_check`, puis `ADD CONSTRAINT`) et complète `AuditAction`.
 
 ## 4. Sécurité : refus par défaut, rôles lus en base
 
@@ -200,6 +240,7 @@ Remarques :
 | **toute autre route**, `/api/v1/me/**` et les routes inconnues comprises | authentifié | oui |
 
 - La liste publique est une constante unique (`PUBLIC_PATHS`), utilisée par la chaîne de filtres et par le résolveur de jeton.
+- **Routes internes (P5)** : une constante `INTERNAL_PATHS` (`PathPatternRequestMatcher` sur `/api/v1/internal/**`), incluse dans `PUBLIC_PATHS`. La règle `permitAll` l'utilise ici. `InternalRouteFilter` (M2-19, section 7.1) utilisera **la même constante**, placé dans la chaîne de sécurité, avant l'autorisation. Le filtre et la règle ne peuvent donc pas comprendre un chemin différemment.
 - `AccountBearerTokenResolver` lit l'en-tête `Authorization` sur toute route **hors** `PUBLIC_PATHS`, et seulement l'en-tête (pas la requête, pas le corps). Les routes publiques ignorent le jeton : un jeton expiré ne casse pas une lecture, et un signalement reste anonyme.
 - Une route inconnue sans jeton répond désormais 401 (au lieu de 404). Avec un jeton valide, elle répond 404 `/problems/not-found` comme aujourd'hui. Une route inconnue sous un préfixe public (`/api/v1/organizations/x/y`) reste 404 sans jeton.
 - `/api/v1/admin/**` : un `AuthorizationManager` lit `SELECT is_admin FROM account WHERE firebase_uid = :uid`. Pas de compte, ou `false` : 403. Il ne crée pas de compte.
@@ -254,7 +295,7 @@ Crée le compte à la première requête (`lockOrCreate`, avec l'horloge inject�
       "id": "0192f0c4-8a00-7c3a-9b2e-5a1f3c4d5e70",
       "organization": { "id": "0192f0c4-…", "type": "MOSQUE", "name": "Mosquée Fictif Exemple" },
       "referenceName": "Fictif Référent",
-      "referencePhone": "+32470000000",
+      "referencePhone": "+32000000001",
       "testAnnouncementAt": "2026-12-01T10:12:00Z",
       "trustedAt": "2026-12-01T10:20:00Z",
       "expiresAt": "2027-12-01T10:00:00Z"
@@ -270,7 +311,7 @@ Crée le compte à la première requête (`lockOrCreate`, avec l'horloge inject�
 
 ### 5.2 `POST /api/v1/me/invitation` — utiliser un code d'invitation
 
-**Corps** : `{ "code": "K7QM-3XPD-9RTW" }`.
+**Corps** : `{ "code": "UUUU-UUUU-UUUU" }`. Exemple volontairement invalide : `U` n'est pas dans l'alphabet de Crockford (P14).
 
 Dans une transaction :
 1. normaliser le code (section 2.1) ;
@@ -299,9 +340,10 @@ Toutes ces routes exigent `is_admin` (section 4.1). Chaque action écrit `audit_
 {
   "organizationId": "0192f0c4-…",
   "referenceName": "Fictif Référent",
-  "referencePhone": "+32470000000",
+  "referencePhone": "+32000000001",
   "verificationMethod": "PHONE_CALL",
-  "verificationReference": "BCE 0000.000.000"
+  "verificationKind": "BCE",
+  "verificationNumber": "0000000000"
 }
 ```
 
@@ -311,7 +353,8 @@ Toutes ces routes exigent `is_admin` (section 4.1). Chaque action écrit `audit_
 | `referenceName` | 2 à 100 caractères une fois nettoyé, sans caractère de contrôle. La personne de référence (N7), jamais affichée publiquement |
 | `referencePhone` | E.164 (`^\+[1-9][0-9]{7,14}$`), espaces et points retirés avant contrôle |
 | `verificationMethod` | `PHONE_CALL`, `DOCUMENT`, `IN_PERSON` |
-| `verificationReference` | 2 à 200 caractères : numéro BCE ou référence de publication au Moniteur belge. **Jamais une pièce d'identité** (R19 ; description OpenAPI) |
+| `verificationKind` | `BCE` (numéro d'entreprise à la Banque-Carrefour des Entreprises) ou `MONITEUR` (numac de la publication au Moniteur belge) |
+| `verificationNumber` | 10 chiffres. L'API retire les points, les espaces et un `BE` initial (`BE 0123.456.789` → `0123456789`), puis contrôle `^[0-9]{10}$`. Sinon : 400 `verificationNumber` : « must be a 10-digit BCE number or Moniteur belge numac », **sans recopier la valeur**. **Jamais une pièce d'identité** (R19 ; description OpenAPI) |
 
 L'API pose `verified_at = created_at = :now`, `verified_by` = l'admin, `expires_at = :now + 12 mois`, et un code d'invitation valable 72 heures. Audit : `PUBLISHER_CREATED`.
 
@@ -320,24 +363,24 @@ L'API pose `verified_at = created_at = :now`, `verified_by` = l'admin, `expires_
 ```json
 {
   "publisher": { "…": "AdminPublisherView, ci-dessous" },
-  "invitationCode": "K7QM-3XPD-9RTW",
+  "invitationCode": "UUUU-UUUU-UUUU",
   "invitationExpiresAt": "2026-12-04T10:00:00Z"
 }
 ```
 
-`AdminPublisherView` : `id`, `organization` (`id`, `type`, `name`), `status`, `linked` (booléen), `referenceName`, `referencePhone` (`null` une fois purgés), `verificationMethod`, `verificationReference`, `verifiedAt`, `verifiedBy`, `invitationExpiresAt`, `testAnnouncementAt`, `trustedAt`, `expiresAt`, `revokedAt`, `purgedAt`, `createdAt`. Jamais l'empreinte du code ni l'identifiant du compte rattaché.
+`AdminPublisherView` : `id`, `organization` (`id`, `type`, `name`), `status`, `linked` (booléen), `referenceName`, `referencePhone` (`null` une fois purgés), `verificationMethod`, `verificationKind`, `verificationNumber`, `verifiedAt`, `verifiedBy`, `invitationExpiresAt`, `testAnnouncementAt`, `trustedAt`, `expiresAt`, `revokedAt`, `purgedAt`, `createdAt`. Jamais l'empreinte du code ni l'identifiant du compte rattaché.
 
 `status` est calculé : `INVITED` (code en attente), `INVITATION_EXPIRED`, `ACTIVE` (rattaché, sans `trusted_at`), `TRUSTED`, `REVOKED`, `VERIFICATION_EXPIRED`, `UNLINKED` (compte supprimé), `PURGED`.
 
 **`GET /api/v1/admin/publishers?organizationId=&limit=&cursor=`** : par `created_at` décroissant puis `id`, pagination par curseur (`limit` 1 à 100, défaut 50). **`GET /api/v1/admin/publishers/{id}`** : la vue seule, 404 si inconnu.
 
-**`POST /api/v1/admin/publishers/{id}/invitation`** : nouveau code, qui annule le précédent. 201 avec `invitationCode` et `invitationExpiresAt`. 409 si la ligne est rattachée, révoquée, échue ou purgée. Audit : `PUBLISHER_INVITATION_RENEWED`.
+**`POST /api/v1/admin/publishers/{id}/invitation`** : nouveau code, qui annule le précédent. 201 avec `invitationCode` et `invitationExpiresAt`. Seulement sur une ligne jamais rattachée (`account_id IS NULL AND invitation_code_hash IS NOT NULL`, section 2.1). Sinon 409 : rattachée, rattachée puis compte supprimé, révoquée, échue ou purgée. Audit : `PUBLISHER_INVITATION_RENEWED`.
 
 **`POST /api/v1/admin/publishers/{id}/trust`** : pose `trusted_at = :now`. 200 avec la vue. Audit : `PUBLISHER_TRUSTED`. Cas :
 
 | Cas | Statut | Détail |
 | --- | --- | --- |
-| Pas d'annonce d'essai (`test_announcement_at` nul) | 409 `/problems/conflict` | « the test announcement has not been made » |
+| Pas d'annonce d'essai (`test_announcement_at` nul), ou essai antérieur à la ligne `PUBLISHER_LINKED` la plus récente de ce publisher dans `audit_log` | 409 `/problems/conflict` | « the test announcement has not been made by the linked account » |
 | Non rattaché, révoqué, échu ou purgé | 409 | « the publisher is not active » |
 | Déjà confirmé | 200, rien ne change (idempotent) | |
 
@@ -346,6 +389,14 @@ L'API pose `verified_at = created_at = :now`, `verified_by` = l'admin, `expires_
 Une révocation ne retire pas les annonces publiées : l'équipe les retire une à une si besoin (M2-18).
 
 Le renouvellement après 12 mois (nouvelle vérification) n'est pas dans cette tâche (section 9).
+
+**Masquage (P2)** : `toString()` rend `<redacted>` pour `referenceName`, `referencePhone` et le code d'invitation, sur **toute** classe qui les porte : le corps de création, la ligne lue en base, `AdminPublisherView`, la vue publisher de `GET /me`, les réponses qui portent `invitationCode` et le corps de `POST /me/invitation`.
+
+**Exemples OpenAPI (P14)** : `/v3/api-docs` est public, aussi en production. Les exemples sont donc manifestement faux :
+- noms `Fictif …` ;
+- téléphones `+32000000001` (aucun numéro belge ne commence par 0 après l'indicatif) ;
+- numéro de vérification `0000000000` ;
+- code `UUUU-UUUU-UUUU`, hors alphabet.
 
 ## 6. Commande `AdminCommand`
 
@@ -373,8 +424,9 @@ backend-dev vérifie ce lancement dans l'image extraite. À défaut, il utilise 
 
 - Un seul composant (`AuditLog.record(actor, action, target, changedFields)`) écrit dans `audit_log`, dans la transaction de l'action. Les autres paquets ne font jamais d'`INSERT` direct.
 - `actor` est un type fermé : `Account(id)`, `Publisher(id)`, `RelativeLink`, `PublicReport(reportId)`, `System`.
-- `changedFields` : des noms de colonnes en `snake_case`, contrôlés par une énumération Kotlin pour les colonnes connues. La base refuse tout ce qui ressemble à une valeur.
-- Actions de cette tâche : `PUBLISHER_CREATED`, `PUBLISHER_INVITATION_RENEWED`, `PUBLISHER_LINKED`, `PUBLISHER_TRUSTED`, `PUBLISHER_REVOKED`, `PUBLISHER_PURGED`, `ADMIN_GRANTED`, `ADMIN_REVOKED`. M2-16 à M2-21 ajoutent celles des annonces et des signalements.
+- `action` : l'énumération Kotlin `AuditAction`, **miroir exact** de la contrainte `audit_log_action_check`. Un test lit la liste de la contrainte dans `pg_constraint` et la compare à l'énumération.
+- `changedFields` : uniquement des valeurs de `AuditField`, une **liste fermée par sorte de cible** (`ACCOUNT` : `is_admin` ; `PUBLISHER` : ses colonnes ; `ANNOUNCEMENT` et `REPORT` : en M2-16). `record` refuse un champ qui n'est pas dans la liste de la cible. Un test vérifie que chaque nom de la liste est une vraie colonne de la table visée (`information_schema.columns`). Le motif de la base reste le filet (P8).
+- Actions écrites par cette tâche : `PUBLISHER_CREATED`, `PUBLISHER_INVITATION_RENEWED`, `PUBLISHER_LINKED`, `PUBLISHER_TRUSTED`, `PUBLISHER_REVOKED`, `PUBLISHER_PURGED`, `ADMIN_GRANTED`, `ADMIN_REVOKED`. La contrainte et l'énumération portent déjà celles de M2-16 à M2-21.
 
 ## 8. Tests (tester vérifie)
 
@@ -383,17 +435,35 @@ backend-dev vérifie ce lancement dans l'image extraite. À défaut, il utilise 
 - `GET /me` : `isAdmin` lu en base ; `publishers` ne liste que les lignes actives (révoquée, échue, purgée, organisation retirée exclues) ; aucune propriété `firebaseUid` ni `email`.
 - **Rôles lus en base** : un jeton qui porte une revendication `admin: true` ou `role: "ADMIN"` n'ouvre pas `/api/v1/admin/**` (403). `is_admin` passé à `false` en base : la requête suivante répond 403 avec le même jeton. Même chose pour une révocation de publisher sur `/api/v1/publisher/**`.
 - **Refus par défaut** : tableau paramétré des routes de la section 4.1. Sans jeton, `/api/v1/me`, `/api/v1/admin/publishers`, `/api/v1/publisher/announcements` et `/api/v1/inconnue` répondent 401 ; les routes publiques répondent sans 401, avec un en-tête `Authorization` invalide compris (un signalement reste possible). Avec un jeton valide, `/api/v1/inconnue` répond 404.
+- **Variantes de chemin (P5)** : `INTERNAL_PATHS` reconnaît `/api/v1/internal`, `/api/v1/internal/` et `/api/v1/internal/x` (avec `PathPattern`, `/**` couvre aussi zéro segment), et ne reconnaît pas `/api/v1/internalx`. `/api/v1//internal/x`, `/api/v1/%69nternal/x` et `/api/v1/internal;x=1/x` sont refusés par le pare-feu (400). Les cas avec et sans l'en-tête interne sont ajoutés par M2-19.
 - `Cache-Control` contient `no-store` sur `/api/v1/me` et sur un 401, un 403, un 404 authentifié.
-- **Invitation** : code accepté avec tirets, espaces, minuscules, `O`/`0` et `I`/`1` échangés ; refusé après 72 h (horloge + 72 h), après utilisation, sur un publisher révoqué : même 400 dans tous les cas. Deuxième rattachement du même compte à la même organisation : 409. 6e essai en 15 minutes : 429 avec `Retry-After`. Le code ne figure dans aucun journal capturé, même au niveau `TRACE` racine (comme `ReportLogsTests`).
-- **Admin publishers** : chaque règle de la section 5.3 ; `trust` sans annonce d'essai → 409 ; révocation → `reference_name` et `reference_phone` nuls, `purged_at` posé, deux lignes d'audit ; `AdminPublisherView` sans empreinte ni identifiant de compte.
-- **Audit** : chaque action de la section 7 écrit une ligne, avec l'acteur et des noms de champs seulement. Un test lit toute la table après le scénario et vérifie qu'aucune valeur `Fictif` n'y figure.
+- **Invitation** : code accepté avec tirets, espaces, minuscules, `O`/`0` et `I`/`1` échangés ; refusé après 72 h (horloge + 72 h), après utilisation, sur un publisher révoqué : même 400 dans tous les cas. Deuxième rattachement du même compte à la même organisation : 409. 6e essai en 15 minutes : 429 avec `Retry-After`. La table du seau par compte reste bornée après 10 001 comptes différents.
+- **Admin publishers** :
+  - chaque règle de la section 5.3 ;
+  - `trust` sans annonce d'essai → 409, et avec un essai antérieur au `PUBLISHER_LINKED` le plus récent → 409 (ligne d'audit insérée en SQL avant l'essai) ;
+  - nouveau code refusé (409) sur une ligne rattachée, et sur une ligne dont le compte a été supprimé ;
+  - révocation → `reference_name` et `reference_phone` nuls, `purged_at` posé, deux lignes d'audit ;
+  - `AdminPublisherView` sans empreinte ni identifiant de compte.
+- **Numéro de vérification** : `BE 0123.456.789`, `0123 456 789` et `0123456789` donnent `0123456789` ; `Fictif Nom`, 9 et 11 chiffres → 400 sur `verificationNumber`, dont le corps ne contient pas la valeur envoyée.
+- **Journaux au niveau `TRACE` racine (P2)**, sur le parcours complet création → nouveau code → rattachement → confirmation → révocation :
+  - avec le nom marqué `Fictif Référent-Secret` et le téléphone `+32000000009` ;
+  - ni ce nom, ni ce téléphone, ni aucun code d'invitation n'apparaissent dans un journal capturé (comme `ReportLogsTests`) ;
+  - même contrôle sur un 400 de création et sur un 400 de rattachement.
+- **Données de test** : téléphones `+3200…`, noms `Fictif …`. devops ajoute le motif `+3200` à l'étape des journaux d'`e2e.yml`.
+- **Audit** :
+  - chaque action de la section 7 écrit une ligne, avec l'acteur et des noms de champs seulement ;
+  - un test lit toute la table après le scénario et vérifie qu'aucune valeur `Fictif` n'y figure ;
+  - `AuditAction` est égale à la liste de `audit_log_action_check` ;
+  - chaque `AuditField` existe dans la table de sa cible ;
+  - `record` refuse un champ hors de la liste de la cible.
 - **Commande** : `grant`, `revoke`, `list` contre Testcontainers ; codes de sortie 0, 1, 2 ; une ligne d'audit `ADMIN_GRANTED`.
 - **Migration** : `PublisherTableTests` et `AuditLogTableTests` reprennent les cas vérifiés à la section 3 (une contrainte par test).
 
 **`OpenApiDocumentTests`** :
 - `lists every api v1 endpoint` : ajouter les routes de la section 5.
 - Les routes `/me`, `/publisher` et `/admin` portent l'exigence `bearerAuth` et documentent 401, 403 (sauf `/me`), 503 en `application/problem+json`.
-- `POST /api/v1/admin/publishers` : la description de `verificationReference` contient « never an identity document ».
+- `POST /api/v1/admin/publishers` : la description de `verificationNumber` contient « never an identity document ».
+- **Exemples (P14)** : les exemples de `referenceName` commencent par « Fictif », ceux de `referencePhone` par `+3200`, celui de `verificationNumber` vaut `0000000000` et celui de `invitationCode` vaut `UUUU-UUUU-UUUU`.
 
 **e2e** (`e2e/tests/api/me.spec.ts`, `admin-publishers.spec.ts`) :
 - `auth.spec.ts` : `GET /api/v1/me` avec un jeton valide → **200** et le compte (remplace `expectAuthenticatedNotFound`). `expectAuthenticatedNotFound` ne sert plus qu'aux routes inconnues sous `/api/v1/me/`.
@@ -402,7 +472,8 @@ backend-dev vérifie ce lancement dans l'image extraite. À défaut, il utilise 
 
 ## 9. Hors périmètre
 
-- Création et modification des fiches de mosquées et de pompes funèbres (back-office). **Aucune tâche backend ne les prévoit** dans les milestones : M2-27 n'est qu'un front. Voir la section 10.
+- Création et modification des fiches de mosquées et de pompes funèbres (back-office) : **M2-27b**, « API admin des fiches mosquées et pompes funèbres », tâche du sprint 4 ajoutée par le fondateur le 2026-10-31.
+- **Rectification de la personne de référence (P10)** : `PATCH /api/v1/admin/publishers/{id}` (`referenceName`, `referencePhone`, audit `PUBLISHER_CORRECTED`, 409 sur une ligne purgée) va dans **M2-27b**. D'ici là, aucune donnée réelle n'existe.
 - `PATCH /me`, `DELETE /me`, suppression chez Firebase, suppression pour inactivité, rapprochement mensuel : M2-31 (ADR 0007, point 6). D'ici là, aucun environnement n'est ouvert sur Internet.
 - Email du compte : M2-33.
 - Renouvellement d'un publisher après 12 mois : à prévoir avant décembre 2027, date des premières échéances.
@@ -411,4 +482,4 @@ backend-dev vérifie ce lancement dans l'image extraite. À défaut, il utilise 
 ## 10. Charge et points pour le lead
 
 - La tâche fait plutôt **1,5 DJ** : refus par défaut et tests de routes (0,25), compte et `GET /me` repris de StageKamp (0,25), publisher et invitation (0,5), endpoints admin et commande (0,5).
-- **Trou dans le découpage** : les endpoints admin de création et de modification des mosquées et pompes funèbres (`organization` géré en `BACKOFFICE`, avec `verified_at` et `verified_by`) ne sont dans aucune tâche backend. M2-27 (front, sprint 4) en a besoin. Proposition : une tâche backend « M2-27b » d'environ 1 DJ en début de sprint 4. D'ici là, les tests et l'e2e insèrent les organisations en SQL, comme en M2-13.
+- Les endpoints admin des fiches de mosquées et de pompes funèbres (`organization` géré en `BACKOFFICE`, avec `verified_at` et `verified_by`) sont dans M2-27b, au sprint 4, avec la rectification de la personne de référence (P10). D'ici là, les tests et l'e2e insèrent les organisations en SQL, comme en M2-13.

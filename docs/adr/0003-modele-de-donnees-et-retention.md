@@ -87,7 +87,7 @@ La langue et les heures silencieuses passent de Subscription à Account (manque 
 - `organization_id`, limité aux mosquées et aux pompes funèbres par une clé étrangère composite sur (`id`, `type`). StageKamp utilise déjà ce procédé pour les signalements ;
 - `account_id` : unique par organisation, mis à `NULL` si le compte est supprimé ;
 - `reference_name` et `reference_phone` : la personne de référence vérifiée (N7) ;
-- `verified_at`, `verified_by` (compte admin), `verification_method` (`PHONE_CALL`, `DOCUMENT` ou `IN_PERSON`) et `verification_reference`, la référence publique de l'organisation (numéro BCE, publication au Moniteur belge) ;
+- `verified_at`, `verified_by` (compte admin), `verification_method` (`PHONE_CALL`, `DOCUMENT` ou `IN_PERSON`) et la référence publique de l'organisation (numéro BCE, publication au Moniteur belge) : `verification_kind` (`BCE` ou `MONITEUR`) et `verification_number` (10 chiffres), au lieu du texte libre `verification_reference` de la première version (amendement du 2026-10-31, P3) ;
 - `test_announcement_at` : l'heure de l'annonce d'essai faite avec l'équipe pendant la vérification (E1, point 5) ;
 - `trusted_at` : posé par l'équipe à la fin de la vérification, après l'annonce d'essai. La contrainte `CHECK (trusted_at IS NULL OR test_announcement_at IS NOT NULL)` l'impose ;
 - `expires_at` (vérification + 12 mois), `revoked_at`, `purged_at`.
@@ -196,6 +196,8 @@ Les tables de diffusion `device` et `delivery` sont décrites dans l'ADR 0004, l
   - les routes publisher et admin.
 
   Les routes publiques sans compte, dont `GET /announcements` par zone ou par organisation, renvoient la formule (selon `gender`), la mosquée, la date, la prière et l'heure estimée, **jamais `deceased_display` ni `short_id`**. Un test d'API le vérifie pour chaque route publique.
+
+  **Aucune route sans compte ne renvoie l'UUID d'une annonce, ni son heure de création** : c'est l'identifiant que voit Google dans chaque push (ADR 0004, point 4). Le flux public le relierait sinon à une mosquée et à une date, et Google pourrait déduire la mosquée que suit chaque appareil (ajout du 2026-10-31, constat P1 de `docs/legal/sprint-3-specs-annonces.md`).
 - Chacune de ces portes ne renvoie le nom que si `now() < name_expires_at`. Un seul composant de l'API construit les réponses qui portent une annonce, et il applique ce filtre. Aucun client ne recalcule cette échéance : l'API la transmet (`nameVisibleUntil`, ADR 0004).
 
 ### 5. Machine à états de l'annonce
@@ -257,7 +259,7 @@ stateDiagram-v2
 | Partage de checklist chiffré | `checklist_share` | 30 jours après la création, ou jusqu'à « Arrêter le partage » | suppression de la ligne. Pas de `purged_at` : rien ne reste, et le contenu est illisible pour le serveur |
 | Compteurs d'usage des checklists | `checklist_usage` | 24 mois | suppression ; agrégats anonymes |
 | Commentaire de signalement | `report` | jusqu'à `expires_at` de l'annonce visée ; 90 jours pour une fiche | mise à `NULL`, `purged_at` ; ligne supprimée après 12 mois |
-| Personne de référence d'un publisher | `publisher` | jusqu'à la révocation, la suppression du compte ou l'échéance de vérification non renouvelée | mise à `NULL`, `purged_at` ; la ligne pseudonyme reste pour l'audit |
+| Personne de référence d'un publisher | `publisher` | jusqu'à la révocation, la suppression du compte (dans la même transaction, M2-31), l'échéance de vérification non renouvelée, ou 30 jours après l'échéance d'une invitation jamais utilisée | mise à `NULL`, `purged_at` ; la ligne pseudonyme est supprimée 12 mois après la purge (ajout du 2026-10-31, P3) |
 | Journal d'audit | `audit_log` | 12 mois | suppression |
 | Compte, abonnements, appareils | `account`, `subscription`, `device` | jusqu'à la suppression en 1 tap (N9), ou après **12 mois d'inactivité** (décision du fondateur, R15) | suppression en cascade, puis suppression de l'utilisateur chez Google (ADR 0007) |
 | Email d'un compte | `account` | tant que le compte est publisher ou admin, ou a le repli activé ou un abonnement en canal email (R10) | mise à `NULL` |
@@ -444,7 +446,7 @@ Les specs du sprint 2 (`docs/specs/M2-09-M2-10-referentiels.md`, `M2-12-import-e
 
 Décisions du fondateur du 2026-10-29 (section 14 du plan) et constat S1 de la relecture :
 - Un signalement `NAME_WITHOUT_CONSENT` n'accepte aucun commentaire : `CHECK (type <> 'NAME_WITHOUT_CONSENT' OR comment IS NULL)`, et refus côté API.
-- Le commentaire d'un signalement visant une annonce est purgé dans la même transaction que le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe. Il ne survit jamais au nom qu'il pourrait contenir (points 4 et 6). Le test « canari » du point 6 couvre ce chemin (M2-16 à M2-20).
+- Le commentaire d'un signalement visant une annonce est purgé dans la même transaction que le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe. Le commentaire est effacé au premier de ces événements : décision de l'équipe, retrait, passage à l'anonymat, fin du nom, expiration. Un commentaire écrit après la fin du nom vit jusqu'à la décision ou l'expiration (phrase corrigée le 2026-10-31, constat P12). Le test « canari » du point 6 couvre ce chemin (M2-16 à M2-20).
 - Un signalement d'annonce désigne l'annonce par l'identifiant de son lien court, jamais par son UUID. Le serveur résout l'UUID ; la colonne `report.announcement_id` reste un UUID, avec sa clé étrangère validée en M2-16. Toute réponse à un identifiant inconnu, expiré, retiré ou non publié est la même.
 - Signalements sur une fiche : supprimés 30 jours après la décision de l'équipe (avec le back-office, M2-28), et au plus tard 90 jours après leur création (déjà en place).
 - La famille qui veut être rappelée voit le contact de l'équipe ; aucun champ de coordonnées n'est ajouté.
@@ -453,32 +455,51 @@ Décisions du fondateur du 2026-10-29 (section 14 du plan) et constat S1 de la r
 
 Les specs `docs/specs/M2-15-comptes-et-roles.md`, `M2-16-M2-17-annonce-et-publication.md`, `M2-18-M2-19-corrections-et-retraits.md`, `M2-20-expiration-et-purge.md`, `M2-21-lecture-et-moderation.md`, `M2-23-recette-annonces.md` et `sprint-3-schema-et-export.md` précisent les points 2 à 8. Les migrations ont été vérifiées le 2026-10-31 sur `postgis/postgis:18-3.6`.
 
+Elles intègrent la revue privacy du même jour (`docs/legal/sprint-3-specs-annonces.md`, P1 à P14) et les décisions par défaut du lead sur ses questions, que le fondateur peut changer. Le point 4 (UUID, P1) et le tableau du point 7 (personne de référence, P3) ont été modifiés en conséquence, ainsi que la phrase de l'amendement précédent sur les commentaires (P12).
+
 - **`account`** (point 2) : chaque colonne arrive avec son premier usage.
   - M2-15 : `firebase_uid`, `language`, `is_admin`, `last_active_on`.
   - M2-33 : `email`.
   - M2-31 : heures silencieuses, `email_fallback`, consentement et `inactivity_warned_at`.
 
   Aucun email n'est stocké avant de servir.
-- **Consentement de l'article 9** (point 9) : il n'est pas demandé pour un compte publisher ou admin, compte professionnel créé sur la base de l'accord de publication. La DPIA traite l'inférence. Pour un abonné, l'app le demande avant la connexion (ADR 0007, point 6). Le serveur l'enregistre au premier appel, et l'exige avant tout abonnement et tout appareil (M2-31, M2-32).
+- **Consentement de l'article 9** (point 9) : il n'est pas demandé pour un compte publisher ou admin, compte professionnel créé sur la base de l'accord de publication. La DPIA traite l'inférence. Pour un abonné, l'app le demande avant la connexion (ADR 0007, point 6). Le serveur l'exige avant tout abonnement et tout appareil (M2-31, M2-32).
+  - **Décision par défaut du lead** : le portail reste sans case de consentement de l'article 9 jusqu'à l'avis de l'avocat sur la base juridique (article 9.2.e ou information suffisante). Les comptes de tous les environnements restent fictifs d'ici là.
+  - **Conditions de la revue privacy** :
+    - une notice d'information dans le portail, avant la saisie du code d'invitation (M2-24, L-01) ;
+    - M2-31 enregistre le consentement dans la requête qui crée un compte d'abonné, ou supprime après 24 heures un compte sans rôle ni consentement ;
+    - jamais de revendication personnalisée chez Google.
 - **Rattachement d'un compte à un `publisher`** (points 2 et 3) : par un code d'invitation à usage unique, lu à la personne pendant l'appel de vérification.
   - 12 caractères de Crockford, soit 60 bits, valable 72 heures.
-  - Seule son empreinte est stockée (`invitation_code_hash`, `invitation_expires_at`), avec une limite de débit par compte.
-  - L'équipe n'a besoin d'aucune donnée que le compte ne stocke pas. Une personne par ligne, une ligne par organisation et par personne.
+  - Seule son empreinte est stockée (`invitation_code_hash`, `invitation_expires_at`), avec une limite de débit par compte, tenue en mémoire dans une table bornée.
+  - L'équipe n'a besoin d'aucune donnée que le compte ne stocke pas. Une personne par ligne, une ligne par organisation et par personne, rattachée une seule fois.
+  - `trusted_at` ne se pose qu'après une annonce d'essai faite par le compte rattaché, postérieure à la ligne `PUBLISHER_LINKED` d'`audit_log`.
+  - La référence de vérification n'est plus un texte libre : `verification_kind` (`BCE` ou `MONITEUR`) et `verification_number` (10 chiffres). Aucun nom ni numéro de registre national ne peut y entrer (P3).
+  - La ligne pseudonyme est supprimée 12 mois après sa purge (P3).
 - **`audit_log`** (point 8) est créé avec M2-15, dont les actions sur les publishers sont auditées. La suppression du job est bornée aussi par l'horloge de la base, comme le déclencheur.
+  - `action` est une liste fermée (`CHECK (action IN (…))`), étendue par la migration de chaque tâche qui en ajoute (P8).
+  - `changed_fields` ne prend que des colonnes réelles de la table visée, tirées d'une liste par cible dans le code ; le motif de la base reste le filet.
 - **`announcement`** (points 4 et 5) :
   - le déclencheur refuse aussi : la modification de `id`, `short_id`, `created_at` et `organization_id` (la borne des 10 jours en dépend) ; la sortie d'un état terminal ; l'effacement de `purged_at` ; une date de prière avancée ;
   - une annonce retirée ou expirée est toujours purgée (`announcement_purged_when_ended`) ;
+  - après la publication, la preuve du consentement est immuable : `consent_text_version` et `published_at` ne changent plus, et `publisher_id` ne peut que passer à `NULL` (P7) ;
   - le format du nom refuse explicitement les chiffres d'autres écritures, que la classe `[[:alpha:]]` de glibc compte comme des lettres ;
   - la migration refuse une base dont la locale ne classe pas les lettres arabes et turques comme des lettres.
-- **Garde des noms fictifs hors production** : la contrainte `announcement_fictitious_name_nonprod` est posée par un callback Flyway (`db/nonprod/afterMigrate.sql`) sauf en production. `JANAZA_ENVIRONMENT` est obligatoire et cohérent avec le projet Firebase.
+- **Garde des noms fictifs hors production** : la contrainte `announcement_fictitious_name_nonprod` est posée par un callback Flyway (`db/nonprod/afterMigrate.sql`) sauf en production. `JANAZA_ENVIRONMENT` est obligatoire (P4) :
+  - `production` et `staging` sont liés chacun à un projet Firebase exact, et le projet de production est refusé ailleurs ;
+  - `local`, `test` et `e2e` exigent une adresse publique `localhost`, `staging` et `production` une adresse `https`. L'horloge pilotée de l'e2e ne peut donc pas exister sur un hôte déployé ;
+  - le déploiement vérifie la contrainte dans les deux sens (absente en production, présente en staging), et une procédure dit comment la retirer d'une base de production (M2-37).
 - **Corrections** (point 5) : le **genre** est aussi corrigeable. Un genre faux affiche la mauvaise formule, et ce n'est pas un nom.
 - **Commentaires de signalement** (point 7, amendement du 2026-10-29) :
   - effacés aussi à la fin d'affichage du nom (lecture stricte de « passage à l'anonymat ») ;
+  - un commentaire écrit après la fin du nom, le masquage ou l'anonymisation vit jusqu'à la décision de l'équipe ou l'expiration, 7 jours au plus ; l'équipe décide les signalements d'annonce en premier (M2-28, P12) ;
   - signalement d'une fiche : le commentaire est effacé 30 jours après la décision ou 90 jours après l'envoi, et la ligne pseudonyme est supprimée après 12 mois, comme dans StageKamp.
 - **Notifications internes** : nouvelle table `internal_notification`, qui ne contient que des identifiants (audience, organisation, sorte, annonce, signalement). C'est la boîte où M2-28 (admin), M2-26 (portail) et M2-33 (emails) lisent les retraits par un proche, les masquages et les signalements d'annonce. Ni nom ni commentaire ; supprimée après 90 jours.
 - **Portes du nom** (point 4) :
-  - la route par identifiant court que lit Astro est **interne** (`/api/v1/internal/…`, jeton partagé `JANAZA_INTERNAL_TOKEN`, refusée au reverse proxy), comme les routes du lien de retrait ;
-  - le flux public ne liste que les prières du jour et à venir ;
-  - leur limite de débit est celle du reverse proxy, par adresse IP, et non un seau global dans le backend (pré-mortem 4), qui laisserait un seul client bloquer tout le monde.
+  - la route par identifiant court que lit Astro est **interne** (`/api/v1/internal/…`, jeton partagé `JANAZA_INTERNAL_TOKEN`, refusée au reverse proxy), comme les routes du lien de retrait ; le filtre du jeton est dans la chaîne de sécurité et reconnaît les routes internes par la même constante que la règle `permitAll` (P5) ;
+  - le flux public ne liste que les prières du jour et à venir, sur chaque page quel que soit le curseur ;
+  - il ne renvoie **aucun identifiant d'annonce** (décision par défaut du lead), et son curseur est chiffré (AES-GCM, clé tirée au démarrage et gardée en mémoire) : ni l'UUID, ni l'heure de création n'en sortent (P1) ;
+  - l'accusé de réception de M2-32 répond 404 sans ligne `delivery` ; la page, l'`.ics` (`UID` compris) et le texte de partage de M2-29 ne portent jamais l'UUID (P1) ;
+  - la limite de débit du flux et des routes internes est celle du reverse proxy, par adresse IP, et non un seau global dans le backend (pré-mortem 4), qui laisserait un seul client bloquer tout le monde.
 - **Fichier de rejeu** (pré-mortem 2) : écrit en M2-38, à partir des événements de domaine publiés dès le sprint 3. Il ne sert qu'avec des sauvegardes de données réelles.
 - **`commune`** : les communes hors Région qui accueillent un cimetière géré par une commune bruxelloise (Beersel pour Forest, Wezembeek-Oppem pour Etterbeek) entrent dans la table, en `FLANDERS`. La région d'un cimetière reste celle de son lieu.
