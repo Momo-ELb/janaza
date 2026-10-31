@@ -448,3 +448,37 @@ Décisions du fondateur du 2026-10-29 (section 14 du plan) et constat S1 de la r
 - Un signalement d'annonce désigne l'annonce par l'identifiant de son lien court, jamais par son UUID. Le serveur résout l'UUID ; la colonne `report.announcement_id` reste un UUID, avec sa clé étrangère validée en M2-16. Toute réponse à un identifiant inconnu, expiré, retiré ou non publié est la même.
 - Signalements sur une fiche : supprimés 30 jours après la décision de l'équipe (avec le back-office, M2-28), et au plus tard 90 jours après leur création (déjà en place).
 - La famille qui veut être rappelée voit le contact de l'équipe ; aucun champ de coordonnées n'est ajouté.
+
+## Amendement du 2026-10-31 (specs du sprint 3, M2-15 à M2-23)
+
+Les specs `docs/specs/M2-15-comptes-et-roles.md`, `M2-16-M2-17-annonce-et-publication.md`, `M2-18-M2-19-corrections-et-retraits.md`, `M2-20-expiration-et-purge.md`, `M2-21-lecture-et-moderation.md`, `M2-23-recette-annonces.md` et `sprint-3-schema-et-export.md` précisent les points 2 à 8. Les migrations ont été vérifiées le 2026-10-31 sur `postgis/postgis:18-3.6`.
+
+- **`account`** (point 2) : chaque colonne arrive avec son premier usage.
+  - M2-15 : `firebase_uid`, `language`, `is_admin`, `last_active_on`.
+  - M2-33 : `email`.
+  - M2-31 : heures silencieuses, `email_fallback`, consentement et `inactivity_warned_at`.
+
+  Aucun email n'est stocké avant de servir.
+- **Consentement de l'article 9** (point 9) : il n'est pas demandé pour un compte publisher ou admin, compte professionnel créé sur la base de l'accord de publication. La DPIA traite l'inférence. Pour un abonné, l'app le demande avant la connexion (ADR 0007, point 6). Le serveur l'enregistre au premier appel, et l'exige avant tout abonnement et tout appareil (M2-31, M2-32).
+- **Rattachement d'un compte à un `publisher`** (points 2 et 3) : par un code d'invitation à usage unique, lu à la personne pendant l'appel de vérification.
+  - 12 caractères de Crockford, soit 60 bits, valable 72 heures.
+  - Seule son empreinte est stockée (`invitation_code_hash`, `invitation_expires_at`), avec une limite de débit par compte.
+  - L'équipe n'a besoin d'aucune donnée que le compte ne stocke pas. Une personne par ligne, une ligne par organisation et par personne.
+- **`audit_log`** (point 8) est créé avec M2-15, dont les actions sur les publishers sont auditées. La suppression du job est bornée aussi par l'horloge de la base, comme le déclencheur.
+- **`announcement`** (points 4 et 5) :
+  - le déclencheur refuse aussi : la modification de `id`, `short_id`, `created_at` et `organization_id` (la borne des 10 jours en dépend) ; la sortie d'un état terminal ; l'effacement de `purged_at` ; une date de prière avancée ;
+  - une annonce retirée ou expirée est toujours purgée (`announcement_purged_when_ended`) ;
+  - le format du nom refuse explicitement les chiffres d'autres écritures, que la classe `[[:alpha:]]` de glibc compte comme des lettres ;
+  - la migration refuse une base dont la locale ne classe pas les lettres arabes et turques comme des lettres.
+- **Garde des noms fictifs hors production** : la contrainte `announcement_fictitious_name_nonprod` est posée par un callback Flyway (`db/nonprod/afterMigrate.sql`) sauf en production. `JANAZA_ENVIRONMENT` est obligatoire et cohérent avec le projet Firebase.
+- **Corrections** (point 5) : le **genre** est aussi corrigeable. Un genre faux affiche la mauvaise formule, et ce n'est pas un nom.
+- **Commentaires de signalement** (point 7, amendement du 2026-10-29) :
+  - effacés aussi à la fin d'affichage du nom (lecture stricte de « passage à l'anonymat ») ;
+  - signalement d'une fiche : le commentaire est effacé 30 jours après la décision ou 90 jours après l'envoi, et la ligne pseudonyme est supprimée après 12 mois, comme dans StageKamp.
+- **Notifications internes** : nouvelle table `internal_notification`, qui ne contient que des identifiants (audience, organisation, sorte, annonce, signalement). C'est la boîte où M2-28 (admin), M2-26 (portail) et M2-33 (emails) lisent les retraits par un proche, les masquages et les signalements d'annonce. Ni nom ni commentaire ; supprimée après 90 jours.
+- **Portes du nom** (point 4) :
+  - la route par identifiant court que lit Astro est **interne** (`/api/v1/internal/…`, jeton partagé `JANAZA_INTERNAL_TOKEN`, refusée au reverse proxy), comme les routes du lien de retrait ;
+  - le flux public ne liste que les prières du jour et à venir ;
+  - leur limite de débit est celle du reverse proxy, par adresse IP, et non un seau global dans le backend (pré-mortem 4), qui laisserait un seul client bloquer tout le monde.
+- **Fichier de rejeu** (pré-mortem 2) : écrit en M2-38, à partir des événements de domaine publiés dès le sprint 3. Il ne sert qu'avec des sauvegardes de données réelles.
+- **`commune`** : les communes hors Région qui accueillent un cimetière géré par une commune bruxelloise (Beersel pour Forest, Wezembeek-Oppem pour Etterbeek) entrent dans la table, en `FLANDERS`. La région d'un cimetière reste celle de son lieu.
