@@ -25,5 +25,5 @@
     "verified_at": { "$ref": "common.schema.json#/$defs/date" }
   },
   "if": { "properties": { "type": { "const": "COMMUNE" } } },
-  "then": { "required": ["commune"] }
+  "then": { "required": ["commune"], "properties": { "commune": true } }
 }

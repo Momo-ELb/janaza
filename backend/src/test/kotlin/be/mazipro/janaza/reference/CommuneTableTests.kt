@@ -17,11 +17,29 @@ class CommuneTableTests
         fun `M2-09 holds the 19 Brussels communes of StageKamp, with their codes, names and region`() {
             val rows =
                 jdbc
-                    .sql("SELECT nis_code, name_fr, name_nl, region FROM commune ORDER BY nis_code")
+                    .sql("SELECT nis_code, name_fr, name_nl, region FROM commune WHERE nis_code LIKE '21%' ORDER BY nis_code")
                     .query { rs, _ -> listOf(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)) }
                     .list()
 
             assertEquals(BRUSSELS_COMMUNES.map { (nis, fr, nl) -> listOf(nis, fr, nl, "BRUSSELS") }, rows)
+        }
+
+        @Test
+        fun `B1 V8 adds Beersel and Wezembeek-Oppem in Flanders, where Forest and Etterbeek manage a cemetery`() {
+            val rows =
+                jdbc
+                    .sql("SELECT nis_code, name_fr, name_nl, region FROM commune WHERE region <> 'BRUSSELS' ORDER BY nis_code")
+                    .query { rs, _ -> listOf(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)) }
+                    .list()
+
+            assertEquals(
+                listOf(
+                    listOf("23003", "Beersel", "Beersel", "FLANDERS"),
+                    listOf("23103", "Wezembeek-Oppem", "Wezembeek-Oppem", "FLANDERS"),
+                ),
+                rows,
+            )
+            assertEquals(21L, jdbc.sql("SELECT count(*) FROM commune").query(Long::class.java).single())
         }
 
         @Test

@@ -1,6 +1,8 @@
 package be.mazipro.janaza.reference
 
 import be.mazipro.janaza.PostgisIntegrationTest
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.everyItem
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -26,17 +28,28 @@ class CommuneApiTests
                 jsonPath("$.data[0].nameNl") { value("Anderlecht") }
                 jsonPath("$.data[0].region") { value("BRUSSELS") }
                 jsonPath("$.data[18].nameFr") { value("Woluwe-Saint-Pierre") }
-                jsonPath("$.data[*].region") { value(everyItem(org.hamcrest.Matchers.equalTo("BRUSSELS"))) }
+                jsonPath("$.data[*].region") { value(everyItem(equalTo("BRUSSELS"))) }
                 jsonPath("$.pagination") { doesNotExist() }
             }
             val names = repository.findCommunes(null).map { it.nameFr }
             assertEquals(names.sorted(), names)
-            mockMvc.get("/api/v1/communes").andExpect { jsonPath("$.data.length()") { value(19) } }
+        }
+
+        @Test
+        fun `B1 B5 lists 21 communes without a region, the 2 of Flanders that host a Brussels cemetery with FLANDERS`() {
+            mockMvc.get("/api/v1/communes").andExpect { jsonPath("$.data.length()") { value(21) } }
+            mockMvc.get("/api/v1/communes?region=FLANDERS").andExpect {
+                status { isOk() }
+                jsonPath("$.data[*].nisCode") { value(contains("23003", "23103")) }
+                jsonPath("$.data[0].nameFr") { value("Beersel") }
+                jsonPath("$.data[1].nameNl") { value("Wezembeek-Oppem") }
+                jsonPath("$.data[*].region") { value(everyItem(equalTo("FLANDERS"))) }
+            }
         }
 
         @Test
         fun `M2-13 answers an empty list for a region without commune, 400 for an unknown region`() {
-            mockMvc.get("/api/v1/communes?region=FLANDERS").andExpect {
+            mockMvc.get("/api/v1/communes?region=WALLONIA").andExpect {
                 status { isOk() }
                 jsonPath("$.data.length()") { value(0) }
             }

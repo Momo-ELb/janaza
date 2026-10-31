@@ -76,38 +76,46 @@ class ContentSchemas(
         val where = schemaLocation.toString().removePrefix(SCHEMA_ID_BASE)
         return when (keyword) {
             "required" -> SchemaProblem(at.child(property), "is required")
+
             "additionalProperties" -> SchemaProblem(at.child(safeKey(property)), "is not allowed here")
+
+            // A forbidden property, written "x": false (common.schema.json, rule of writing for the strict mode of ajv).
+            "false" -> SchemaProblem(at, "is not allowed here")
+
             "not" -> notProblem(at, schemaNode, where)
+
             "contains", "minContains" -> SchemaProblem(at, containsMessage(where))
+
+            "type" -> SchemaProblem(at, typeMessage(at, schemaNode))
+
             else -> SchemaProblem(at, KEYWORD_MESSAGES[keyword]?.invoke(schemaNode) ?: "breaks $where")
         }
     }
 
-    /** `not: {required: [key]}` and its kin, the forms the schemas use, said plainly; any other `not` by its location. */
+    /** `not: {required: [a, b]}`, the form the schemas use ("not both"), said plainly; any other `not` by its location. */
     private fun notProblem(
         at: String,
         schema: JsonNode,
         where: String,
     ): SchemaProblem {
         val required = schema["required"]?.values()?.map { it.asString() }
-        val anyRequired = schema["anyOf"]?.values()?.mapNotNull { it["required"]?.values()?.singleOrNull()?.asString() }
-        return when {
-            required != null && required.size == 1 -> {
-                SchemaProblem(at.child(required.single()), "is not allowed here")
-            }
-
-            required != null -> {
-                SchemaProblem(at, "must not have ${required.joinToString(" and ")} together")
-            }
-
-            anyRequired != null && anyRequired.size == schema["anyOf"].size() -> {
-                SchemaProblem(at, "must not have ${anyRequired.joinToString(" nor ")}")
-            }
-
-            else -> {
-                SchemaProblem(at, "must not match $where")
-            }
+        return if (required != null && required.size > 1) {
+            SchemaProblem(at, "must not have ${required.joinToString(" and ")} together")
+        } else {
+            SchemaProblem(at, "must not match $where")
         }
+    }
+
+    /**
+     * The expected type; for a fingerprint, why it is not a string: YAML reads `1234567890123456` as an integer and
+     * `12e4567890123456` as a float when they are not between quotes (sprint 3 spec, part C).
+     */
+    private fun typeMessage(
+        at: String,
+        schema: JsonNode,
+    ): String {
+        val expected = "must be ${if (schema.isArray) schema.values().joinToString(" or ") { it.asString() } else schema.asString()}"
+        return if (at.substringAfterLast('/') == "fr_hash") "$expected: write it between quotes" else expected
     }
 
     /** `contains: {properties: {type: {const: MOSQUE}}}` says "must contain an item whose type is MOSQUE". */
@@ -146,10 +154,6 @@ class ContentSchemas(
             mapOf(
                 "enum" to { schema -> "must be one of ${schema.values().joinToString { it.asString() }}" },
                 "const" to { schema -> "must be $schema" },
-                "type" to
-                    { schema ->
-                        "must be ${if (schema.isArray) schema.values().joinToString(" or ") { it.asString() } else schema.asString()}"
-                    },
                 "pattern" to { schema -> "must match ${schema.asString()}" },
                 "minLength" to { schema -> "must have at least $schema characters" },
                 "maxLength" to { schema -> "must have at most $schema characters" },

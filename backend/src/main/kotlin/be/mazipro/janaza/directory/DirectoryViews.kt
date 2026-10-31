@@ -94,13 +94,22 @@ data class OrganizationView(
     val stale: Boolean,
 )
 
-/** The manager of a cemetery: a commune or an intercommunale of the directory. */
+/**
+ * The manager of a cemetery: a commune or an intercommunale of the directory, with its own commune and region, which may
+ * differ from the cemetery's ("managed by the commune of Forest" for a cemetery in Beersel, sprint 3 spec, part A).
+ */
 data class ManagerView(
     val id: UUID,
     val key: String,
     val type: OrganizationType,
     val name: String,
     val nameNl: String?,
+    @Schema(
+        description = "Commune of the manager (an intercommunale: the commune of its seat); null when unknown or outside the commune table",
+    )
+    val commune: CommuneRef?,
+    @Schema(description = "Region of the manager, which may differ from the cemetery's")
+    val region: Region,
 )
 
 data class ResidentsView(
@@ -143,7 +152,11 @@ data class CemeteryView(
     val nameNl: String?,
     val status: CemeteryStatus,
     val plotType: PlotType,
+    @Schema(
+        description = "Commune of the place, which may be outside the Brussels-Capital Region (a Brussels commune's cemetery in Flanders)",
+    )
     val commune: CommuneRef,
+    @Schema(description = "Region of the place: its rules apply to the cemetery")
     val region: Region,
     val manager: ManagerView,
     val address: String?,

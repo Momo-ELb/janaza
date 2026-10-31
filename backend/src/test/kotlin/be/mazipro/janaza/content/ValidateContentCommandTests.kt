@@ -101,6 +101,40 @@ class ValidateContentCommandTests {
     }
 
     @Test
+    fun `B1 accepts a cemetery in Flanders managed by a Brussels commune, refuses a commune outside the table as before`() {
+        val beersel =
+            VALID
+                .edit(CEMETERY, "commune: \"21001\"", "commune: \"23003\"")
+                .edit(CEMETERY, "manager: intercommunale-fictif-test", "manager: commune-fictif-anderlecht")
+                .writeTo(dir.resolve("beersel"))
+        val unknown = VALID.edit(CEMETERY, "commune: \"21001\"", "commune: \"23999\"").writeTo(dir.resolve("unknown"))
+
+        assertEquals(0 to listOf("0 errors, 0 warnings in 6 files"), run("--content=$beersel"))
+        assertEquals(
+            1 to
+                listOf(
+                    "content/$CEMETERY: /commune: is not a commune of the commune table [commune]",
+                    "1 error, 0 warnings in 6 files",
+                ),
+            run("--content=$unknown"),
+        )
+    }
+
+    @Test
+    fun `C refuses a fingerprint written without quotes, and says to write it between quotes`() {
+        val content = VALID.edit(CHECKLIST, "fr_hash: \"fedc910fb0532be4\"", "fr_hash: 1234567890123456").writeTo(dir.resolve("content"))
+
+        assertEquals(
+            1 to
+                listOf(
+                    "content/$CHECKLIST: /steps/0/title/nl/fr_hash: must be string: write it between quotes [schema]",
+                    "1 error, 0 warnings in 6 files",
+                ),
+            run("--content=$content"),
+        )
+    }
+
+    @Test
     fun `compares with the base folder given by --base`() {
         val base = VALID.writeTo(dir.resolve("base"))
         val content = VALID.edit(CHECKLIST, "le décès à la commune", "le décès à l'état civil").writeTo(dir.resolve("content"))

@@ -107,6 +107,46 @@ class CemeteryApiTests
         }
 
         @Test
+        fun `B1 B5 a cemetery that a Brussels commune manages in Flanders is FLANDERS, served without a region filter`() {
+            jdbc.insertOrganization("Fictif Commune de Forest", type = "COMMUNE", commune = "21007", contentKey = "commune-fictif-forest")
+            jdbc.insertCemetery("fictif-beersel", "Fictif A Beersel", "commune-fictif-forest", commune = "23003", lat = 50.76, lon = 4.30)
+            jdbc.insertCemetery("fictif-bruxelles", "Fictif B Bruxelles", MANAGER)
+
+            assertEquals(listOf("fictif-beersel"), keys("/api/v1/cemeteries?lang=FR&region=FLANDERS"))
+            assertEquals(listOf("fictif-bruxelles"), keys("/api/v1/cemeteries?lang=FR&region=BRUSSELS"))
+            assertEquals(listOf("fictif-beersel", "fictif-bruxelles"), keys("/api/v1/cemeteries?lang=FR"))
+            mockMvc.get("/api/v1/cemeteries/fictif-beersel?lang=FR").andExpect {
+                status { isOk() }
+                jsonPath("$.commune.nisCode") { value("23003") }
+                jsonPath("$.commune.nameFr") { value("Beersel") }
+                jsonPath("$.region") { value("FLANDERS") }
+                jsonPath("$.manager.key") { value("commune-fictif-forest") }
+                jsonPath("$.manager.type") { value("COMMUNE") }
+                jsonPath("$.manager.commune.nisCode") { value("21007") }
+                jsonPath("$.manager.commune.nameFr") { value("Forest") }
+                jsonPath("$.manager.commune.nameNl") { value("Vorst") }
+                jsonPath("$.manager.region") { value("BRUSSELS") }
+            }
+        }
+
+        @Test
+        fun `B1 the manager's commune is null when the manager has none`() {
+            jdbc.insertOrganization(
+                "Fictif Intercommunale sans siège",
+                type = "INTERCOMMUNALE",
+                commune = null,
+                contentKey = "fictif-sans-siege",
+            )
+            jdbc.insertCemetery("fictif-sans-siege", "Fictif Sans siège", "fictif-sans-siege")
+
+            mockMvc.get("/api/v1/cemeteries/fictif-sans-siege?lang=FR").andExpect {
+                status { isOk() }
+                jsonPath("$.manager.commune") { value(nullValue()) }
+                jsonPath("$.manager.region") { value("BRUSSELS") }
+            }
+        }
+
+        @Test
         fun `M2-13 pages by name and by distance without gap nor duplicate`() {
             listOf("a", "b", "c", "d", "e").forEachIndexed { index, suffix ->
                 jdbc.insertCemetery(
@@ -150,6 +190,9 @@ class CemeteryApiTests
                 jsonPath("$.manager.key") { value(MANAGER) }
                 jsonPath("$.manager.type") { value("INTERCOMMUNALE") }
                 jsonPath("$.manager.name") { value("Fictif Intercommunale") }
+                jsonPath("$.manager.commune.nisCode") { value("21004") }
+                jsonPath("$.manager.commune.nameNl") { value("Brussel") }
+                jsonPath("$.manager.region") { value("BRUSSELS") }
                 jsonPath("$.location.lat") { value(50.818) }
                 jsonPath("$.distanceM") { value(nullValue()) }
                 jsonPath("$.conditions.residents.rule") { value("RESIDENTS_ONLY") }

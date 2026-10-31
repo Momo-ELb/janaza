@@ -217,3 +217,14 @@ val adminCommand by tasks.registering(JavaExec::class) {
         defaults.filterKeys { System.getenv(it) == null }.forEach { (name, value) -> (this as JavaExec).environment(name, value) }
     }
 }
+
+// Readable export of the checklists for the partners' review (M1-05; sprint 3 spec, part D; ADR 0006, point 4): one
+// self-contained HTML page per checklist in build/review/, after the same validation as validateContent.
+// ./gradlew exportChecklistReview --args="--content=../content --out=build/review --commit=<sha>"
+val exportChecklistReview by tasks.registering(JavaExec::class) {
+    group = "documentation"
+    description = "Writes one HTML page per checklist of content/ for the partners' review: 0, 1 with content errors, 2 on a wrong usage."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "be.mazipro.janaza.content.export.ReviewExportKt"
+    workingDir = projectDir
+}

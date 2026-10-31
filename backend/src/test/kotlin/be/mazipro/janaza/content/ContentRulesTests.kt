@@ -69,7 +69,7 @@ class ContentRulesTests {
         val report = VALID.edit(CHECKLIST, "fr: \"$TITLE_WITH_DRAFT\"", "fr: \"$changed\"").validate()
 
         assertEquals(
-            listOf("FR text changed: update the translation, set status a_relire, fr_hash ${frHash(changed)}"),
+            listOf("FR text changed: update the translation, set status a_relire, fr_hash \"${frHash(changed)}\""),
             report.errors.map { it.message },
         )
         assertEquals("fedc910fb0532be4", frHash(TITLE_WITH_DRAFT))
@@ -348,8 +348,8 @@ class ContentRulesTests {
                     "translation-hash: a relu translation of another FR text",
                     VALID.edit(
                         CHECKLIST,
-                        "status: a_relire\n        $NL_DRAFT\n        fr_hash: fedc910fb0532be4",
-                        "status: relu\n        $NL_DRAFT\n        fr_hash: abcdef0123456789\n" +
+                        "status: a_relire\n        $NL_DRAFT\n        fr_hash: \"fedc910fb0532be4\"",
+                        "status: relu\n        $NL_DRAFT\n        fr_hash: \"abcdef0123456789\"\n" +
                             "        reviewed_by: Traducteur natif Fictif\n        reviewed_at: 2026-10-29",
                     ),
                     error(CHECKLIST, "/steps/0/title/nl/fr_hash", "translation-hash"),

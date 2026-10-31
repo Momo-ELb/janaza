@@ -28,8 +28,7 @@ class JanazaApplicationTests
                 jdbc.queryForList("select version from flyway_schema_history where success order by installed_rank", String::class.java)
 
             assertTrue(version.orEmpty().startsWith("3."), "unexpected PostGIS version: $version")
-            // V8 (communes outside the Region, sprint 3) is delivered in parallel: the lead renumbers before the merge.
-            assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "9"), migrations)
+            assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9"), migrations)
         }
 
         @Test

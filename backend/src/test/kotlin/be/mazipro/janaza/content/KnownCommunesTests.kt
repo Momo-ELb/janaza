@@ -23,4 +23,14 @@ class KnownCommunesTests
 
             assertEquals(table, KnownCommunes.regions)
         }
+
+        @Test
+        fun `B1 KnownCommunes holds the 19 Brussels communes and the 2 Flemish ones of V8`() {
+            val byRegion = KnownCommunes.regions.entries.groupBy({ it.value }, { it.key })
+
+            assertEquals(21, KnownCommunes.regions.size)
+            assertEquals((21001..21019).map { it.toString() }, byRegion.getValue(Region.BRUSSELS).sorted())
+            assertEquals(listOf("23003", "23103"), byRegion.getValue(Region.FLANDERS).sorted())
+            assertEquals(null, byRegion[Region.WALLONIA])
+        }
     }

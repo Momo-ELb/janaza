@@ -1,9 +1,9 @@
 package be.mazipro.janaza.content
 
 /**
- * The communes of the `commune` table (V2__create_commune.sql), by REFNIS code, with their region: validateContent runs
- * without a database (rule `commune`). KnownCommunesTests checks that both stay equal; a migration that adds communes
- * adds them here too.
+ * The communes of the `commune` table (V2__create_commune.sql, V8__add_communes_hosting_brussels_cemeteries.sql), by
+ * REFNIS code, with their region: validateContent runs without a database (rule `commune`). KnownCommunesTests checks
+ * that both stay equal; a migration that adds communes adds them here too.
  */
 object KnownCommunes {
     val regions: Map<String, Region> =
@@ -27,5 +27,10 @@ object KnownCommunes {
             "21017", // Watermael-Boitsfort
             "21018", // Woluwe-Saint-Lambert
             "21019", // Woluwe-Saint-Pierre
-        ).associateWith { Region.BRUSSELS }
+        ).associateWith { Region.BRUSSELS } +
+            // V8: outside the Region, where a Brussels commune manages a cemetery (directory only, no subscription zone).
+            listOf(
+                "23003", // Beersel: Forest's cemetery, in Alsemberg
+                "23103", // Wezembeek-Oppem: Etterbeek's cemetery
+            ).associateWith { Region.FLANDERS }
 }

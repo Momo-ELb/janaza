@@ -43,8 +43,8 @@
   "allOf": [
     {
       "if": { "properties": { "destination": { "const": "UNDECIDED" } } },
-      "then": { "not": { "required": ["summary"] } },
-      "else": { "required": ["summary"] }
+      "then": { "properties": { "summary": false } },
+      "else": { "required": ["summary"], "properties": { "summary": true } }
     },
     {
       "if": { "properties": { "status": { "const": "PUBLISHED" } } },
@@ -101,8 +101,8 @@
         "note": { "$ref": "common.schema.json#/$defs/text" }
       },
       "if": { "properties": { "kind": { "const": "RANGE" } } },
-      "then": { "required": ["min_eur", "max_eur"] },
-      "else": { "not": { "anyOf": [{ "required": ["min_eur"] }, { "required": ["max_eur"] }] } }
+      "then": { "required": ["min_eur", "max_eur"], "properties": { "min_eur": true, "max_eur": true } },
+      "else": { "properties": { "min_eur": false, "max_eur": false } }
     },
     "step": {
       "type": "object",
