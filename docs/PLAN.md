@@ -497,3 +497,8 @@ Le texte transcrit des sections 1 à 13 n'est pas modifié. Ces passages sont d�
 - Signalement d'une annonce : il désigne l'annonce par l'identifiant de son lien court, connu seulement des abonnés et des détenteurs du lien, jamais par son identifiant interne.
 
 Choix par défaut : le commentaire d'un signalement sur une annonce est purgé avec le retrait, l'anonymisation ou la purge de l'annonce, et à la décision de l'équipe ; aucun environnement n'est joignable depuis Internet avant que la purge des signalements existe (M2-20).
+
+### Décisions du fondateur du 2026-10-31 (specs du sprint 3)
+
+- Charge du sprint 3 : le dépassement estimé d'environ 2 DJ (M2-15 et M2-21 à 1,5 DJ chacune, correctifs du schéma des checklists et des communes hors Région) est accepté. Le sprint 4 glisse d'autant ; la marge de mars l'absorbe, les dates de bêta et de lancement ne changent pas.
+- Une tâche backend M2-27b (environ 1 DJ) est ajoutée au début du sprint 4 : API admin de création, de modification et de vérification des fiches mosquées et pompes funèbres, nécessaire aux écrans de M2-27.
