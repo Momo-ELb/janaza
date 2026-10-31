@@ -9,7 +9,7 @@
   "properties": {
     "name": { "$ref": "common.schema.json#/$defs/official_name" },
     "commune": {
-      "description": "Commune où se trouve le cimetière (pas forcément celle du gestionnaire).",
+      "description": "Commune où se trouve le cimetière (pas forcément celle du gestionnaire). Peut être hors de la Région bruxelloise : une commune de la table commune (V2, V8), par exemple 23003 (Beersel) pour le cimetière de Forest à Alsemberg.",
       "$ref": "common.schema.json#/$defs/nis_code"
     },
     "manager": {

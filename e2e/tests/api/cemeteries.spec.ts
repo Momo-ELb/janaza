@@ -301,6 +301,8 @@ test.describe('GET /api/v1/cemeteries (M2-13)', () => {
         type: 'INTERCOMMUNALE',
         name: manager.name,
         nameNl: 'Fictieve Intercommunale',
+        commune: { nisCode: directory.sandbox.communeNis, nameFr: directory.sandbox.communeName, nameNl: null },
+        region: 'WALLONIA',
       },
       address: 'Chemin Fictif 3, 6700 Arlon',
       location: {

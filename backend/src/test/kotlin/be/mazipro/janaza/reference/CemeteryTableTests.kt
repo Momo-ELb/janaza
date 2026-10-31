@@ -49,6 +49,32 @@ class CemeteryTableTests
             }
         }
 
+        @Test
+        fun `B1 V8 accepts a cemetery in Beersel managed by a Brussels commune, in the region of its place`() {
+            rolledBack(dataSource) {
+                insert("organization", OrganizationTableTests.COLUMNS, OrganizationTableTests.COMMUNE)
+                insert(
+                    "cemetery",
+                    COLUMNS,
+                    EXISTING +
+                        mapOf("key" to "cimetiere-fictif-beersel", "commune_nis" to "23003", "location" to "SRID=4326;POINT(4.30 50.76)"),
+                )
+
+                assertEquals(
+                    "FLANDERS 21001",
+                    single(
+                        """
+                        SELECT cm.region || ' ' || mg.commune_nis FROM cemetery c
+                        JOIN commune cm ON cm.nis_code = c.commune_nis
+                        JOIN organization mg ON mg.content_key = c.manager_key
+                        WHERE c.key = 'cimetiere-fictif-beersel'
+                        """,
+                        String::class.java,
+                    ),
+                )
+            }
+        }
+
         @ParameterizedTest(name = "{0}")
         @MethodSource("refusedRows")
         fun `M2-10 refuses a row that breaks a constraint`(

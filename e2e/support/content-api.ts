@@ -163,7 +163,15 @@ export interface CemeteryView {
   plotType: 'MUSLIM' | 'MULTIFAITH';
   commune: CommuneRef;
   region: string;
-  manager: { id: string; key: string; type: string; name: string; nameNl: string | null };
+  manager: {
+    id: string;
+    key: string;
+    type: string;
+    name: string;
+    nameNl: string | null;
+    commune: CommuneRef | null;
+    region: string;
+  };
   address: string | null;
   location: { lat: number; lon: number } | null;
   distanceM: number | null;

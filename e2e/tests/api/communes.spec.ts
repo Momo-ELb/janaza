@@ -26,8 +26,13 @@ test.describe('GET /api/v1/communes (M2-13)', () => {
     });
   });
 
-  test('lists no commune of Flanders yet', async ({ request }) => {
-    expect(await getJson<{ data: Commune[] }>(request, COMMUNES, { region: 'FLANDERS' })).toEqual({ data: [] });
+  test('lists in Flanders the 2 communes that host a Brussels cemetery (V8)', async ({ request }) => {
+    expect(await getJson<{ data: Commune[] }>(request, COMMUNES, { region: 'FLANDERS' })).toEqual({
+      data: [
+        { nisCode: '23003', nameFr: 'Beersel', nameNl: 'Beersel', region: 'FLANDERS' },
+        { nisCode: '23103', nameFr: 'Wezembeek-Oppem', nameNl: 'Wezembeek-Oppem', region: 'FLANDERS' },
+      ],
+    });
   });
 
   test('lists every commune without a region, unpaginated', async ({ request }) => {

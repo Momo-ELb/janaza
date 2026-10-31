@@ -260,6 +260,11 @@ class CemeteryRepository(
                     type = OrganizationType.valueOf(rs.getString("manager_type")),
                     name = rs.getString("manager_name"),
                     nameNl = rs.getString("manager_name_nl"),
+                    commune =
+                        rs.getString("manager_commune_nis")?.let {
+                            CommuneRef(it, rs.getString("manager_commune_name_fr"), rs.getString("manager_commune_name_nl"))
+                        },
+                    region = Region.valueOf(rs.getString("manager_region")),
                 ),
             address = rs.getString("address"),
             location = (rs.getObject("lat") as Double?)?.let { Location(it, rs.getDouble("lon")) },
@@ -287,7 +292,9 @@ class CemeteryRepository(
             """
             c.key, c.name, c.name_nl, c.status, c.plot_type, c.commune_nis, cm.name_fr AS commune_name_fr,
             cm.name_nl AS commune_name_nl, cm.region AS commune_region, mg.id AS manager_id, mg.content_key AS manager_key,
-            mg.type AS manager_type, mg.name AS manager_name, mg.name_nl AS manager_name_nl, c.address,
+            mg.type AS manager_type, mg.name AS manager_name, mg.name_nl AS manager_name_nl,
+            mg.commune_nis AS manager_commune_nis, mgc.name_fr AS manager_commune_name_fr,
+            mgc.name_nl AS manager_commune_name_nl, mg.region AS manager_region, c.address,
             ST_Y(c.location::geometry) AS lat, ST_X(c.location::geometry) AS lon, c.residents, c.resident_communes,
             c.concession, c.concession_bodies, c.concession_years, c.shroud, c.orientation, c.places_available,
             c.places_sources::text AS places_sources, c.places_verified_at, c.phones::text AS phones, c.email, c.website,
@@ -298,6 +305,7 @@ class CemeteryRepository(
             FROM cemetery c
             JOIN commune cm ON cm.nis_code = c.commune_nis
             JOIN organization mg ON mg.content_key = c.manager_key
+            LEFT JOIN commune mgc ON mgc.nis_code = mg.commune_nis
             """
     }
 }

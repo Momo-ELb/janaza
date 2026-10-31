@@ -130,7 +130,9 @@ data class CemeterySearchParams(
     )
     val plotType: List<String>? = null,
     @Parameter(
-        description = "$REGION The region of the cemetery's commune.",
+        description =
+            "$REGION The region of the cemetery's commune, the place, not the manager's: a cemetery that a Brussels commune " +
+                "manages in Flanders is FLANDERS. Sync the directory without this filter (N4).",
         schema = Schema(type = "string", allowableValues = ["BRUSSELS", "FLANDERS", "WALLONIA"]),
     )
     val region: String? = null,
