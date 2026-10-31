@@ -70,7 +70,7 @@ steps:
       nl:
         status: a_relire
         text: "Voorbeeld: het overlijden laten vaststellen door een arts"
-        fr_hash: 0dbe187aab982242
+        fr_hash: "0dbe187aab982242"
       ar: { status: a_traduire }
       tr: { status: a_traduire }
     who:

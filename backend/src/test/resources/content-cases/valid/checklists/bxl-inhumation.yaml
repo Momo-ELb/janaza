@@ -78,7 +78,7 @@ steps:
       nl:
         status: a_relire
         text: "Fictief: het overlijden laten vaststellen door een arts"
-        fr_hash: fedc910fb0532be4
+        fr_hash: "fedc910fb0532be4"
       ar: { status: a_traduire }
       tr: { status: a_traduire }
     details:

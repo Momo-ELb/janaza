@@ -101,6 +101,20 @@ class ValidateContentCommandTests {
     }
 
     @Test
+    fun `C refuses a fingerprint written without quotes, and says to write it between quotes`() {
+        val content = VALID.edit(CHECKLIST, "fr_hash: \"fedc910fb0532be4\"", "fr_hash: 1234567890123456").writeTo(dir.resolve("content"))
+
+        assertEquals(
+            1 to
+                listOf(
+                    "content/$CHECKLIST: /steps/0/title/nl/fr_hash: must be string: write it between quotes [schema]",
+                    "1 error, 0 warnings in 6 files",
+                ),
+            run("--content=$content"),
+        )
+    }
+
+    @Test
     fun `compares with the base folder given by --base`() {
         val base = VALID.writeTo(dir.resolve("base"))
         val content = VALID.edit(CHECKLIST, "le décès à la commune", "le décès à l'état civil").writeTo(dir.resolve("content"))

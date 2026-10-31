@@ -50,7 +50,7 @@
             }
           },
           "if": { "properties": { "rule": { "const": "RESIDENTS_ONLY" } } },
-          "then": { "required": ["communes"] }
+          "then": { "required": ["communes"], "properties": { "communes": true } }
         },
         "concession": {
           "description": "Concession obligatoire dans la parcelle. bodies : nombre de corps de la concession proposée (Anderlecht publie une concession « 3 corps » ; ce n'est pas « trois concessions », M0-01). durations_years : durées proposées (50 ans au plus à Bruxelles, ordonnance du 29/11/2018, art. 9).",
@@ -99,5 +99,5 @@
     "verified_at": { "$ref": "common.schema.json#/$defs/date" }
   },
   "if": { "properties": { "status": { "const": "EXISTING" } } },
-  "then": { "required": ["location"] }
+  "then": { "required": ["location"], "properties": { "location": true } }
 }

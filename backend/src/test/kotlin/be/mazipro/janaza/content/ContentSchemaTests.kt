@@ -68,6 +68,43 @@ class ContentSchemaTests {
     }
 
     @Test
+    fun `B2 schema says that a forbidden property is not allowed, and that two exclusive ones are not both`() {
+        val checklist = example(ContentKind.CHECKLIST)
+        checklist.put("destination", "UNDECIDED")
+        checklist.objectAt("steps", 1, "cost").put("min_eur", 10).put("max_eur", 20)
+        checklist.objectAt("steps", 0, "title", "nl").put("reviewed_at", "2026-10-28")
+        checklist.objectAt("steps", 0, "calls", 0).put("kind", "FUNERAL_HOME").put("key", "pompes-funebres-fictif")
+        val consulate = example(ContentKind.CONSULATE)
+        consulate.objectAt("contacts", "phones", 0).put("always_open", true)
+
+        assertEquals(
+            listOf(
+                SchemaProblem("/steps/0/calls/0/key", "is not allowed here"),
+                SchemaProblem("/steps/0/title/nl/reviewed_at", "is not allowed here"),
+                SchemaProblem("/steps/1/cost/max_eur", "is not allowed here"),
+                SchemaProblem("/steps/1/cost/min_eur", "is not allowed here"),
+                SchemaProblem("/summary", "is not allowed here"),
+            ),
+            schemas.validate(ContentKind.CHECKLIST, checklist),
+        )
+        assertEquals(
+            listOf(SchemaProblem("/contacts/phones/0", "must not have always_open and hours together")),
+            schemas.validate(ContentKind.CONSULATE, consulate),
+        )
+    }
+
+    @Test
+    fun `C a fingerprint read as a number is refused with the advice to write it between quotes`() {
+        val checklist = example(ContentKind.CHECKLIST)
+        checklist.objectAt("steps", 0, "title", "nl").put("fr_hash", 1234567890123456L)
+
+        assertEquals(
+            listOf(SchemaProblem("/steps/0/title/nl/fr_hash", "must be string: write it between quotes")),
+            schemas.validate(ContentKind.CHECKLIST, checklist),
+        )
+    }
+
+    @Test
     fun `schema names the reviewer type a PUBLISHED checklist misses`() {
         val checklist = example(ContentKind.CHECKLIST)
         (checklist["reviewers"] as ArrayNode).remove(1)
@@ -151,7 +188,9 @@ class ContentSchemaTests {
                 case("checklist: relu without reviewer", ContentKind.CHECKLIST, "/steps/0/title/nl/reviewed_by") {
                     it.objectAt("steps", 0, "title", "nl").put("status", "relu")
                 },
-                case("checklist: a_relire with a reviewer", ContentKind.CHECKLIST, "/steps/0/title/nl") {
+                // Since the rewrite for the strict mode of ajv (sprint 3, part B), a forbidden property is refused at its
+                // own location, no longer at its parent's: still refused, as ajv refuses it.
+                case("checklist: a_relire with a reviewer", ContentKind.CHECKLIST, "/steps/0/title/nl/reviewed_by") {
                     it.objectAt("steps", 0, "title", "nl").put("reviewed_by", "Traducteur Fictif")
                 },
                 case(
@@ -162,7 +201,7 @@ class ContentSchemaTests {
                 case("checklist: a RANGE cost without max_eur", ContentKind.CHECKLIST, "/steps/0/cost/max_eur") {
                     it.objectAt("steps", 0, "cost").remove("max_eur")
                 },
-                case("checklist: a FREE cost with min_eur", ContentKind.CHECKLIST, "/steps/1/cost") {
+                case("checklist: a FREE cost with min_eur", ContentKind.CHECKLIST, "/steps/1/cost/min_eur") {
                     it.objectAt("steps", 1, "cost").put("min_eur", 10)
                 },
                 case("checklist: a MOSQUE call with a key", ContentKind.CHECKLIST, "/steps/0/calls/0/key") {

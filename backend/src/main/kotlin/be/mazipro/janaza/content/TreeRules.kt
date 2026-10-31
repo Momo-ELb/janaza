@@ -171,7 +171,8 @@ private class TreeWalk(
             if (status in HASHED_STATUSES && hash != null && hash != expected) {
                 add(
                     at.child(language, "fr_hash"),
-                    "FR text changed: update the translation, set status a_relire, fr_hash $expected",
+                    // Between quotes, as it must be written: unquoted, YAML reads 16 digits as a number (sprint 3, part C).
+                    "FR text changed: update the translation, set status a_relire, fr_hash \"$expected\"",
                     "translation-hash",
                 )
             }

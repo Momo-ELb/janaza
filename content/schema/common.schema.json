@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://janaza.invalid/content/schema/v1/common.schema.json",
   "title": "Définitions communes du contenu Janaza, v1",
-  "description": "Types partagés par les schémas de checklist, de cimetière, de consulat et d'autorité (ADR 0006, ADR 0008). Le domaine .invalid est volontaire : les $id ne sont jamais téléchargés, la commande validateContent charge les schémas depuis content/schema/. Les énumérations s'écrivent comme dans l'API (MAJUSCULES), sauf les statuts de traduction de l'ADR 0008. Aucun nom de personne nulle part dans /content (ADR 0006, point 3).",
+  "description": "Types partagés par les schémas de checklist, de cimetière, de consulat et d'autorité (ADR 0006, ADR 0008). Le domaine .invalid est volontaire : les $id ne sont jamais téléchargés, la commande validateContent charge les schémas depuis content/schema/. Les énumérations s'écrivent comme dans l'API (MAJUSCULES), sauf les statuts de traduction de l'ADR 0008. Aucun nom de personne nulle part dans /content (ADR 0006, point 3). Règle de rédaction : une propriété interdite s'écrit \"x\": false ; tout objet qui a required déclare ces propriétés dans ses propres properties (mode strict d'ajv).",
   "$defs": {
     "key": {
       "description": "Clé stable : minuscules, chiffres et tirets. Elle sert d'identifiant (nom de fichier, identifiant d'étape, relecteur) et n'est jamais réutilisée pour autre chose.",
@@ -43,7 +43,11 @@
       "properties": {
         "status": { "enum": ["a_traduire", "a_relire", "relu"] },
         "text": { "type": "string", "minLength": 1, "maxLength": 3000, "pattern": "\\S" },
-        "fr_hash": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "fr_hash": {
+          "description": "Empreinte du texte FR (voir plus haut). Toujours entre guillemets : sans eux, YAML lit 16 chiffres comme un nombre.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
         "reviewed_by": {
           "description": "Qui a relu : une organisation ou une fonction (« traducteur natif NL, agence X »), jamais le nom d'une personne.",
           "type": "string",
@@ -61,12 +65,15 @@
           "if": { "properties": { "status": { "const": "a_relire" } } },
           "then": {
             "required": ["text", "fr_hash"],
-            "not": { "anyOf": [{ "required": ["reviewed_by"] }, { "required": ["reviewed_at"] }] }
+            "properties": { "text": true, "fr_hash": true, "reviewed_by": false, "reviewed_at": false }
           }
         },
         {
           "if": { "properties": { "status": { "const": "relu" } } },
-          "then": { "required": ["text", "fr_hash", "reviewed_by", "reviewed_at"] }
+          "then": {
+            "required": ["text", "fr_hash", "reviewed_by", "reviewed_at"],
+            "properties": { "text": true, "fr_hash": true, "reviewed_by": true, "reviewed_at": true }
+          }
         }
       ]
     },
@@ -130,7 +137,7 @@
         "key": { "$ref": "#/$defs/key" }
       },
       "if": { "properties": { "kind": { "enum": ["FUNERAL_HOME", "MOSQUE"] } } },
-      "then": { "not": { "required": ["key"] } }
+      "then": { "properties": { "key": false } }
     },
     "to_verify": {
       "description": "La règle est « à vérifier » (N10) : les sources sont contradictoires ou rien n'est publié. ask dit auprès de qui vérifier ; l'app l'affiche avec un bouton d'appel. Absent : la règle est confirmée par ses sources.",
@@ -227,7 +234,7 @@
           "pattern": "^[A-Z][A-Za-z_]+/[A-Z][A-Za-z_]+$"
         }
       },
-      "not": { "required": ["always_open", "hours"] }
+      "not": { "required": ["always_open", "hours"], "properties": { "always_open": true, "hours": true } }
     },
     "contacts": {
       "description": "Contacts publics de l'organisation, jamais ceux d'une personne (N7). confirmed_public liste les numéros et adresses que l'organisation a confirmés comme publics (un portable de service, une adresse prénom.nom@) : sans cela, validateContent les refuse.",
