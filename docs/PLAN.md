@@ -502,3 +502,14 @@ Choix par défaut : le commentaire d'un signalement sur une annonce est purgé a
 
 - Charge du sprint 3 : le dépassement estimé d'environ 2 DJ (M2-15 et M2-21 à 1,5 DJ chacune, correctifs du schéma des checklists et des communes hors Région) est accepté. Le sprint 4 glisse d'autant ; la marge de mars l'absorbe, les dates de bêta et de lancement ne changent pas.
 - Une tâche backend M2-27b (environ 1 DJ) est ajoutée au début du sprint 4 : API admin de création, de modification et de vérification des fiches mosquées et pompes funèbres, nécessaire aux écrans de M2-27.
+
+### Choix par défaut du 2026-10-31 (relecture privacy des specs du sprint 3, `docs/legal/sprint-3-specs-annonces.md`)
+
+Retenus par le lead sur la recommandation du privacy-officer, modifiables par le fondateur :
+- Le flux public sans compte ne porte aucun identifiant d'annonce, et son curseur ne contient ni l'UUID ni l'heure de création (P1) : l'UUID est celui qui part chez Google dans le push.
+- Une ligne `publisher` purgée est supprimée 12 mois après sa purge ; une invitation jamais utilisée est purgée après 30 jours (P3).
+- Pas de case de consentement de l'article 9 dans le portail des publishers tant que l'avocat n'a pas répondu ; d'ici là, tous les comptes sont fictifs, dans tous les environnements.
+
+Questions ouvertes :
+- [ ] Avant les emails de M2-33, qui surveille la file des signalements en journée pour tenir l'heure de N9 ? (complète la question de la nuit et du week-end)
+- [ ] Pour l'avocat : base légale de l'article 9 pour les publishers (9.2.e ou consentement, fragile sous l'article 7.4) ; 12 mois suffisent-ils pour garder la preuve du consentement au nom ; comment décrire dans la DPIA la corrélation de temps qui reste entre un push et le flux public.
