@@ -375,3 +375,67 @@ Légende : **confirmé** = publié par une source officielle ou primaire citée 
 3. Combien de temps a pris le départ du corps ? Qu'est-ce qui a bloqué ?
 4. Avez-vous dû vous déplacer au consulat ? Avec quels documents ?
 5. Auriez-vous voulu connaître l'option d'une inhumation en Belgique, ses conditions et ses coûts, avant de décider ?
+
+---
+
+## 8. Compléments M1-02 (2026-10-31)
+
+Revérification et compléments faits pendant la rédaction des checklists de rapatriement (`content/checklists/bxl-rapatriement-ma.yaml`, `bxl-rapatriement-tr.yaml`, `bxl-rapatriement-autre.yaml`). Pages lues en texte brut (curl), le **2026-10-31**, sauf mention contraire.
+
+### 8.1 Revérifié sans changement
+
+| Fait | Source | Vérifié le |
+| --- | --- | --- |
+| Transport des cendres vers l'étranger libre ; corps non incinéré : trois régimes (Benelux, Accord de Strasbourg, autres pays) | https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger | 2026-10-31 |
+| Pays non liés par l'Accord de Strasbourg (dont le Maroc) : arrêté du Régent du 20/06/1947, cercueil métallique soudé dans une bière en bois d'au moins 3 cm (art. 3), « Un laissez-passer mortuaire est obligatoire » | page be.brussels « Allemagne ou un autre pays non lié par l'accord de Strasbourg » (URL en 1.3) | 2026-10-31 |
+| Accord de Strasbourg : liste de 23 pays publiée par be.brussels, Turquie comprise, Maroc absent ; cercueil (art. 6) ; laissez-passer mortuaire délivré par l'autorité compétente de l'État de départ (art. 3), qui suffit pour le transport (art. 4) | page be.brussels « l'un des pays liés par l'accord de Strasbourg » (URL en 1.2) | 2026-10-31 |
+| Conditions bruxelloises des cercueils non applicables au transport international | AGRBC du 20/12/2018, art. 4 (Justel) | 2026-10-31 |
+| Transport après l'attestation du médecin (art. 16) ; présence possible du bourgmestre à la mise en bière (art. 15) | Ordonnance du 29/11/2018 (Justel) | 2026-10-31 |
+| consulat.ma, « Rapatriement de dépouilles mortelles » : texte inchangé (demande en ligne par les pompes funèbres, autorisation ≠ prise en charge des frais). La page répond désormais à une requête automatisée. | https://www.consulat.ma/fr/rapatriement-de-depouilles-mortelles | 2026-10-31 |
+| consulat.ma, « Transcription de décès » : pièces inchangées ; délai de 30 jours réservé au décès en voyage par mer ou par air | https://www.consulat.ma/fr/transcription-de-deces-sur-le-registre-detat-civil-et-le-livret-de-famille | 2026-10-31 |
+| Consulat général de Türkiye à Bruxelles : rendez-vous, paiement par carte avec lecteur, horaires (lundi à vendredi, 09:00–12:00 et 13:00–16:00), standard renvoyant hors heures vers le centre d'appels 7 j/7 et 24 h/24, circonscription | https://bruksel-bk.mfa.gov.tr/Mission/Contact | 2026-10-31 |
+| Règlement du fonds de la Fondation Diyanet de Belgique (V231019), lien toujours actif | URL en 4.1 | 2026-10-31 |
+
+Non revérifiable le 2026-10-31 (pages chargées en JavaScript) : les fiches de démarche konsolosluk.gov.tr (5052, 5053), l'annuaire « Trouver un consulat » de consulat.ma et la page des tarifs consulaires marocains (https://www.consulat.ma/fr/node/5225, qui renvoie maintenant une page de contrôle JavaScript au lieu d'une 404). Le tableau du Conseil de l'Europe (STE 080) refuse les requêtes automatisées (403). Ces faits gardent leur date du 2026-10-28.
+
+### 8.2 Faits nouveaux
+
+| Fait | Source | Statut | Vérifié le |
+| --- | --- | --- | --- |
+| Transport à l'intérieur du Benelux : arrêté royal du 8 mars 1967 ; « le permis d'inhumer ou d'incinérer, délivré par l'autorité compétente dans l'un des trois pays du Benelux tient lieu de laissez-passer » ; cercueil étanche | https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-linterieur-du-benelux | confirmé | 2026-10-31 |
+| Allemagne : liée par le traité de Berlin du 10/02/1937 (laissez-passer requis, art. 1 ; il suffit, art. 2 ; cercueil de l'art. 3 de l'arrêté de 1947) | page be.brussels « Allemagne ou un autre pays… » | confirmé | 2026-10-31 |
+| Forest : « L'acte de décès est dressé par l'Officier de l'État civil qui délivre également les autorisations de transport et d'inhumation ou d'incinération du défunt. » | https://forest.brussels/fr/demarches/fin-de-vie/deces | confirmé (page communale). Lien avec le laissez-passer mortuaire international : non dit | 2026-10-31 |
+| Saint-Gilles : l'acte de décès « est nécessaire pour que l'officier de l'Etat civil accorde l'autorisation de transport et d'inhumation ou de crémation du défunt » | https://stgilles.brussels/procedures/deces/ | idem | 2026-10-31 |
+| Etterbeek : déclaration gratuite, mais « une redevance est appliquée pour le contrôle du respect des dispositions légales relatives à la mise en bière d'un corps » : 150 € pour les habitants, 250 € pour les autres | https://etterbeek.brussels/fr/demarches/famille-et-sante/deces | confirmé | 2026-10-31 |
+| Ville de Bruxelles : taxe de 100 € pour frais administratifs relatifs à tout décès survenu sur son territoire ; déclaration et actes de décès gratuits ; salle de toilette mortuaire de la morgue communale : 65 € | https://www.bruxelles.be/frais-et-tarifs-en-cas-de-deces | confirmé | 2026-10-31 |
+| Anderlecht : extraits d'actes de décès demandés via Irisbox ou par e-mail au service | https://www.anderlecht.be/fr/declaration-de-deces-et-concessions | confirmé | 2026-10-31 |
+| Aide aux indigents (ordonnance, art. 17) : elle vise « le mode de sépulture des indigents » (inhumation ou crémation, art. 18) ; le texte ne parle pas du rapatriement | Ordonnance du 29/11/2018, art. 17 et 18 (Justel) | confirmé (lecture du texte) | 2026-10-31 |
+
+### 8.3 Pistes écartées
+
+- **Transport gratuit des dépouilles de ressortissants turcs par la compagnie aérienne nationale** : souvenir non confirmé. Aucune page officielle de la compagnie ni du ministère turc trouvée le 2026-10-31 ; seuls des articles de presse parlent d'accords ponctuels (période Covid, protocole municipal). Rien n'est repris dans les checklists. À demander aux pompes funèbres et au consulat.
+- **Redevance de Saint-Gilles pour un transport vers l'étranger** (presse, BX1) : absente de la page officielle de la commune le 2026-10-31. Non reprise.
+- **Aide de l'État marocain pour les familles démunies** : toujours aucune source officielle (presse de 2020 seulement). Non reprise.
+
+### 8.4 Toujours non publié
+
+- Le service bruxellois qui délivre le laissez-passer mortuaire, les pièces, le délai et le prix. Les pages de Forest et de Saint-Gilles parlent d'une « autorisation de transport » délivrée par l'officier de l'état civil, sans dire si c'est le laissez-passer mortuaire international. Aucune des 19 communes ne publie de démarche « rapatriement » ou « laissez-passer » (pages communales de M1-04 relues le 2026-10-31).
+- Les exigences propres au pays de destination pour le cercueil, l'embaumement ou les soins de conservation : non publiées. L'ordonnance (art. 14, al. 2) réserve l'embaumement aux cas fixés par le Gouvernement ; l'arrêté qui les fixe n'a pas été trouvé (M0-02).
+- Qui peut accompagner le corps, et les exigences des compagnies aériennes : hors sources officielles.
+
+### 8.5 Questions ajoutées pour les entretiens M0 et la relecture N11
+
+Communes (service État civil, au moins deux communes) :
+1. Le laissez-passer mortuaire pour un rapatriement est-il délivré par l'officier de l'état civil, par le bourgmestre ou par un autre service ? Est-ce le même document que l'« autorisation de transport » citée par Forest et Saint-Gilles ?
+2. Sur quelles pièces, en combien de temps et à quel prix ? Peut-il être délivré le samedi, le dimanche ou un jour férié ?
+3. Un agent assiste-t-il à la fermeture du cercueil pour un rapatriement ? Une redevance s'applique-t-elle, comme à Etterbeek ?
+
+Pompes funèbres :
+1. Un permis d'inhumer belge est-il aussi demandé pour un rapatriement, en plus du laissez-passer ?
+2. Le Maroc ou la Turquie demandent-ils un embaumement ou des soins de conservation ? Un certificat médical en plus de l'attestation du médecin (par exemple de non-contagion) ?
+3. Combien de proches peuvent voyager avec le corps, et comment se réserve leur place ?
+4. Qui reçoit le corps à l'arrivée au Maroc, et quelles démarches la famille fait-elle sur place ?
+
+Consulat général de Türkiye à Bruxelles :
+1. Une pompe funèbre, ou un proche qui n'a pas la nationalité turque, peut-il demander le certificat de transfert ?
+2. Peut-on demander le certificat le même jour que l'enregistrement du décès, avec le formulaire commun ?

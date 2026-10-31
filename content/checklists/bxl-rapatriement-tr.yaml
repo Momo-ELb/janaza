@@ -1,0 +1,873 @@
+# Checklist Région de Bruxelles-Capitale × rapatriement en Turquie (M1-02). Brouillon, non relu (N11).
+# Faits repris de docs/sources/ (M0-02, M0-03 et compléments M1-02, section 8 de consulats-rapatriement.md),
+# revérifiés le 2026-10-31 sur leur source officielle, sauf les fiches de démarche turques (konsolosluk.gov.tr,
+# chargées en JavaScript) : les étapes qui les citent gardent la date de vérification M0 du 2026-10-28.
+# Les listes de documents turques sont une traduction de travail, à faire confirmer par le consulat.
+# Les étapes communes avec bxl-inhumation et bxl-rapatriement-ma reprennent leurs formulations.
+# Non publié et donc non écrit : service communal qui délivre le laissez-passer mortuaire, pièces, délai et
+# prix ; délai de délivrance du certificat de transfert et devise de ses frais ; classement de la Belgique
+# dans la directive sanitaire turque ; exigences des compagnies aériennes. Ces points portent to_verify.
+# Les durées ne sont publiées par aucune source : le champ duration est omis.
+# Le fonds de la Fondation Diyanet de Belgique n'est cité qu'en source, comme exemple publié d'un fonds,
+# sans recommandation (N12) : le texte montré aux familles ne nomme aucun fonds.
+region: BRUSSELS
+destination: REPATRIATION_TR
+status: DRAFT
+reviewers: []
+summary:
+  delay:
+    text:
+      fr: >-
+        Aucun délai n'est publié pour le départ du corps vers la Turquie : ni pour le laissez-passer
+        mortuaire de la commune, ni pour le certificat de transfert du consulat de Türkiye, qui se
+        demande en personne, sur rendez-vous, en semaine. Le corps peut quitter le lieu du décès dès
+        que le médecin a attesté une mort naturelle, sans danger pour la santé publique. Demandez le
+        délai réel à la pompe funèbre et au consulat.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (aucun délai publié, traduction de travail)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Consulat général de Türkiye à Bruxelles, page « Contact » (rendez-vous, horaires)
+        url: https://bruksel-bk.mfa.gov.tr/Mission/Contact
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (aucun délai publié)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16, al. 3
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-28
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+  cost:
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: >-
+          Aucun tarif officiel complet n'est publié. Le consulat de Türkiye affiche des frais de 10,00
+          pour le certificat de transfert, sans devise. Chaque pompe funèbre fixe ses prix ; l'app n'en
+          affiche pas. Certaines communes demandent une taxe ou une redevance (exemple publié : contrôle
+          de la mise en bière à Etterbeek, 150 € pour ses habitants, 250 € pour les autres) : voir la
+          fiche de la commune. Un fonds funéraire ou une assurance peut couvrir tout ou partie des
+          frais, selon son règlement.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (frais affichés)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Commune d'Etterbeek, page « Décès » (redevance pour le contrôle de la mise en bière)
+        url: https://etterbeek.brussels/fr/demarches/famille-et-sante/deces
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019 (exemple publié d'un fonds qui couvre un rapatriement)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+    verified_at: 2026-10-28
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+  documents:
+    items:
+      - role: RECEIVE
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: RECEIVE
+        text:
+          fr: Laissez-passer mortuaire
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Acte de décès, passeport et carte d'identité turque du défunt, pour le consulat
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: RECEIVE
+        text:
+          fr: Certificat de transfert de dépouille du consulat de Türkiye
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (laissez-passer mortuaire, art. 3 et 4 de l'accord)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (traduction de travail)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+    verified_at: 2026-10-28
+    # Liste traduite du turc : à confirmer auprès du consulat (M0-03).
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+  attendance:
+    text:
+      fr: >-
+        L'inhumation a lieu en Turquie : pour y assister, il faut s'y rendre. Aucune source officielle
+        ne dit qui peut accompagner le corps pendant le voyage. Le formulaire d'information sur la
+        dépouille, établi par l'entreprise de transport funéraire, indique qui reçoit le corps en
+        Turquie. Un fonds funéraire peut prendre en charge des billets pour des proches, selon son
+        règlement. Demandez à la pompe funèbre. Pour les questions de rite, demandez à la mosquée
+        choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (formulaire d'information sur la dépouille)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019, art. 19 et 20 (exemple publié de billets d'accompagnant)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (aucune mention de qui accompagne)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+    verified_at: 2026-10-28
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+  reviewed_by: []
+steps:
+  # ---------------------------------------------------------------- Maintenant
+  - id: constat-deces-medecin
+    moment: NOW
+    title:
+      fr: Faire constater le décès par un médecin
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le médecin remet une attestation de décès (modèle III C). La commune du lieu du décès établit
+        l'acte de décès dès qu'elle reçoit cette attestation. Le corps ne peut être transporté que
+        si le médecin atteste une cause de décès naturelle et l'absence de danger pour la santé
+        publique.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: >-
+        Le médecin qui constate le décès : à l'hôpital, un médecin de l'hôpital ; à domicile ou
+        ailleurs, le médecin que vous appelez.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Sur le lieu du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Attestation de décès du médecin (modèle III C)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Honoraires du médecin non publiés.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16, al. 3
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Médecin assermenté », modèle III C)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+    verified_at: 2026-10-31
+    reviewed_by: []
+  - id: fonds-assurance-verifier
+    moment: NOW
+    title:
+      fr: Vérifier s'il y a un fonds funéraire ou une assurance rapatriement
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Faites-le avant de choisir une pompe funèbre. Certains fonds funéraires n'aident pas la
+        famille si des démarches sont faites sans eux, ou avec une autre pompe funèbre que la leur
+        sans leur accord écrit. Demandez ce qui est couvert pour un rapatriement : transport,
+        cercueil, toilette, billets pour des proches. Le défunt a aussi pu déclarer à sa commune ses
+        dernières volontés, dont l'existence d'un contrat d'obsèques.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Auprès du fonds funéraire ou de l'assureur du défunt.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Couverture et montants selon le fonds ou le contrat.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    sources:
+      - label: Fondation Diyanet de Belgique, page du fonds funéraire (exemple d'un fonds qui exige d'être prévenu)
+        url: https://www.diyanet.be/Cenaze-Nakil-Fonu
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019, art. 17, 19 et 22 (exemple publié par un fonds)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 19 (acte de dernières volontés)
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-31
+    reviewed_by: []
+  - id: pompe-funebre-choisir
+    moment: NOW
+    title:
+      fr: Choisir une pompe funèbre qui rapatrie en Turquie
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le consulat de Türkiye demande un formulaire d'information sur la dépouille, établi par
+        l'entreprise de transport funéraire : moyen de transport, jour et heure, personne qui reçoit le
+        corps en Turquie. L'annuaire indique les pompes funèbres qui font des rapatriements. Si un
+        fonds funéraire couvre le défunt, demandez-lui d'abord quelle pompe funèbre il accepte. Dès
+        que le médecin a remis son attestation (mort naturelle, sans danger pour la santé publique),
+        le corps peut être transféré, par exemple vers un funérarium, avant même la déclaration du
+        décès, sauf si le règlement de police de la commune exige une autorisation. Les communes ne
+        disent pas toutes la même chose : le recours à une pompe funèbre est obligatoire selon Uccle,
+        vivement conseillé mais pas obligatoire selon Schaerbeek.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Chaque pompe funèbre fixe ses prix ; l'app n'en affiche pas.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (formulaire d'information sur la dépouille, traduction de travail)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Transport des dépouilles mortelles avant la déclaration de décès »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+      - label: Commune d'Uccle, page « Décès, inhumation, cimetières » (recours obligatoire à une pompe funèbre)
+        url: https://www.uccle.be/fr/vie-pratique/demarches-administratives/deces-inhumation-cimetieres
+      - label: Commune de Schaerbeek, démarche « Déclaration de décès » (pompe funèbre conseillée, pas obligatoire)
+        url: https://www.1030.be/fr/demarche/declaration-deces
+    verified_at: 2026-10-28
+    # Contradiction entre communes : pompe funèbre obligatoire (Uccle) ou seulement conseillée (Schaerbeek).
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  # ---------------------------------------------------------------- Dans les 24 heures
+  - id: declaration-deces
+    moment: WITHIN_24H
+    title:
+      fr: Déclarer le décès à la commune du lieu du décès
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        C'est la commune où le décès a eu lieu, pas forcément celle du domicile. Elle établit l'acte
+        de décès sans délai, dès qu'elle reçoit l'attestation du médecin. Demandez-lui des copies de
+        l'acte de décès et un extrait international (formule C) : le consulat de Türkiye les demande.
+        Qui doit se présenter : la page régionale demande deux personnes majeures, parentes ou non du
+        défunt (la pompe funèbre peut en faire partie) ; le Code civil, depuis le 31/03/2019, ne parle
+        que de l'attestation du médecin. Les communes publient aussi des règles différentes : seule la
+        pompe funèbre déclare selon Ganshoren, un proche ou la pompe funèbre selon Uccle et Koekelberg,
+        tout témoin majeur selon Anderlecht. Demandez à la commune du décès. Voir aussi la fiche de la
+        commune : horaires, rendez-vous, taxes.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche ou la pompe funèbre, selon la commune.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Service État civil de la commune du lieu du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Attestation de décès du médecin
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carnet de mariage du défunt
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Tout document qui étaye la déclaration (par exemple le carnet de mariage des parents du défunt)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Attestation relative aux dernières volontés du défunt, le cas échéant
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: RECEIVE
+        text:
+          fr: Copies de l'acte de décès et extrait international (formule C)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: >-
+          Selon la commune : déclaration gratuite dans certaines, taxe ou redevance dans d'autres (par
+          exemple 107,16 € à Berchem-Sainte-Agathe et 173,40 € à Forest en 2026). Voir la fiche de la
+          commune.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: COMMUNE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ancien Code civil, art. 55, § 1er (loi du 18/06/2018, en vigueur le 31/03/2019)
+        url: https://www.ejustice.just.fgov.be/cgi_loi/article.pl?language=fr&lg_txt=f&type=&sort=&numac_search=&cn_search=1804032130&caller=SUM&view_numac=1804032130fr
+      - label: be.brussels, « Formalités de décès, enterrement et modes de sépulture » (deux personnes majeures, documents)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (acte de décès, original et copie)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « enregistrement du décès », section propre au consulat général à Bruxelles (formule C)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5053
+      - label: Commune de Ganshoren, fiche « Décès » (déclaration uniquement par une entreprise de pompes funèbres)
+        url: https://www.ganshoren.be/content/uploads/deces-1.pdf
+      - label: Commune d'Uccle, page « Décès, inhumation, cimetières » (un proche ou la pompe funèbre)
+        url: https://www.uccle.be/fr/vie-pratique/demarches-administratives/deces-inhumation-cimetieres
+      - label: Commune de Koekelberg, page « Déclaration de décès » (la famille peut s'en charger)
+        url: https://www.koekelberg.be/w/index.php?cont=3140&lgn=1
+      - label: Commune d'Anderlecht, page « Déclaration de décès et concessions » (tout témoin majeur)
+        url: https://www.anderlecht.be/fr/declaration-de-deces-et-concessions
+      - label: Commune de Berchem-Sainte-Agathe, redevances funéraires 2026 à 2028
+        url: https://berchem.brussels/wp-content/uploads/2026/01/251218-A-0016-Retribution-funeraires-2026-2028-VF.pdf
+      - label: Commune de Forest, page « Décès » (taxe communale 2026)
+        url: https://forest.brussels/fr/demarches/fin-de-vie/deces
+    verified_at: 2026-10-28
+    # Contradiction M0 : « deux personnes majeures » (be.brussels) face à l'art. 55 du Code civil depuis 2019.
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  - id: laissez-passer-mortuaire
+    moment: WITHIN_24H
+    title:
+      fr: Obtenir le laissez-passer mortuaire
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        La Belgique et la Turquie sont liées par l'Accord de Strasbourg de 1973 : pendant le
+        transport, le corps doit être accompagné d'un laissez-passer mortuaire, délivré par l'autorité
+        compétente du pays de départ. Ce document suffit pour le transport. Quel service le délivre à
+        Bruxelles, sur quelles pièces, en combien de temps et à quel prix : rien n'est publié. Forest
+        et Saint-Gilles écrivent que l'officier de l'état civil délivre l'autorisation de transport du
+        défunt, sans dire si c'est ce document. Demandez à la commune du décès et à la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La pompe funèbre ou la famille, auprès de la commune du décès.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Commune du lieu du décès (service non publié).
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: RECEIVE
+        text:
+          fr: Laissez-passer mortuaire
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Prix non publié.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: COMMUNE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (Turquie dans la liste, art. 3 et 4 de l'accord)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+      - label: Commune de Forest, page « Décès » (autorisations de transport délivrées par l'officier de l'état civil)
+        url: https://forest.brussels/fr/demarches/fin-de-vie/deces
+      - label: Commune de Saint-Gilles, page « Décès » (autorisation de transport accordée par l'officier de l'état civil)
+        url: https://stgilles.brussels/procedures/deces/
+    verified_at: 2026-10-31
+    # Service qui délivre le laissez-passer, pièces, délai et prix : non publiés (M0-03, revérifié en M1-02).
+    to_verify:
+      ask:
+        kind: COMMUNE
+    reviewed_by: []
+  - id: certificat-transfert-turquie
+    moment: WITHIN_24H
+    title:
+      fr: Demander le certificat de transfert au consulat de Türkiye
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Les représentations turques délivrent un certificat de transfert de dépouille, qui facilite
+        l'admission en Turquie du corps qui y sera inhumé. La demande se fait en personne, sur
+        rendez-vous, auprès de n'importe quelle représentation turque en Belgique : la compétence suit
+        le lieu du décès, pas le domicile. Le consulat général à Bruxelles reçoit en semaine de 9 h à
+        12 h et de 13 h à 16 h. En dehors de ces heures, son standard renvoie vers le centre d'appels
+        consulaire, joignable 24 h/24. Paiement par carte uniquement : apportez votre carte et votre
+        lecteur de carte. Délai de délivrance non publié. La liste des documents est traduite du turc :
+        faites-la confirmer par le consulat.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche, avec la pompe funèbre. La liste demande la carte d'identité turque du demandeur.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Consulat général de Türkiye à Bruxelles, ou une autre représentation turque en Belgique, sur rendez-vous.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Requête écrite (formulaire de transfert de dépouille et d'enregistrement du décès)
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité turque du demandeur, original et copie
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Acte de décès délivré par la commune, original et copie
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: "En cas d'autopsie : permis d'inhumer ou rapport d'autopsie, avec traduction turque certifiée, et copie"
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité turque du défunt, original et copie
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Passeport du défunt, original et copie
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Formulaire d'information sur la dépouille, établi par l'entreprise de transport funéraire, et copie
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: RECEIVE
+        text:
+          fr: Certificat de transfert de dépouille
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: "Frais affichés par le consulat : 10,00, sans devise. Paiement par carte uniquement."
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (cenaze nakil belgesi), traduction de travail
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Consulat général de Türkiye à Bruxelles, page « Contact » (rendez-vous, horaires, paiement, centre d'appels)
+        url: https://bruksel-bk.mfa.gov.tr/Mission/Contact
+    verified_at: 2026-10-28
+    # Traduction de la liste, devise des frais, délai de délivrance, demande par une pompe funèbre : à confirmer (M0-03).
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    reviewed_by: []
+  - id: frais-sans-ressources
+    moment: WITHIN_24H
+    title:
+      fr: Si personne ne peut payer le rapatriement
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Aucune aide publique au rapatriement n'est publiée par les sources officielles consultées.
+        Demandez au consulat s'il existe une aide. En Région bruxelloise, pour une personne sans
+        ressources, la commune où elle était inscrite (ou, à défaut, celle du décès) paie les frais des
+        opérations civiles de son inhumation ou de sa crémation, sans les cérémonies religieuses ;
+        l'ordonnance ne parle pas du rapatriement. Demandez au CPAS ou à la commune.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La famille.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Consulat de Türkiye ; CPAS ou commune où le défunt était inscrit.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+    calls:
+      - kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+      - kind: COMMUNE
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (aucune aide mentionnée)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 17 et 18
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Bruxelles Pouvoirs Locaux, commentaires de l'ordonnance du 29/11/2018 (« Funérailles des indigents — Dernières volontés »)
+        url: https://pouvoirs-locaux.brussels/funerailles-et-sepultures-commentaires-utiles-lapplication-de-lordonnance-du-29-novembre-2018
+    verified_at: 2026-10-28
+    # Aide publique au rapatriement : non publiée.
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    reviewed_by: []
+  # ---------------------------------------------------------------- Dans les 72 heures
+  - id: toilette-mise-en-biere
+    moment: WITHIN_72H
+    title:
+      fr: Toilette mortuaire (ghusl) et mise en bière pour le voyage
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Pour un transport vers la Turquie, le cercueil doit être étanche et contenir une matière
+        absorbante. Il se compose soit d'un cercueil extérieur en bois d'au moins 20 mm et d'un
+        cercueil intérieur en zinc soudé ou en une autre matière autodestructible, soit d'un seul
+        cercueil en bois d'au moins 30 mm doublé de zinc ou d'une autre matière autodestructible. En
+        avion, il faut aussi un appareil épurateur ou des garanties de résistance reconnues par
+        l'autorité de départ. Les règles bruxelloises sur les cercueils ne s'appliquent pas aux
+        cercueils de transport international. Le bourgmestre ou son délégué peut assister à la mise en
+        bière ; certaines communes demandent une redevance pour ce contrôle (150 € à Etterbeek pour ses
+        habitants, 250 € pour les autres). La toilette, le linceul et toute question de rite se
+        décident avec la mosquée choisie.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: >-
+        La mosquée choisie ou la pompe funèbre pour la toilette, la pompe funèbre pour la mise en
+        bière. Pour les questions de rite, demandez à la mosquée.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Là où la mosquée ou la pompe funèbre l'organise. L'annuaire indique les mosquées qui ont une salle de lavage.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: >-
+          Prix de la toilette et du cercueil fixés par la mosquée ou la pompe funèbre. Exemple publié :
+          salle de toilette mortuaire de la morgue de la Ville de Bruxelles, 65 €.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: MOSQUE
+      - kind: FUNERAL_HOME
+      - kind: COMMUNE
+    sources:
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (art. 6 de l'accord)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+      - label: Arrêté du Gouvernement de la Région de Bruxelles-Capitale du 20/12/2018 (cercueils et linceuls), art. 4, en vigueur le 18/01/2019
+        url: https://www.ejustice.just.fgov.be/eli/arrete/2018/12/20/2018015640/justel
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 15
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+      - label: Commune d'Etterbeek, page « Décès » (redevance pour le contrôle de la mise en bière)
+        url: https://etterbeek.brussels/fr/demarches/famille-et-sante/deces
+      - label: Ville de Bruxelles, page « Frais et tarifs en cas de décès » (salle de toilette mortuaire de la morgue communale)
+        url: https://www.bruxelles.be/frais-et-tarifs-en-cas-de-deces
+    verified_at: 2026-10-31
+    # Exigences propres à la Turquie et aux compagnies aériennes (soins de conservation, directive sanitaire) : non publiées.
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+    reviewed_by: []
+  - id: priere-janaza
+    moment: WITHIN_72H
+    title:
+      fr: Prière funéraire (janaza)
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le lieu et l'heure de la prière, et toute question de rite, se décident avec la mosquée
+        choisie. Accordez l'heure avec la pompe funèbre, qui fixe l'heure du départ du corps. En
+        Belgique, le corps est transporté en corbillard ou dans un véhicule spécialement équipé ; la
+        commune surveille les convois funèbres.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La mosquée choisie, avec la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: À la mosquée choisie ou au lieu qu'elle indique.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents: []
+    cost:
+      kind: UNKNOWN
+    calls:
+      - kind: MOSQUE
+      - kind: FUNERAL_HOME
+    sources:
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-31
+    # Aucune règle publiée sur l'organisation de la prière : à demander à la mosquée choisie (N12).
+    to_verify:
+      ask:
+        kind: MOSQUE
+    reviewed_by: []
+  - id: depart-corps
+    moment: WITHIN_72H
+    title:
+      fr: Départ du corps vers la Turquie
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le corps quitte la Belgique dans le cercueil fermé, avec le laissez-passer mortuaire et le
+        certificat de transfert du consulat. En Belgique, il est transporté en corbillard ou dans un
+        véhicule spécialement équipé. Le formulaire d'information sur la dépouille indique le moyen de
+        transport, le jour et l'heure, et la personne qui reçoit le corps en Turquie. L'entrée en
+        Turquie suit une directive sanitaire turque qui classe les pays de départ ; le classement de la
+        Belgique n'est pas vérifié. Exigences des compagnies et proches qui accompagnent le corps :
+        demandez à la pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: La pompe funèbre.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Laissez-passer mortuaire
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Certificat de transfert de dépouille du consulat de Türkiye
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: Chaque pompe funèbre fixe ses prix ; l'app n'en affiche pas.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: FUNERAL_HOME
+    sources:
+      - label: be.brussels, « Mise en bière et transport vers l'un des pays liés par l'accord de Strasbourg » (laissez-passer mortuaire, art. 3 et 4 de l'accord)
+        url: https://be.brussels/fr/identite-nationalite/deces-et-funerailles/mise-en-biere-et-transport-vers-letranger/mise-en-biere-et-transport-vers-lun-des-pays-lies-par-laccord-de-strasbourg
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (formulaire d'information, directive sanitaire), traduction de travail
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+      - label: Ordonnance bruxelloise du 29/11/2018 sur les funérailles et sépultures, art. 16
+        url: https://www.ejustice.just.fgov.be/eli/ordonnance/2018/11/29/2018015061/justel
+    verified_at: 2026-10-28
+    # Classement de la Belgique dans la directive sanitaire turque, exigences des compagnies : non vérifiés (M0-03).
+    to_verify:
+      ask:
+        kind: FUNERAL_HOME
+    reviewed_by: []
+  # ---------------------------------------------------------------- Après
+  - id: factures-fonds-assurance
+    moment: AFTER
+    title:
+      fr: Envoyer les factures au fonds ou à l'assureur
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Si un fonds funéraire ou une assurance intervient, certains frais peuvent être remboursés sur
+        factures, avec un plafond. Gardez toutes les factures, billets compris. Un fonds peut refuser
+        une dépense engagée sans son accord.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Factures des funérailles et du rapatriement
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+    sources:
+      - label: Fondation Diyanet de Belgique, règlement du fonds funéraire V231019, art. 22 et 23 (exemple publié par un fonds)
+        url: https://www.diyanet.be/Portals/0/CENAZE%20FONU%20YONETMELIGI/sontr.pdf
+    verified_at: 2026-10-31
+    reviewed_by: []
+  - id: deces-etat-civil-turquie
+    moment: AFTER
+    title:
+      fr: "Nationalité turque : faire enregistrer le décès au consulat"
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    details:
+      fr: >-
+        Le décès d'un ressortissant turc est déclaré à l'état civil turc dans les 30 jours, en
+        personne ou par la poste. Le consulat général de Türkiye à Bruxelles demande l'extrait
+        international d'acte de décès (formule C), à demander à la commune du décès, ainsi que le
+        passeport et la carte d'identité turque du défunt s'ils existent. Le formulaire de requête du
+        consulat porte à la fois sur le transfert et sur l'enregistrement du décès : demandez si les
+        deux peuvent se faire ensemble. Traduction de travail de la page turque, à confirmer auprès du
+        consulat.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    who:
+      fr: Un proche du défunt.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    where:
+      fr: Consulat général de Türkiye à Bruxelles, en personne sur rendez-vous ou par la poste.
+      nl: { status: a_traduire }
+      ar: { status: a_traduire }
+      tr: { status: a_traduire }
+    documents:
+      - role: BRING
+        text:
+          fr: Extrait international d'acte de décès (formule C) de la commune du décès
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Passeport du défunt, s'il existe
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+      - role: BRING
+        text:
+          fr: Carte d'identité turque du défunt, si elle existe
+          nl: { status: a_traduire }
+          ar: { status: a_traduire }
+          tr: { status: a_traduire }
+    cost:
+      kind: UNKNOWN
+      note:
+        fr: La page du consulat affiche des frais de 10,00 sans devise.
+        nl: { status: a_traduire }
+        ar: { status: a_traduire }
+        tr: { status: a_traduire }
+    calls:
+      - kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    sources:
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « enregistrement du décès », section propre au consulat général à Bruxelles
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5053
+      - label: Ministère turc des Affaires étrangères, konsolosluk.gov.tr, démarche « certificat de transfert de dépouille » (formulaire commun au transfert et à l'enregistrement)
+        url: https://www.konsolosluk.gov.tr/Procedure/ShowProcedureDetail/?procedureId=8&procedureDetailId=5052
+    verified_at: 2026-10-28
+    # Devise des frais et traduction de la liste : à confirmer auprès du consulat (M0-03).
+    to_verify:
+      ask:
+        kind: CONSULATE
+        key: consulat-general-turquie-bruxelles
+    reviewed_by: []
