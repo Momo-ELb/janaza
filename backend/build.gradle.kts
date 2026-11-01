@@ -136,6 +136,12 @@ kover {
                     // Announcements: validation, the name, the deadlines, the transitions and the single builder of the
                     // responses; the single writer of the announcement table (M2-16 and M2-17 spec, section 4).
                     packages("be.mazipro.janaza.announcement.rules", "be.mazipro.janaza.announcement.lifecycle")
+                    // The hourly expiry and purge job (M2-20 spec, section 5).
+                    packages("be.mazipro.janaza.retention")
+                }
+                excludes {
+                    // Wiring of the scheduler, checked by RetentionSchedulingTest (M2-20 spec, section 5).
+                    classes("be.mazipro.janaza.retention.RetentionScheduling")
                 }
             }
             verify {
