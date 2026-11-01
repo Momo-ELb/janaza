@@ -513,3 +513,7 @@ Retenus par le lead sur la recommandation du privacy-officer, modifiables par le
 Questions ouvertes :
 - [ ] Avant les emails de M2-33, qui surveille la file des signalements en journée pour tenir l'heure de N9 ? (complète la question de la nuit et du week-end)
 - [ ] Pour l'avocat : base légale de l'article 9 pour les publishers (9.2.e ou consentement, fragile sous l'article 7.4) ; 12 mois suffisent-ils pour garder la preuve du consentement au nom ; comment décrire dans la DPIA la corrélation de temps qui reste entre un push et le flux public.
+
+### Choix par défaut du 2026-11-02 (e2e de M2-15 à M2-17)
+
+- Une personne dont la ligne publisher a été révoquée peut être vérifiée de nouveau avec le même compte : l'unicité compte × organisation ne vaut que pour les lignes non révoquées. La nouvelle ligne repart sans annonce d'essai ni confirmation ; elle demande une nouvelle annonce d'essai faite après son propre rattachement, puis `trusted_at` (E1).
