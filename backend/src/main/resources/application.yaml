@@ -76,6 +76,11 @@ janaza:
     # An import that would withdraw every checklist at once is refused, and the previous content kept, unless this is
     # true for that deployment only (M2-12 amendment of 2026-10-29, point 3).
     allow-withdraw-all-checklists: ${JANAZA_CONTENT_ALLOW_WITHDRAW_ALL_CHECKLISTS:false}
+  # The hourly expiry and purge job (M2-20 spec, section 2): a first pass at startup, then one every interval, from the
+  # end of a pass to the start of the next. PT2S in the e2e stack. Off in the backend tests, which run the passes.
+  retention:
+    pass-interval: ${JANAZA_RETENTION_PASS_INTERVAL:PT1H}
+    scheduling-enabled: ${JANAZA_RETENTION_SCHEDULING_ENABLED:true}
 
 logging:
   level:

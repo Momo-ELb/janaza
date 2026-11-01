@@ -399,6 +399,109 @@ class AnnouncementRepository(
     private fun ResultSet.instant(column: String): Instant = getObject(column, OffsetDateTime::class.java).toInstant()
 
     private fun ResultSet.nullableInstant(column: String): Instant? = getObject(column, OffsetDateTime::class.java)?.toInstant()
+
+    // ---------------------------------------------------------------------------------------------------------------------
+    // The hourly job (M2-20 spec, sections 3.1 to 3.3), through AnnouncementTransitions. Each write locks again those of the
+    // given rows that are still due (FOR UPDATE SKIP LOCKED: a row an API request holds is left to the next pass), so that
+    // the row-by-row retry of a failed batch, in its own transaction, never writes a row that is no longer due.
+
+    /**
+     * Ends the names of those of [ids] that still carry one at [now], past their name_expires_at, and purges the comments
+     * of their reports (S1): consent_name stays true, as the trace of the consent.
+     */
+    fun endNames(
+        ids: List<UUID>,
+        now: Instant,
+    ): DeadlineOutcome =
+        deadlineWrite(
+            """
+            WITH due AS (
+                SELECT id FROM announcement
+                WHERE id = ANY (CAST(:ids AS uuid[])) AND deceased_display IS NOT NULL AND name_expires_at <= :now
+                FOR UPDATE SKIP LOCKED
+            ), written AS (
+                UPDATE announcement a SET deceased_display = NULL FROM due WHERE a.id = due.id RETURNING a.id
+            ), comments AS (
+                UPDATE report r SET comment = NULL, purged_at = :now
+                FROM written WHERE r.announcement_id = written.id AND r.purged_at IS NULL RETURNING r.id
+            )
+            SELECT ARRAY(SELECT id FROM written) AS ids, (SELECT count(*) FROM comments) AS report_comments
+            """,
+            ids,
+            now,
+        )
+
+    /**
+     * Expires and purges those of [ids] that are not purged and past their expires_at at [now] (C5; ADR 0003, point 6):
+     * DRAFT or PUBLISHED becomes EXPIRED, the columns of announcement_purged_row become NULL (R21), purged_at is set, and
+     * the comments of their reports are purged (S1).
+     */
+    fun expire(
+        ids: List<UUID>,
+        now: Instant,
+    ): DeadlineOutcome =
+        deadlineWrite(
+            """
+            WITH due AS (
+                SELECT id FROM announcement
+                WHERE id = ANY (CAST(:ids AS uuid[])) AND purged_at IS NULL AND expires_at <= :now
+                FOR UPDATE SKIP LOCKED
+            ), written AS (
+                UPDATE announcement a
+                SET status = 'EXPIRED', deceased_display = NULL, gender = NULL, withdrawal_token_hash = NULL,
+                    burial_cemetery_key = NULL, repatriation_country = NULL, ceremony_language = NULL, estimated_time = NULL,
+                    purged_at = :now
+                FROM due WHERE a.id = due.id AND a.status IN ('DRAFT', 'PUBLISHED')
+                RETURNING a.id
+            ), comments AS (
+                UPDATE report r SET comment = NULL, purged_at = :now
+                FROM written WHERE r.announcement_id = written.id AND r.purged_at IS NULL RETURNING r.id
+            )
+            SELECT ARRAY(SELECT id FROM written) AS ids, (SELECT count(*) FROM comments) AS report_comments
+            """,
+            ids,
+            now,
+        )
+
+    /**
+     * Deletes those of [ids] that are purged and whose prayer date is on or before [lastPrayerDate] (the private log, kept
+     * 12 months after the prayer date; ADR 0003, points 6 and 7). A row that is not purged is never deleted. Its reports go
+     * in cascade. Returns the ids deleted.
+     */
+    fun deletePurged(
+        ids: List<UUID>,
+        lastPrayerDate: LocalDate,
+    ): List<UUID> =
+        jdbc
+            .sql(
+                """
+                DELETE FROM announcement
+                WHERE id IN (
+                    SELECT id FROM announcement
+                    WHERE id = ANY (CAST(:ids AS uuid[])) AND purged_at IS NOT NULL AND prayer_date <= :lastPrayerDate
+                    FOR UPDATE SKIP LOCKED)
+                RETURNING id
+                """,
+            ).param("ids", uuidArray(ids))
+            .param("lastPrayerDate", lastPrayerDate)
+            .query { rs, _ -> rs.getObject("id", UUID::class.java) }
+            .list()
+
+    private fun deadlineWrite(
+        sql: String,
+        ids: List<UUID>,
+        now: Instant,
+    ): DeadlineOutcome =
+        jdbc
+            .sql(sql)
+            .param("ids", uuidArray(ids))
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .query { rs, _ ->
+                DeadlineOutcome(
+                    ids = (rs.getArray("ids").array as Array<*>).filterIsInstance<UUID>(),
+                    reportComments = rs.getInt("report_comments"),
+                )
+            }.single()
 }
 
 private val log = LoggerFactory.getLogger(AnnouncementRepository::class.java)
@@ -434,3 +537,15 @@ private val CONSTRAINT_ERRORS: Map<String?, ParameterError> =
         "announcement_organization_fkey" to ParameterError("organizationId", "not a publisher of this organization"),
         "announcement_burial_cemetery_key_fkey" to ParameterError("burial.cemeteryKey", "unknown cemetery"),
     )
+
+/**
+ * What a deadline of the hourly job wrote (M2-20 spec, sections 3.1 and 3.2): the ids of the announcements, and the number
+ * of report comments purged with them.
+ */
+data class DeadlineOutcome(
+    val ids: List<UUID>,
+    val reportComments: Int,
+)
+
+/** [ids] as a PostgreSQL array literal, bound as one parameter and cast to uuid[]: a UUID holds no character to escape. */
+private fun uuidArray(ids: Collection<UUID>): String = ids.joinToString(",", "{", "}")

@@ -27,6 +27,8 @@ const val NO_CONTENT = "classpath:no-content/"
         "janaza.content.location=$NO_CONTENT",
         // The published checklists only, whatever the environment says; a test that serves drafts says so itself.
         "janaza.content.serve-drafts=false",
+        // The tests run the passes of the hourly job themselves, at the instants they choose (M2-20 spec, section 2).
+        "janaza.retention.scheduling-enabled=false",
     ],
 )
 @AutoConfigureMockMvc

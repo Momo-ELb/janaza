@@ -604,6 +604,15 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
     );
   });
 
+  // The driven clock of the e2e stack (GET and PUT /api/v1/internal/test-clock, M2-20 spec, section 8) is @Hidden: it
+  // exists in the e2e environment only and gets no recipe. Its behaviour is checked by the backend's TestClockTests and
+  // used by the time scenarios of M2-23.
+  test('hides the driven clock of the e2e stack', async ({ request }) => {
+    const paths = operationsOf(await fetchOpenApi(request)).map((documentedOperation) => documentedOperation.path);
+
+    expect(paths).not.toContain('/api/v1/internal/test-clock');
+  });
+
   test('documents no security requirement on the public operations', async ({ request }) => {
     const document = await fetchOpenApi(request);
 
