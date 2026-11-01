@@ -4,6 +4,7 @@ import path from 'node:path';
 import pg from 'pg';
 
 import { databaseConfig } from './env';
+import { waitForInvitationLimit } from './invitation-budget';
 import { waitForReportLimit } from './report-budget';
 
 // One e2e run at a time per database. Runs from two worktrees, or a local run during another one, would otherwise
@@ -52,7 +53,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       throw new Error(message, { cause: error });
     });
   }
+  // Both buckets refill within a minute of the last run's requests: the second wait is what is left after the first.
   await waitForReportLimit();
+  await waitForInvitationLimit();
   return async () => {
     await client.query('select pg_advisory_unlock($1, $2)', [...LOCK]);
     await client.end();

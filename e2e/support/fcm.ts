@@ -70,3 +70,28 @@ export async function waitForFcmMessages(request: APIRequestContext, token: stri
     .toBeGreaterThanOrEqual(count);
   return messages;
 }
+
+/** The announcement id of the messages the tests send to the fake themselves (tests/api/fake-fcm.spec.ts). */
+export const SELF_CHECK_ANNOUNCEMENT_ID = 'fake-fcm-check';
+
+/** Every message the fake FCM received since it started, whatever its device token. */
+export async function allFcmMessages(request: APIRequestContext): Promise<FcmMessage[]> {
+  const response = await request.get(`${fakeFcmURL}/test/all-messages`).catch((error: unknown) => {
+    throw new Error(`No fake FCM on ${fakeFcmURL}: start the stack with infra/bootstrap.sh --e2e.`, { cause: error });
+  });
+  expect(response.status(), `${await response.text()} (an older fake FCM? restart its container)`).toBe(200);
+  return (await response.json()) as FcmMessage[];
+}
+
+/**
+ * The messages the backend sent: every message but the tests' own. Nothing is broadcast before M2-32, and M2-32 keeps
+ * the broadcast off until the acceptance of the announcements (M2-23) is green (ADR 0004, point 1).
+ */
+export async function messagesFromTheBackend(request: APIRequestContext): Promise<FcmMessage[]> {
+  // Read loosely: a message of the backend may have another shape than the tests' own.
+  return (await allFcmMessages(request)).filter(
+    (message) =>
+      (message as { message?: { data?: Record<string, unknown> } }).message?.data?.announcementId !==
+      SELF_CHECK_ANNOUNCEMENT_ID,
+  );
+}

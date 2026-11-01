@@ -27,6 +27,7 @@ messages it received. Start the stack with `infra/bootstrap.sh --e2e`.
 | `POST /token`, form `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=<JWT>` | `200 {"access_token": "ya29.e2e-…", "expires_in": 3600, "token_type": "Bearer"}`                |
 | `POST /v1/projects/janaza-e2e/messages:send`, `Authorization: Bearer <access token>`         | `200 {"name": "projects/janaza-e2e/messages/0:…"}`, or the error of a test device token (below) |
 | `GET /test/messages?token=<device token>`                                                    | `200`, the JSON array of the bodies received for this device token, oldest first                |
+| `GET /test/all-messages`                                                                     | `200`, the JSON array of every body received, whatever its device token, grouped by token       |
 | `GET /health`                                                                                | `200 {"status": "UP"}` (healthcheck)                                                            |
 
 **Token exchange.** The fake checks the assertion as Google does: an RS256 JWT signed by the key of the service

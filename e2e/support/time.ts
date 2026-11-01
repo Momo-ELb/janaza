@@ -62,3 +62,19 @@ export function nearBrusselsMidnight(minutes = 1): boolean {
   const sinceMidnight = hours * 60 + mins;
   return sinceMidnight < minutes || sinceMidnight >= 24 * 60 - minutes;
 }
+
+/**
+ * An ISO-8601 instant in UTC as PostgreSQL stores it: microseconds since the epoch, the nanoseconds of the backend's
+ * clock rounded half up (timestamptz). The API writes an instant it has just computed with nanoseconds, and the same
+ * instant read back from the database with microseconds (defect reported with M2-15 e2e): compare them with this.
+ */
+export function storedMicros(instant: string): bigint {
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(instant);
+  if (!match) throw new Error(`Not an ISO-8601 instant in UTC: ${instant}`);
+  const [, seconds = '', fraction = ''] = match;
+  const nanos = BigInt(fraction.padEnd(9, '0'));
+  return (BigInt(Date.parse(`${seconds}Z`)) / 1000n) * 1_000_000n + (nanos + 500n) / 1000n;
+}
+
+/** An hour in microseconds, to compare with storedMicros. */
+export const HOUR_MICROS = 3_600_000_000n;

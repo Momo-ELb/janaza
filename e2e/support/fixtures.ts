@@ -7,6 +7,8 @@ import { deleteUsers } from './db';
 import { createSandbox, Directory, dropSandbox, type Sandbox, sandboxFor } from './directory';
 import { databaseConfig } from './env';
 import { signIdToken, testUid, type TokenOptions } from './firebase';
+import { recordingInvitations } from './invitation-budget';
+import { Portal } from './publishers';
 import { recordingReports } from './report-budget';
 import { nearBrusselsMidnight } from './time';
 
@@ -50,14 +52,19 @@ interface TestFixtures {
   directory: Directory;
   /** Checklists of the test region, under a lock; deleted after the test (support/checklists.ts). */
   checklists: Checklists;
+  /**
+   * Admins, publishers and mosques of the publisher portal (support/publishers.ts): its users go with `users`, its
+   * organizations, publishers and announcements with `directory`.
+   */
+  portal: Portal;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Every answer of a documented operation is checked against /v3/api-docs before the test reads it, and no problem
-  // may be cached (support/contract.ts). Each request to the report route is recorded, so that the next run waits for
-  // the report rate limit to refill (support/report-budget.ts).
+  // may be cached (support/contract.ts). Each request to the report route and to the invitation route is recorded, so
+  // that the next run waits for their rate limits to refill (support/report-budget.ts, support/invitation-budget.ts).
   request: async ({ request }, use) => {
-    await use(recordingReports(contractChecked(request)));
+    await use(recordingInvitations(recordingReports(contractChecked(request))));
   },
   db: [
     // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring to read the fixture's dependencies.
@@ -86,6 +93,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const directory = new Directory(db, sandbox);
     await use(directory);
     await directory.clean();
+  },
+  portal: async ({ request, db, users, directory }, use) => {
+    await use(new Portal(request, db, users, directory));
   },
   checklists: async ({ db }, use) => {
     const checklists = new Checklists(db);
