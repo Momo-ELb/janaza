@@ -3,7 +3,7 @@ import { createPrivateKey } from 'node:crypto';
 import { SignJWT } from 'jose';
 
 import { fakeFcmURL } from '../../support/env';
-import { deviceToken, fcmMessages, serviceAccount } from '../../support/fcm';
+import { deviceToken, fcmMessages, SELF_CHECK_ANNOUNCEMENT_ID, serviceAccount } from '../../support/fcm';
 import { unpublishedKey } from '../../support/firebase';
 import { expect, test } from '../../support/fixtures';
 
@@ -35,7 +35,7 @@ test.describe('Fake FCM', () => {
 
   test('sends only with the access token of an assertion signed by the service account', async ({ request }) => {
     const token = deviceToken();
-    const message = { message: { token, data: { announcementId: 'fake-fcm-check' } } };
+    const message = { message: { token, data: { announcementId: SELF_CHECK_ANNOUNCEMENT_ID } } };
     const send = (authorization: string) =>
       request.post(`${fakeFcmURL}/v1/projects/${serviceAccount.project_id}/messages:send`, {
         headers: { authorization },
@@ -73,7 +73,7 @@ test.describe('Fake FCM', () => {
 
     const response = await request.post(`${fakeFcmURL}/v1/projects/${serviceAccount.project_id}/messages:send`, {
       headers: { authorization: `Bearer ${accessToken}` },
-      data: { message: { token: deviceToken('unregistered'), data: { announcementId: 'fake-fcm-check' } } },
+      data: { message: { token: deviceToken('unregistered'), data: { announcementId: SELF_CHECK_ANNOUNCEMENT_ID } } },
     });
 
     expect(response.status()).toBe(404);

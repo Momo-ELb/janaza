@@ -37,7 +37,8 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     // Runs once the projects that depend on setup are done, whatever their results: the tests that spend a resource the
-    // whole run shares, such as the rate limit of the report route (support/report-budget.ts).
+    // whole run shares, such as the rate limits of the report route and of the invitation route
+    // (support/report-budget.ts, support/invitation-budget.ts), and the checks that look back on the whole run.
     { name: 'last', testDir: './tests/last' },
   ],
 });

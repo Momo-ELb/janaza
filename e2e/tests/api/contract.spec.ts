@@ -17,6 +17,7 @@ import {
   type SeededOrganization,
 } from '../../support/directory';
 import { expect, test, type Users } from '../../support/fixtures';
+import type { Portal } from '../../support/publishers';
 import { signIdToken } from '../../support/firebase';
 import { addDays, todayInBrussels } from '../../support/time';
 import {
@@ -43,6 +44,8 @@ interface Context {
   mosque: SeededOrganization;
   /** The Authorization header of an admin of the test: is_admin set by SQL. */
   admin: Record<string, string>;
+  /** Publishers linked in SQL, which spend nothing of the invitation rate limit (support/invitation-budget.ts). */
+  portal: Portal;
 }
 
 /** For each documented status of an operation, a request that gets it. */
@@ -85,12 +88,24 @@ async function createPublisher({ request, admin, mosque }: Context): Promise<{ i
 }
 
 /** A publisher of the test's mosque, linked to a new user by its code: its id and the user's Authorization header. */
-async function linkedPublisher(context: Context): Promise<{ id: string; user: Record<string, string> }> {
+async function redeemedPublisher(context: Context): Promise<{ id: string; user: Record<string, string> }> {
   const { id, code } = await createPublisher(context);
   const user = bearer(await signIdToken(context.users.uid()));
   const response = await context.request.post(INVITATION, { headers: user, data: { code } });
   expect(response.status(), await response.text()).toBe(200);
   return { id, user };
+}
+
+/**
+ * A publisher of the test's mosque linked to a new user in SQL, for the recipes that need a publisher, not the invitation:
+ * the global limit of 30 attempts a minute is shared by the whole run (support/invitation-budget.ts).
+ */
+async function linkedPublisher(
+  context: Context,
+  options?: { trusted?: boolean },
+): Promise<{ id: string; user: Record<string, string> }> {
+  const { id, headers } = await context.portal.seedPublisher({ id: context.mosque.id }, options);
+  return { id, user: headers };
 }
 
 const PUBLISHER_ANNOUNCEMENTS = '/api/v1/publisher/announcements';
@@ -111,17 +126,12 @@ function announcementBody(mosqueId: string): Record<string, unknown> {
   };
 }
 
-/** A publisher of the test's mosque that made its test announcement and was confirmed by the team (E1): its user. */
+/**
+ * A publisher of the test's mosque that made its test announcement and was confirmed by the team (E1), in SQL: its user.
+ * The whole confirmation through the API is in admin-publishers.spec.ts.
+ */
 async function confirmedPublisher(context: Context): Promise<Record<string, string>> {
-  const { id, user } = await linkedPublisher(context);
-  const tested = await context.request.post(TEST_ANNOUNCEMENTS, {
-    headers: user,
-    data: announcementBody(context.mosque.id),
-  });
-  expect(tested.status(), await tested.text()).toBe(200);
-  const trusted = await context.request.post(`${ADMIN_PUBLISHERS}/${id}/trust`, { headers: context.admin });
-  expect(trusted.status(), await trusted.text()).toBe(200);
-  return user;
+  return (await linkedPublisher(context, { trusted: true })).user;
 }
 
 /** The answer to the invitation code of a user that already tried 5 codes in 15 minutes. */
@@ -282,7 +292,8 @@ const recipes: Record<string, Recipe> = {
   },
   'POST /api/v1/admin/publishers/{id}/trust': {
     200: async (context) => {
-      const { id } = await linkedPublisher(context);
+      // Linked by its code: the test announcement must come after the link, in audit_log (M2-15, section 2.1).
+      const { id } = await redeemedPublisher(context);
       await markTestAnnouncement(context.db, id);
       return context.request.post(`${ADMIN_PUBLISHERS}/${id}/trust`, { headers: context.admin });
     },
@@ -485,6 +496,7 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
       checklists,
       users,
       db,
+      portal,
     }) => {
       const document = await fetchOpenApi(request);
       const responses = operation(document, key).responses;
@@ -534,7 +546,7 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
       const adminUid = users.uid();
       await makeAdmin(db, adminUid);
       const admin = bearer(await signIdToken(adminUid));
-      const context: Context = { request, directory, organization, cemetery, users, db, mosque, admin };
+      const context: Context = { request, directory, organization, cemetery, users, db, mosque, admin, portal };
 
       for (const [status, call] of Object.entries(recipe)) {
         const documented = responses[status];

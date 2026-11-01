@@ -6,7 +6,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 // plays both Google endpoints the backend calls, with their formats (README.md):
 // - the OAuth 2.0 token exchange at the token_uri of the test-only service account (JWT bearer flow);
 // - POST /v1/projects/<project>/messages:send of FCM's HTTP v1 API, with error answers for special device tokens.
-// It records every message it receives, and the tests read them back by device token: GET /test/messages?token=...
+// It records every message it receives, and the tests read them back by device token: GET /test/messages?token=...,
+// or all at once: GET /test/all-messages.
 
 interface ServiceAccount {
   project_id: string;
@@ -189,6 +190,8 @@ function route(request: IncomingMessage, body: string): Answer {
     if (!token) return [400, { error: 'token is required' }];
     return [200, messagesByToken.get(token) ?? []];
   }
+  // Every message received, whatever its device token: what proves that nothing was broadcast (ADR 0004, point 1).
+  if (key === 'GET /test/all-messages') return [200, [...messagesByToken.values()].flat()];
   return googleError(404, 'NOT_FOUND', `No ${key}.`);
 }
 
