@@ -28,6 +28,7 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - Specs du sprint 3 (`docs/specs/M2-15-…` à `M2-23-…`, `sprint-3-schema-et-export.md`), amendement de l'ADR 0003 du 2026-10-31 et relecture privacy des specs P1 à P14 (`docs/legal/sprint-3-specs-annonces.md`).
 - Comptes créés à la première requête authentifiée, rôles publisher et admin lus en base à chaque requête, `GET /me`, rattachement d'un compte à un publisher par code d'invitation à usage unique, endpoints admin des publishers, commande `adminCommand`, journal d'audit en ajout seul (V9) ; toutes les routes exigent un jeton sauf la liste des routes publiques (M2-15).
 - Communes de Beersel et Wezembeek-Oppem (V8) pour les cimetières bruxellois situés hors de la Région ; `manager` des cimetières porte sa commune et sa région (M2-11b).
+- Table `announcement` (V10) : anonymat par défaut, nom seulement avec consentement et seulement à la publication, échéances générées par la base, garde « noms fictifs » hors production (`JANAZA_ENVIRONMENT`) ; `POST /publisher/announcements` réservé aux publishers confirmés et mode essai qui n'écrit aucune annonce (M2-16, M2-17).
 - Commande `exportChecklistReview` : une page HTML autonome par checklist pour la relecture des partenaires, avec l'empreinte du fichier et le cadre d'accord (M1-05).
 
 ### Corrigé
