@@ -79,6 +79,16 @@ class RolledBackSql private constructor(
         }
     }
 
+    /** Runs a statement that returns no row (DO, ALTER, SET...), with [params] bound. */
+    fun execute(
+        sql: String,
+        vararg params: Pair<String, Any?>,
+    ): Int =
+        jdbc
+            .sql(sql)
+            .params(params.toMap())
+            .update()
+
     fun <T : Any> single(
         sql: String,
         type: Class<T>,

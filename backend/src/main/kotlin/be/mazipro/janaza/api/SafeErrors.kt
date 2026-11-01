@@ -15,7 +15,7 @@ private const val BACKEND_PACKAGE = "be.mazipro.janaza."
 fun describeSafely(exception: Throwable): String {
     val chain = generateSequence(exception) { it.cause }.take(MAX_CAUSES).toList()
     val sqlState = chain.filterIsInstance<SQLException>().firstNotNullOfOrNull { it.sqlState }
-    val constraint = chain.filterIsInstance<PSQLException>().firstNotNullOfOrNull { it.serverErrorMessage?.constraint }
+    val constraint = violatedConstraint(exception)
     val at =
         chain
             .flatMap { it.stackTrace.asList() }
@@ -28,3 +28,10 @@ fun describeSafely(exception: Throwable): String {
         at?.let { "at $it" },
     ).joinToString(", ")
 }
+
+/** The constraint that the database names in [exception] or one of its causes, if any: a name, never a value. */
+fun violatedConstraint(exception: Throwable): String? =
+    generateSequence(exception) { it.cause }
+        .take(MAX_CAUSES)
+        .filterIsInstance<PSQLException>()
+        .firstNotNullOfOrNull { it.serverErrorMessage?.constraint }

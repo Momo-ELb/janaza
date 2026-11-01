@@ -47,6 +47,9 @@ services:
       - ../e2e/fcm/test-only-service-account.json:/run/secrets/fcm-service-account.json:ro,z
     environment:
       FIREBASE_PROJECT_ID: janaza-e2e
+      # The e2e environment (M2-16), whatever infra/.env says: a test project and the public pages on localhost.
+      JANAZA_ENVIRONMENT: e2e
+      JANAZA_PUBLIC_BASE_URL: http://localhost:4321
       FIREBASE_PUBLIC_KEYS_URL: http://firebase-keys/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com
       # Pushes go to the fake FCM, signed in with the test-only service account of project janaza-e2e.
       FCM_CREDENTIALS_FILE: /run/secrets/fcm-service-account.json

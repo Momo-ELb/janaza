@@ -45,6 +45,13 @@ server:
   port: ${BACKEND_PORT:8081}
 
 janaza:
+  # Where the backend runs: local, test, e2e, staging or production. Required, without a default: the backend does not
+  # start without it, nor when it does not match the Firebase project and the public address (M2-16 spec, section 3.1).
+  # Outside production, Flyway adds classpath:db/nonprod, whose callback lets only fictitious deceased names in.
+  environment: ${JANAZA_ENVIRONMENT:}
+  # Address of the public pages (Astro) that the short links and the withdrawal links point to. Required: localhost in
+  # local, test and e2e (http://localhost:4321), https on a public host in staging and production.
+  public-base-url: ${JANAZA_PUBLIC_BASE_URL:}
   firebase:
     # Firebase project whose ID tokens are accepted (aud and iss claims). Required: the backend does not start without it.
     project-id: ${FIREBASE_PROJECT_ID:}

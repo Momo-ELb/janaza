@@ -53,6 +53,10 @@ services:
       # Firebase project whose ID tokens are accepted; the backend does not start without it. No default, so that a
       # deployment never accepts the tokens of a local project by accident: infra/.env sets janaza-local locally.
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?FIREBASE_PROJECT_ID must be set (infra/.env, written by infra/bootstrap.sh)}
+      # Where the backend runs, and the address of the public pages (M2-16): no default either, so that a deployment never
+      # runs with the label or the links of another environment. infra/.env sets local and http://localhost:4321.
+      JANAZA_ENVIRONMENT: ${JANAZA_ENVIRONMENT:?JANAZA_ENVIRONMENT must be set (infra/.env, written by infra/bootstrap.sh)}
+      JANAZA_PUBLIC_BASE_URL: ${JANAZA_PUBLIC_BASE_URL:?JANAZA_PUBLIC_BASE_URL must be set (infra/.env, written by infra/bootstrap.sh)}
       # JSON key of the FCM service account: a path inside the container, to a file mounted from outside the
       # repository. Empty: the backend starts without sending pushes. FCM_API_URL stays Google's outside the e2e stack.
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}

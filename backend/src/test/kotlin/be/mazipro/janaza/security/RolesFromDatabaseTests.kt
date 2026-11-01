@@ -83,7 +83,7 @@ class RolesFromDatabaseTests
             val account = jdbc.insertAccount(UID)
             val publisher = jdbc.insertPublisher(jdbc.insertOrganization("Fictif Mosquée du portail"), accountId = account)
             val token = TestIdToken(uid = UID).bearer()
-            // Past the authorization, no publisher route exists yet (M2-16): the 404 of an unknown route.
+            // Past the authorization: the 404 of a route that does not exist, under /api/v1/publisher.
             publisherRoute(token).andExpect { status { isNotFound() } }
 
             jdbc.update("UPDATE publisher SET revoked_at = ? WHERE id = ?", Timestamp.from(TEST_NOW), publisher)
@@ -144,6 +144,6 @@ class RolesFromDatabaseTests
         private companion object {
             const val UID = "test-uid-roles"
             const val ADMIN_ROUTE = "/api/v1/admin/publishers"
-            const val PUBLISHER_ROUTE = "/api/v1/publisher/announcements"
+            const val PUBLISHER_ROUTE = "/api/v1/publisher/inconnue"
         }
     }

@@ -74,6 +74,9 @@ class OpenApiDocumentTests
                     "POST /api/v1/admin/publishers/{id}/invitation",
                     "POST /api/v1/admin/publishers/{id}/trust",
                     "POST /api/v1/admin/publishers/{id}/revocation",
+                    // M2-17
+                    "POST /api/v1/publisher/announcements",
+                    "POST /api/v1/publisher/announcements/test",
                 ),
                 mapped,
             )
@@ -157,6 +160,46 @@ class OpenApiDocumentTests
         }
 
         @Test
+        fun `M2-17 C1 C2 E1 documents the publication and the test mode, a closed body and the name only with consent`() {
+            listOf("POST /api/v1/publisher/announcements", "POST /api/v1/publisher/announcements/test").forEach { key ->
+                val operation = operation(key)
+                assertEquals(listOf("bearerAuth"), operation.path("security").values().flatMap { it.propertyNames() }, key)
+                listOf("400", "401", "403", "413", "415", "503").forEach { status ->
+                    assertEquals("#/components/schemas/Problem", problemSchema(operation, status), "$key: $status")
+                }
+                val body = operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"].asString().substringAfterLast('/')
+                assertEquals("AnnouncementRequest", body, key)
+            }
+            assertTrue(
+                "publisher-not-confirmed" in
+                    operation(
+                        "POST /api/v1/publisher/announcements",
+                    )["responses"]["403"]["description"].asString(),
+            )
+            assertTrue(operation("POST /api/v1/publisher/announcements")["responses"]["201"]["headers"].has("Location"))
+            val schema = document["components"]["schemas"]["AnnouncementRequest"]
+            assertFalse(schema["additionalProperties"].asBoolean())
+            assertEquals(
+                setOf("organizationId", "mosqueId", "prayerDate", "prayer", "gender", "burial"),
+                schema["required"].values().map { it.asString() }.toSet(),
+            )
+            assertEquals(listOf("FAJR", "DHUHR", "JUMUA", "ASR", "MAGHRIB", "ISHA"), enumOf(schema["properties"]["prayer"]))
+            assertEquals(listOf("MALE", "FEMALE"), enumOf(schema["properties"]["gender"]))
+            assertTrue(
+                "only with consentName; never shown in notifications; erased the day after the prayer" in
+                    schema["properties"]["deceasedName"]["description"].asString(),
+            )
+            val burial = document["components"]["schemas"]["BurialRequest"]
+            assertFalse(burial["additionalProperties"].asBoolean())
+            assertEquals(listOf("UNKNOWN", "CEMETERY", "REPATRIATION"), enumOf(burial["properties"]["kind"]))
+            // The notification of the test mode never holds the name (ADR 0004, point 5).
+            assertEquals(
+                setOf("mosque", "prayer", "prayerDate"),
+                document["components"]["schemas"]["NotificationPreview"]["properties"].propertyNames().toSet(),
+            )
+        }
+
+        @Test
         fun `M2-15 P14 gives only manifestly fictitious examples of a name, a phone, a code or a number`() {
             val examples =
                 document["components"]["schemas"].properties().flatMap { (name, schema) ->
@@ -164,14 +207,24 @@ class OpenApiDocumentTests
                         value["example"]?.let { "$name.$property" to it.asString() }
                     }
                 }
-            val properties = setOf("referenceName", "referencePhone", "invitationCode", "code", "verificationNumber")
+            val properties =
+                setOf(
+                    "referenceName",
+                    "referencePhone",
+                    "invitationCode",
+                    "code",
+                    "verificationNumber",
+                    "deceasedName",
+                    "withdrawalUrl",
+                    "publicUrl",
+                )
             val sensitive = examples.filter { (key, _) -> key.substringAfter('.') in properties }
 
             assertTrue(sensitive.size >= 8, "$sensitive")
             sensitive.forEach { (key, example) ->
                 val fictitious =
                     example.startsWith("Fictif") || " Fictif " in example || example.startsWith("+3200") ||
-                        example.all { it == '0' } || example == "UUUU-UUUU-UUUU"
+                        example.all { it == '0' } || example == "UUUU-UUUU-UUUU" || example.startsWith("https://janaza.invalid/")
                 assertTrue(fictitious, "$key: $example")
             }
         }

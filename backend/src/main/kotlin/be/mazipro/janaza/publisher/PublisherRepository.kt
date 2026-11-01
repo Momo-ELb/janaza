@@ -185,6 +185,24 @@ class PublisherRepository(
     fun lock(id: UUID): PublisherRecord? = select("WHERE p.id = :id", "FOR UPDATE OF p", id)
 
     /**
+     * Like [find], with the row share-locked until the transaction ends (M2-17 spec, section 5.2): announcements of one
+     * publisher are published side by side, but a revocation waits for them, and they wait for a revocation in progress.
+     */
+    fun lockShared(id: UUID): PublisherRecord? = select("WHERE p.id = :id", "FOR SHARE OF p", id)
+
+    /** Records the test announcement of the row [id] at [now] (E1): the latest test counts. */
+    fun recordTestAnnouncement(
+        id: UUID,
+        now: Instant,
+    ) {
+        jdbc
+            .sql("UPDATE publisher SET test_announcement_at = :now WHERE id = :id")
+            .param("id", id)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .update()
+    }
+
+    /**
      * A page of [limit] rows, the most recently created first, then by id, after the row ([afterCreatedAt], [afterId]) of
      * the previous page if any; of [organizationId] only, if given.
      */

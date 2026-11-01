@@ -73,6 +73,13 @@ export async function inTransaction(db: Pool, work: (client: PoolClient) => Prom
  * audit_log stay: they hold no value, and the table refuses to delete a row younger than 12 months (M2-15, V9).
  */
 const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
+  // Announcements (V10) of the test organizations, before their publishers, mosques and cemeteries; their reports go
+  // with them (ON DELETE CASCADE).
+  {
+    sql: `delete from announcement where organization_id in (select id from organization where name like $1)
+            or mosque_id in (select id from organization where name like $1) or burial_cemetery_key like $2`,
+    params: [`${E2E_PREFIX}%`, `${E2E_KEY_PREFIX}%`],
+  },
   // Reports (V6): those on a real entry of the directory hold the comment marker; those on the test entries would go
   // with them (ON DELETE CASCADE), and are deleted first so that the cleanup does not depend on it.
   {
@@ -137,7 +144,7 @@ export async function makeAdmin(db: Pool, uid: string): Promise<void> {
   );
 }
 
-/** Records the test announcement of a publisher (E1), which M2-17 will do through the publisher portal. */
+/** Records the test announcement of a publisher (E1) by SQL; POST /api/v1/publisher/announcements/test does it too (M2-17). */
 export async function markTestAnnouncement(db: Pool, publisherId: string): Promise<void> {
   await db.query('update publisher set test_announcement_at = now() where id = $1', [publisherId]);
 }

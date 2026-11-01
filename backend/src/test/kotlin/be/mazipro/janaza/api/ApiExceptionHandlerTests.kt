@@ -78,6 +78,14 @@ class ApiExceptionHandlerTests
                 jsonPath("$.detail") { value("The request body must not exceed 4096 bytes") }
             }
             problem(mockMvc.get("/probe/throw/limit-reached"), 409, "/problems/limit-reached", "Limit reached")
+            problem(
+                mockMvc.get("/probe/throw/publisher-not-confirmed"),
+                403,
+                "/problems/publisher-not-confirmed",
+                "Publisher not confirmed",
+            ) {
+                jsonPath("$.detail") { value("Make the test announcement with the team first") }
+            }
             problem(mockMvc.get("/probe/throw/rejected"), 400, "/problems/request-rejected", "Request rejected")
         }
 
@@ -301,6 +309,10 @@ class ApiExceptionHandlerTests
 
                     "limit-reached" -> {
                         LimitReachedException("At most 5 devices per account")
+                    }
+
+                    "publisher-not-confirmed" -> {
+                        PublisherNotConfirmedException()
                     }
 
                     "service-unavailable" -> {

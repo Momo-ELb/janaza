@@ -311,11 +311,16 @@ export class Directory {
   }
 
   /**
-   * Deletes what the test inserted: reports first (they also go with their entry), the publishers of its organizations
-   * (M2-15), cemeteries, then organizations.
+   * Deletes what the test inserted: the announcements of its organizations and cemeteries (M2-16), reports (they also go
+   * with their entry), the publishers of its organizations (M2-15), cemeteries, then organizations.
    */
   async clean(): Promise<void> {
     await inTransaction(this.db, async (client) => {
+      await client.query(
+        `delete from announcement where organization_id = any($1::uuid[]) or mosque_id = any($1::uuid[])
+           or burial_cemetery_key = any($2::text[])`,
+        [this.organizationIds, this.cemeteryKeys],
+      );
       await client.query(
         'delete from report where id = any($1::uuid[]) or cemetery_key = any($2::text[]) or organization_id = any($3::uuid[])',
         [this.reportIds, this.cemeteryKeys, this.organizationIds],
@@ -355,6 +360,11 @@ async function deleteSandboxRows(
   sandbox: Sandbox,
 ): Promise<void> {
   const organizations = 'select id from organization where commune_nis = $1';
+  await client.query(
+    `delete from announcement where organization_id in (${organizations}) or mosque_id in (${organizations})
+       or burial_cemetery_key in (select key from cemetery where commune_nis = $1)`,
+    [sandbox.communeNis],
+  );
   await client.query(
     `delete from report where cemetery_key in (select key from cemetery where commune_nis = $1)
        or organization_id in (${organizations})`,

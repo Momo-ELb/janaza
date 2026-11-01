@@ -103,16 +103,14 @@ class PublisherTableTests
                 givenOrganizationsAndAccount()
                 insert("publisher", COLUMNS, PURGED)
 
+                // The only foreign key to publisher sets announcement.publisher_id to NULL (V10, P7).
                 val referencing =
                     single(
-                        "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND confrelid = 'publisher'::regclass",
-                        Long::class.java,
+                        "SELECT string_agg(conname || ':' || confdeltype::text, ',') FROM pg_constraint " +
+                            "WHERE contype = 'f' AND confrelid = 'publisher'::regclass",
+                        String::class.java,
                     )
-                assertEquals(
-                    0L,
-                    referencing,
-                    "no foreign key references publisher yet; M2-16 adds announcement.publisher_id ON DELETE SET NULL",
-                )
+                assertEquals("announcement_publisher_id_fkey:n", referencing)
                 assertEquals(1, single("DELETE FROM publisher WHERE purged_at IS NOT NULL RETURNING 1", Int::class.java))
             }
         }

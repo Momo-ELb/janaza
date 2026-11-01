@@ -2,6 +2,7 @@ package be.mazipro.janaza.report
 
 import be.mazipro.janaza.PostgisIntegrationTest
 import be.mazipro.janaza.TEST_NOW
+import be.mazipro.janaza.announcement.AnnouncementTableTests
 import be.mazipro.janaza.api.ApiExceptionHandler
 import be.mazipro.janaza.insertOrganization
 import be.mazipro.janaza.reference.Refusal
@@ -67,9 +68,11 @@ class ReportTableTests
         @Test
         fun `M2-14 C6 a report of a name published without consent never stores a comment`() {
             rolledBack(dataSource) {
+                // On an announcement that exists (M2-16: report_announcement_id_fkey).
+                AnnouncementTableTests.givenAnnouncement(this)
                 val row =
                     mapOf(
-                        "announcement_id" to "0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f",
+                        "announcement_id" to AnnouncementTableTests.ANNOUNCEMENT,
                         "type" to "NAME_WITHOUT_CONSENT",
                         "created_at" to "2026-11-02T08:00:00Z",
                         "expires_at" to "2026-11-09T08:00:00Z",

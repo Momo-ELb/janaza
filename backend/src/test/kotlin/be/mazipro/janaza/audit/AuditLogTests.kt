@@ -94,7 +94,12 @@ class AuditLogTests
 
         @Test
         fun `P8 every field of an allow-list is a real column of its target's table`() {
-            mapOf(AuditTargetKind.Account to "account", AuditTargetKind.Publisher to "publisher").forEach { (kind, table) ->
+            mapOf(
+                AuditTargetKind.Account to "account",
+                AuditTargetKind.Publisher to "publisher",
+                AuditTargetKind.Announcement to "announcement",
+                AuditTargetKind.Report to "report",
+            ).forEach { (kind, table) ->
                 val columns =
                     jdbc
                         .queryForList("SELECT column_name FROM information_schema.columns WHERE table_name = ?", String::class.java, table)
@@ -102,6 +107,31 @@ class AuditLogTests
                 kind.fields.forEach { field -> assertEquals(true, field.column in columns, "$table.${field.column}") }
             }
             assertEquals(listOf("is_admin"), AuditTargetKind.Account.fields.map { it.column })
+            assertEquals(
+                setOf("status", "reviewed_at", "comment", "purged_at"),
+                AuditTargetKind.Report.fields
+                    .map { it.column }
+                    .toSet(),
+            )
+        }
+
+        @Test
+        fun `M2-16 ADR 0003 every column of announcement can be named, but the id and the generated deadlines`() {
+            val columns =
+                jdbc
+                    .queryForList(
+                        "SELECT column_name FROM information_schema.columns WHERE table_name = 'announcement' AND is_generated = 'NEVER'",
+                        String::class.java,
+                    ).toSet()
+
+            assertEquals(
+                columns - "id",
+                AuditTargetKind.Announcement.fields
+                    .map { it.column }
+                    .toSet(),
+            )
+            assertEquals("ANNOUNCEMENT", AuditTarget.announcement(UUID.randomUUID()).kind.name)
+            assertEquals("REPORT", AuditTarget.report(UUID.randomUUID()).kind.name)
         }
 
         @Test

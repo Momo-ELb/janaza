@@ -49,5 +49,12 @@ data class FirebaseProperties(
 
         /** Projects of the local stack, the backend tests and the end-to-end tests: no real user signs in there. */
         val TEST_PROJECT_IDS = setOf("janaza-local", "janaza-test", "janaza-e2e")
+
+        /**
+         * The projects of production and staging, the only ones JANAZA_ENVIRONMENT=production and staging accept
+         * (privacy review of the sprint 3 specs, P4). Provisional names: M2-37 sets them when it creates the projects.
+         */
+        const val PRODUCTION_PROJECT_ID = "janaza-prod"
+        const val STAGING_PROJECT_ID = "janaza-staging"
     }
 }

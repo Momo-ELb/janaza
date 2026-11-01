@@ -18,6 +18,7 @@ import {
 } from '../../support/directory';
 import { expect, test, type Users } from '../../support/fixtures';
 import { signIdToken } from '../../support/firebase';
+import { addDays, todayInBrussels } from '../../support/time';
 import {
   expectDocumentedBody,
   fetchOpenApi,
@@ -90,6 +91,37 @@ async function linkedPublisher(context: Context): Promise<{ id: string; user: Re
   const response = await context.request.post(INVITATION, { headers: user, data: { code } });
   expect(response.status(), await response.text()).toBe(200);
   return { id, user };
+}
+
+const PUBLISHER_ANNOUNCEMENTS = '/api/v1/publisher/announcements';
+const TEST_ANNOUNCEMENTS = `${PUBLISHER_ANNOUNCEMENTS}/test`;
+
+/**
+ * An anonymous announcement of the test's mosque for tomorrow's Dhuhr (M2-17): tomorrow is within the window whatever
+ * side of midnight in Brussels the backend reads the clock on.
+ */
+function announcementBody(mosqueId: string): Record<string, unknown> {
+  return {
+    organizationId: mosqueId,
+    mosqueId,
+    prayerDate: addDays(todayInBrussels(), 1),
+    prayer: 'DHUHR',
+    gender: 'MALE',
+    burial: { kind: 'UNKNOWN' },
+  };
+}
+
+/** A publisher of the test's mosque that made its test announcement and was confirmed by the team (E1): its user. */
+async function confirmedPublisher(context: Context): Promise<Record<string, string>> {
+  const { id, user } = await linkedPublisher(context);
+  const tested = await context.request.post(TEST_ANNOUNCEMENTS, {
+    headers: user,
+    data: announcementBody(context.mosque.id),
+  });
+  expect(tested.status(), await tested.text()).toBe(200);
+  const trusted = await context.request.post(`${ADMIN_PUBLISHERS}/${id}/trust`, { headers: context.admin });
+  expect(trusted.status(), await trusted.text()).toBe(200);
+  return user;
 }
 
 /** The answer to the invitation code of a user that already tried 5 codes in 15 minutes. */
@@ -275,6 +307,60 @@ const recipes: Record<string, Recipe> = {
     403: async (context) =>
       context.request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/revocation`, { headers: await nobody(context) }),
     404: ({ request, admin }) => request.post(`${ADMIN_PUBLISHERS}/${randomUUID()}/revocation`, { headers: admin }),
+  },
+  // Announcements of the publisher portal (M2-17): 403 without an active publisher row.
+  'POST /api/v1/publisher/announcements': {
+    201: async (context) =>
+      context.request.post(PUBLISHER_ANNOUNCEMENTS, {
+        headers: await confirmedPublisher(context),
+        data: announcementBody(context.mosque.id),
+      }),
+    400: async (context) =>
+      context.request.post(PUBLISHER_ANNOUNCEMENTS, {
+        headers: await confirmedPublisher(context),
+        data: { ...announcementBody(context.mosque.id), gender: 'OTHER' },
+      }),
+    401: ({ request, mosque }) => request.post(PUBLISHER_ANNOUNCEMENTS, { data: announcementBody(mosque.id) }),
+    403: async (context) =>
+      context.request.post(PUBLISHER_ANNOUNCEMENTS, {
+        headers: await nobody(context),
+        data: announcementBody(context.mosque.id),
+      }),
+    413: async (context) => {
+      const body = oversized(announcementBody(context.mosque.id));
+      const { user } = await linkedPublisher(context);
+      return context.request.post(PUBLISHER_ANNOUNCEMENTS, { ...body, headers: { ...body.headers, ...user } });
+    },
+    415: async (context) =>
+      context.request.post(PUBLISHER_ANNOUNCEMENTS, {
+        data: 'prayer=DHUHR',
+        headers: { 'content-type': 'text/plain', ...(await linkedPublisher(context)).user },
+      }),
+  },
+  'POST /api/v1/publisher/announcements/test': {
+    200: async (context) =>
+      context.request.post(TEST_ANNOUNCEMENTS, {
+        headers: (await linkedPublisher(context)).user,
+        data: announcementBody(context.mosque.id),
+      }),
+    400: async (context) =>
+      context.request.post(TEST_ANNOUNCEMENTS, { headers: (await linkedPublisher(context)).user, data: {} }),
+    401: ({ request, mosque }) => request.post(TEST_ANNOUNCEMENTS, { data: announcementBody(mosque.id) }),
+    403: async (context) =>
+      context.request.post(TEST_ANNOUNCEMENTS, {
+        headers: await nobody(context),
+        data: announcementBody(context.mosque.id),
+      }),
+    413: async (context) => {
+      const body = oversized(announcementBody(context.mosque.id));
+      const { user } = await linkedPublisher(context);
+      return context.request.post(TEST_ANNOUNCEMENTS, { ...body, headers: { ...body.headers, ...user } });
+    },
+    415: async (context) =>
+      context.request.post(TEST_ANNOUNCEMENTS, {
+        data: 'prayer=DHUHR',
+        headers: { 'content-type': 'text/plain', ...(await linkedPublisher(context)).user },
+      }),
   },
 };
 

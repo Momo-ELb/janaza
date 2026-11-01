@@ -86,6 +86,16 @@ class ForbiddenException : RuntimeException(FORBIDDEN_DETAIL) {
 }
 
 /**
+ * A publisher without the team's confirmation (`trusted_at`) asks for a real announcement (E1; ADR 0003, point 5): it
+ * makes the test announcement with the team first. The detail is fixed.
+ */
+class PublisherNotConfirmedException : RuntimeException(DETAIL) {
+    companion object {
+        const val DETAIL = "Make the test announcement with the team first"
+    }
+}
+
+/**
  * The action is impossible in the current state of the resource (M2-15 spec, section 4.3). [message] is the detail of the
  * problem: a fixed text per case, never a value received.
  */
@@ -163,6 +173,10 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(ForbiddenException::class)
     fun handleForbidden(exception: ForbiddenException): ProblemDetail =
         problem(HttpStatus.FORBIDDEN, FORBIDDEN_TYPE, "Forbidden", exception.message.orEmpty())
+
+    @ExceptionHandler(PublisherNotConfirmedException::class)
+    fun handlePublisherNotConfirmed(exception: PublisherNotConfirmedException): ProblemDetail =
+        problem(HttpStatus.FORBIDDEN, PUBLISHER_NOT_CONFIRMED_TYPE, "Publisher not confirmed", exception.message.orEmpty())
 
     @ExceptionHandler(ConflictException::class)
     fun handleConflict(exception: ConflictException): ProblemDetail =
@@ -419,6 +433,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         val TOO_MANY_REQUESTS_TYPE: URI = URI.create("/problems/too-many-requests")
         val UNAUTHENTICATED_TYPE: URI = URI.create("/problems/unauthenticated")
         val FORBIDDEN_TYPE: URI = URI.create("/problems/forbidden")
+        val PUBLISHER_NOT_CONFIRMED_TYPE: URI = URI.create("/problems/publisher-not-confirmed")
         val CONFLICT_TYPE: URI = URI.create("/problems/conflict")
         val LIMIT_REACHED_TYPE: URI = URI.create("/problems/limit-reached")
         val REQUEST_REJECTED_TYPE: URI = URI.create("/problems/request-rejected")

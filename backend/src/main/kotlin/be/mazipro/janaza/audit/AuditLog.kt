@@ -113,8 +113,50 @@ enum class PublisherField : AuditField {
 }
 
 /**
- * The kinds of target of audit_log.target_kind, each with the allow-list of its columns ([fields]). M2-16 adds the
- * announcements and the reports, the back office of the directory (M2-27b) the organizations.
+ * Columns of announcement (V10) that an action may write; the generated deadlines (name_expires_at, expires_at) are never
+ * written. Naming deceased_display records that a name was written or erased, never the name (ADR 0003, point 8).
+ */
+enum class AnnouncementField : AuditField {
+    SHORT_ID,
+    ORGANIZATION_ID,
+    ORGANIZATION_TYPE,
+    PUBLISHER_ID,
+    MOSQUE_ID,
+    MOSQUE_TYPE,
+    CREATED_AT,
+    PRAYER_DATE,
+    PRAYER,
+    ESTIMATED_TIME,
+    BURIAL_KIND,
+    BURIAL_CEMETERY_KEY,
+    REPATRIATION_COUNTRY,
+    CEREMONY_LANGUAGE,
+    GENDER,
+    CONSENT_NAME,
+    CONSENT_TEXT_VERSION,
+    DECEASED_DISPLAY,
+    STATUS,
+    PUBLISHED_AT,
+    CORRECTED_AT,
+    UPDATE_PUSHED_AT,
+    REVIEWED_AT,
+    WITHDRAWN_AT,
+    WITHDRAWN_BY,
+    WITHDRAWAL_TOKEN_HASH,
+    PURGED_AT,
+}
+
+/** Columns of report (V6) that the moderation and the hourly job change (M2-20, M2-28). */
+enum class ReportField : AuditField {
+    STATUS,
+    REVIEWED_AT,
+    COMMENT,
+    PURGED_AT,
+}
+
+/**
+ * The kinds of target of audit_log.target_kind, each with the allow-list of its columns ([fields]). The back office of
+ * the directory (M2-27b) adds the organizations.
  */
 sealed class AuditTargetKind<F : AuditField>(
     val name: String,
@@ -123,6 +165,10 @@ sealed class AuditTargetKind<F : AuditField>(
     data object Account : AuditTargetKind<AccountField>("ACCOUNT", AccountField.entries.toSet())
 
     data object Publisher : AuditTargetKind<PublisherField>("PUBLISHER", PublisherField.entries.toSet())
+
+    data object Announcement : AuditTargetKind<AnnouncementField>("ANNOUNCEMENT", AnnouncementField.entries.toSet())
+
+    data object Report : AuditTargetKind<ReportField>("REPORT", ReportField.entries.toSet())
 }
 
 /** What it was done to. */
@@ -134,6 +180,10 @@ data class AuditTarget<F : AuditField>(
         fun account(id: UUID) = AuditTarget(AuditTargetKind.Account, id)
 
         fun publisher(id: UUID) = AuditTarget(AuditTargetKind.Publisher, id)
+
+        fun announcement(id: UUID) = AuditTarget(AuditTargetKind.Announcement, id)
+
+        fun report(id: UUID) = AuditTarget(AuditTargetKind.Report, id)
     }
 }
 

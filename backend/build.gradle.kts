@@ -84,6 +84,10 @@ tasks.withType<Test> {
             .get()
             .asFile.path,
     )
+    // The environment of the backend tests (M2-16 spec, section 3.1): a test Firebase project, a public address on
+    // localhost, and the non-production guard of the deceased names in the database.
+    systemProperty("JANAZA_ENVIRONMENT", "test")
+    systemProperty("JANAZA_PUBLIC_BASE_URL", "http://localhost:4321")
 }
 
 ktlint {
@@ -129,6 +133,9 @@ kover {
                 includes {
                     // Checklist selection and freshness (M2-12, M2-13).
                     packages("be.mazipro.janaza.content.rules")
+                    // Announcements: validation, the name, the deadlines, the transitions and the single builder of the
+                    // responses; the single writer of the announcement table (M2-16 and M2-17 spec, section 4).
+                    packages("be.mazipro.janaza.announcement.rules", "be.mazipro.janaza.announcement.lifecycle")
                 }
             }
             verify {
