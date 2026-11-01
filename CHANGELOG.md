@@ -29,12 +29,16 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - Comptes créés à la première requête authentifiée, rôles publisher et admin lus en base à chaque requête, `GET /me`, rattachement d'un compte à un publisher par code d'invitation à usage unique, endpoints admin des publishers, commande `adminCommand`, journal d'audit en ajout seul (V9) ; toutes les routes exigent un jeton sauf la liste des routes publiques (M2-15).
 - Communes de Beersel et Wezembeek-Oppem (V8) pour les cimetières bruxellois situés hors de la Région ; `manager` des cimetières porte sa commune et sa région (M2-11b).
 - Table `announcement` (V10) : anonymat par défaut, nom seulement avec consentement et seulement à la publication, échéances générées par la base, garde « noms fictifs » hors production (`JANAZA_ENVIRONMENT`) ; `POST /publisher/announcements` réservé aux publishers confirmés et mode essai qui n'écrit aucune annonce (M2-16, M2-17).
+- Corrections, report de la date, passage à l'anonymat et retrait par le publisher ou l'équipe ; retrait par un proche avec le lien secret (routes internes à jeton partagé, `GET` sans effet) ; signalement « nom sans accord » qui masque le nom tout de suite ; notifications internes sans nom ni commentaire (V11) (M2-18, M2-19).
+- Job horaire de fin d'affichage du nom, d'expiration et de purge (annonces, journal privé de 12 mois, commentaires de signalement, personnes de référence, audit), par lots avec reprise ligne par ligne ; horloge pilotée de l'environnement e2e ; horloge de l'application à la microseconde (M2-20, D-S3-1).
+- e2e des comptes, des codes d'invitation, des rôles lus en base, de la publication, du mode essai et de la diffusion coupée (M2-15 à M2-17).
 - Commande `exportChecklistReview` : une page HTML autonome par checklist pour la relecture des partenaires, avec l'empreinte du fichier et le cadre d'accord (M1-05).
 
 ### Corrigé
 
 - Les routes inconnues renvoient le problème `/problems/not-found` de l'API sans détail interne de Spring, et les requêtes rejetées par le pare-feu portent les en-têtes de sécurité (D1, D2).
 - Schémas du contenu compatibles avec le mode strict d'ajv (`strictRequired`), résultats de validation inchangés ; `fr_hash` toujours entre guillemets (M2-11b).
+- Un champ de type JSON erroné ne masque plus les autres erreurs à la publication ni à la création d'un publisher (D-S3-2) ; une personne révoquée peut être vérifiée de nouveau avec le même compte.
 - Revue du sprint 2 : les tests du backend ne lisent plus `infra/.env` ; aucune erreur ne porte d'en-tête de cache ; les erreurs par défaut de Spring et ses 5xx ont un type de l'API ; contraintes de tableaux durcies ; un `type` de signalement invalide ne masque plus les autres erreurs (D4) ; PostgreSQL journalise en mode `terse`.
 
 ### Supprimé
