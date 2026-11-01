@@ -8,6 +8,7 @@ import be.mazipro.janaza.api.CursorPagination
 import be.mazipro.janaza.api.ParameterError
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.JsonNodeFactory
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -18,6 +19,8 @@ import kotlin.test.assertTrue
 
 /** The publisher rows, their status and their bodies (M2-15 spec, section 5.3; privacy review of the sprint 3 specs, P2, P3). */
 class PublisherModelTest {
+    private val nodes = JsonNodeFactory.instance
+
     private val mapper = JsonMapper.builder().build()
 
     @Test
@@ -65,7 +68,11 @@ class PublisherModelTest {
             "0123-456-789" to INVALID,
             "Fictif Nom" to INVALID,
         ).forEach { (sent, error) ->
-            val errors = CreatePublisherRequest(verificationNumber = sent).formatErrors().filter { it.parameter == "verificationNumber" }
+            val errors =
+                CreatePublisherRequest(verificationNumber = nodes.stringNode(sent)).formatErrors().filter {
+                    it.parameter ==
+                        "verificationNumber"
+                }
             assertEquals(listOfNotNull(error?.let { ParameterError("verificationNumber", it) }), errors, sent)
         }
     }
@@ -73,7 +80,7 @@ class PublisherModelTest {
     @Test
     fun `D2 counts the name in characters, not in UTF-16 units, and refuses unpaired surrogates`() {
         fun nameErrors(name: String) =
-            CreatePublisherRequest(referenceName = name).formatErrors().filter { it.parameter == "referenceName" }
+            CreatePublisherRequest(referenceName = nodes.stringNode(name)).formatErrors().filter { it.parameter == "referenceName" }
 
         assertEquals(emptyList(), nameErrors("Fictif " + "😀".repeat(93)))
         assertEquals(listOf(ParameterError("referenceName", "must be 2 to 100 characters")), nameErrors("Fictif " + "😀".repeat(94)))
@@ -110,7 +117,12 @@ class PublisherModelTest {
                     TEST_NOW,
                     TEST_NOW,
                 ),
-                CreatePublisherRequest(referenceName = NAME, referencePhone = PHONE, verificationKind = "BCE", verificationNumber = NUMBER),
+                CreatePublisherRequest(
+                    referenceName = nodes.stringNode(NAME),
+                    referencePhone = nodes.stringNode(PHONE),
+                    verificationKind = nodes.stringNode("BCE"),
+                    verificationNumber = nodes.stringNode(NUMBER),
+                ),
                 InvitationRequest(mapper.readTree("\"$CODE\"")),
             )
 

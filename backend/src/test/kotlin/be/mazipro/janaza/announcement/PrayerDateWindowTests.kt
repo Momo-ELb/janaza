@@ -85,12 +85,12 @@ class PrayerDateWindowTests
 
         private fun request(prayerDate: LocalDate): AnnouncementRequest =
             AnnouncementRequest(
-                organizationId = mosque,
-                mosqueId = mosque,
-                prayerDate = prayerDate.toString(),
+                organizationId = TEXT.stringNode(mosque.toString()),
+                mosqueId = TEXT.stringNode(mosque.toString()),
+                prayerDate = TEXT.stringNode(prayerDate.toString()),
                 prayer = TEXT.stringNode("MAGHRIB"),
                 gender = TEXT.stringNode("FEMALE"),
-                burial = BurialRequest(kind = TEXT.stringNode("UNKNOWN")),
+                burial = TEXT.objectNode().put("kind", "UNKNOWN"),
             )
 
         private companion object {

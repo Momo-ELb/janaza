@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationConverter
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.intercept.AuthorizationFilter
 import org.springframework.security.web.firewall.RequestRejectedHandler
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter
@@ -94,6 +95,7 @@ class SecurityConfiguration {
         decoder: JwtDecoder,
         accounts: AccountRepository,
         publishers: PublisherRepository,
+        internalToken: InternalToken,
         clock: Clock,
         @Qualifier("handlerExceptionResolver") exceptionResolver: HandlerExceptionResolver,
     ): SecurityFilterChain {
@@ -122,6 +124,8 @@ class SecurityConfiguration {
                 authorize(anyRequest, authenticated)
             }
             addFilterAt<BearerTokenAuthenticationFilter>(bearerTokenFilter)
+            // P5: the internal token is checked before the authorization, on the very matcher of the permitAll rule.
+            addFilterBefore<AuthorizationFilter>(InternalRouteFilter(INTERNAL_PATHS, internalToken, exceptionResolver))
             exceptionHandling {
                 authenticationEntryPoint = failures
                 accessDeniedHandler = AccessDeniedProblemHandler(exceptionResolver)
@@ -144,9 +148,10 @@ class SecurityConfiguration {
         private val paths = PathPatternRequestMatcher.withDefaults()
 
         /**
-         * The internal routes (M2-18 to M2-21): public for Spring Security, guarded by the filter of the internal token
-         * instead of a Firebase ID token. The only matcher of them (privacy review of the sprint 3 specs, P5): the permitAll
-         * rule below and that filter (M2-19) use this same object, so that no variant of a path passes one and not the other.
+         * The internal routes (M2-18 to M2-21): public for Spring Security, guarded by [InternalRouteFilter], the filter of
+         * the internal token, instead of a Firebase ID token. The only matcher of them (privacy review of the sprint 3 specs,
+         * P5): the permitAll rule below and that filter use this same object, so that no variant of a path passes one and
+         * not the other.
          */
         val INTERNAL_PATHS: RequestMatcher = paths.matcher("/api/v1/internal/**")
 

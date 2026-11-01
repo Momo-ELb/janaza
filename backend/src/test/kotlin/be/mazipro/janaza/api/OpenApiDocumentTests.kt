@@ -77,6 +77,16 @@ class OpenApiDocumentTests
                     // M2-17
                     "POST /api/v1/publisher/announcements",
                     "POST /api/v1/publisher/announcements/test",
+                    // M2-18 and M2-19
+                    "PATCH /api/v1/publisher/announcements/{id}",
+                    "POST /api/v1/publisher/announcements/{id}/anonymisation",
+                    "POST /api/v1/publisher/announcements/{id}/withdrawal",
+                    "POST /api/v1/publisher/announcements/{id}/withdrawal-link",
+                    "PATCH /api/v1/admin/announcements/{id}",
+                    "POST /api/v1/admin/announcements/{id}/anonymisation",
+                    "POST /api/v1/admin/announcements/{id}/withdrawal",
+                    "POST /api/v1/internal/withdrawals/preview",
+                    "POST /api/v1/internal/withdrawals",
                 ),
                 mapped,
             )
@@ -124,15 +134,25 @@ class OpenApiDocumentTests
         }
 
         @Test
-        fun `M2-15 secures the account, publisher and admin operations with the Firebase ID token, and only them`() {
+        fun `M2-15 M2-19 secures the account, publisher and admin operations with the Firebase ID token, the internal ones with theirs`() {
             val scheme = document["components"]["securitySchemes"]["bearerAuth"]
             assertEquals("http", scheme["type"].asString())
             assertEquals("bearer", scheme["scheme"].asString())
             assertEquals("JWT", scheme["bearerFormat"].asString())
+            val internal = document["components"]["securitySchemes"]["internalToken"]
+            assertEquals("apiKey", internal["type"].asString())
+            assertEquals("header", internal["in"].asString())
+            assertEquals("X-Janaza-Internal-Token", internal["name"].asString())
             assertFalse(document.has("security"), "no global security requirement")
             operations().forEach { (key, operation) ->
                 val schemes = operation.path("security").values().flatMap { it.propertyNames() }
-                assertEquals(if (needsToken(key)) listOf("bearerAuth") else emptyList(), schemes, key)
+                val expected =
+                    when {
+                        needsToken(key) -> listOf("bearerAuth")
+                        isInternal(key) -> listOf("internalToken")
+                        else -> emptyList()
+                    }
+                assertEquals(expected, schemes, key)
                 // 403 on the operations that need a role, never on the account's own (M2-15 spec, section 8).
                 assertEquals(needsRole(key), operation["responses"].has("403"), "$key: 403")
             }
@@ -198,6 +218,65 @@ class OpenApiDocumentTests
                 document["components"]["schemas"]["NotificationPreview"]["properties"].propertyNames().toSet(),
             )
         }
+
+        @Test
+        fun `M2-18 C5 documents the correction body, estimatedTime and ceremonyLanguage nullable, the others not`() {
+            listOf("PATCH /api/v1/publisher/announcements/{id}", "PATCH /api/v1/admin/announcements/{id}").forEach { key ->
+                val operation = operation(key)
+                val body = operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"].asString().substringAfterLast('/')
+                assertEquals("AnnouncementPatch", body, key)
+                listOf("400", "401", "403", "404", "409", "413", "415", "503").forEach { status ->
+                    assertEquals("#/components/schemas/Problem", problemSchema(operation, status), "$key: $status")
+                }
+            }
+            val schema = document["components"]["schemas"]["AnnouncementPatch"]
+            assertFalse(schema["additionalProperties"].asBoolean())
+            assertFalse(schema.has("required"), "every field is optional")
+            val properties = schema["properties"]
+            assertEquals(
+                setOf("prayerDate", "prayer", "estimatedTime", "mosqueId", "burial", "ceremonyLanguage", "gender", "deceasedName"),
+                properties.propertyNames().toSet(),
+            )
+            properties.properties().forEach { (name, property) ->
+                val nullable = property.path("type").values().any { it.asString() == "null" } || property.path("oneOf").size() > 1
+                assertEquals(name in setOf("estimatedTime", "ceremonyLanguage"), nullable, "$name: $property")
+            }
+        }
+
+        @Test
+        fun `M2-18 M2-19 documents the anonymisation, the withdrawals, the link and the internal routes`() {
+            listOf("anonymisation", "withdrawal").forEach { action ->
+                listOf("publisher", "admin").forEach { side ->
+                    val operation = operation("POST /api/v1/$side/announcements/{id}/$action")
+                    assertEquals("PublisherAnnouncementView", successSchema(operation, "200"), "$side $action")
+                    assertEquals("#/components/schemas/Problem", problemSchema(operation, "409"), "$side $action")
+                }
+            }
+            assertEquals("WithdrawalLink", successSchema(operation("POST /api/v1/publisher/announcements/{id}/withdrawal-link"), "200"))
+            val preview = operation("POST /api/v1/internal/withdrawals/preview")
+            assertEquals("WithdrawalPreview", successSchema(preview, "200"))
+            assertEquals(
+                setOf("mosque", "prayerDate", "prayer", "estimatedTime"),
+                document["components"]["schemas"]["WithdrawalPreview"]["properties"].propertyNames().toSet(),
+            )
+            val withdrawal = operation("POST /api/v1/internal/withdrawals")
+            assertTrue(withdrawal["responses"].has("204"))
+            listOf(preview, withdrawal).forEach { operation ->
+                listOf("400", "404", "413").forEach { status ->
+                    assertEquals("#/components/schemas/Problem", problemSchema(operation, status))
+                }
+                val body = operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"].asString().substringAfterLast('/')
+                assertEquals("WithdrawalTokenRequest", body)
+            }
+            val token = document["components"]["schemas"]["WithdrawalTokenRequest"]
+            assertEquals(listOf("token"), token["required"].values().map { it.asString() })
+            assertEquals("string", typeOf(token["properties"]["token"]))
+        }
+
+        private fun successSchema(
+            operation: JsonNode,
+            status: String,
+        ): String = operation["responses"][status]["content"]["application/json"]["schema"]["\$ref"].asString().substringAfterLast('/')
 
         @Test
         fun `M2-15 P14 gives only manifestly fictitious examples of a name, a phone, a code or a number`() {
@@ -329,11 +408,19 @@ class OpenApiDocumentTests
         @Test
         fun `M2-14 documents the problems of a report, a closed body and a comment without personal data, without security`() {
             val operation = operation("POST /api/v1/reports")
-            listOf("400", "413", "415", "429").forEach { status ->
+            listOf("400", "413", "415").forEach { status ->
                 assertEquals("#/components/schemas/Problem", problemSchema(operation, status), status)
             }
             assertTrue(operation["responses"]["429"]["headers"].has("Retry-After"))
             assertFalse(operation.has("security"))
+            // S4: the 429 gives the address of the team.
+            val limit = document["components"]["schemas"]["ReportLimitProblem"]
+            assertEquals(
+                "#/components/schemas/ReportLimitProblem",
+                operation["responses"]["429"]["content"][MediaType.APPLICATION_PROBLEM_JSON_VALUE]["schema"]["\$ref"].asString(),
+            )
+            assertEquals(listOf("email"), document["components"]["schemas"]["TeamContactView"]["required"].values().map { it.asString() })
+            assertTrue("teamContact" in limit["required"].values().map { it.asString() })
             val body =
                 operation["requestBody"]["content"]["application/json"]["schema"]["\$ref"]
                     .asString()
@@ -411,6 +498,9 @@ class OpenApiDocumentTests
             key.substringAfter(' ').let { path ->
                 listOf("/api/v1/me", "/api/v1/publisher", "/api/v1/admin").any { path == it || path.startsWith("$it/") }
             }
+
+        /** The internal operations, read by the public pages with the internal token (M2-19 spec, section 7.1). */
+        private fun isInternal(key: String): Boolean = key.substringAfter(' ').startsWith("/api/v1/internal/")
 
         /** The operations that need a role read in the database: the publisher portal and the back office. */
         private fun needsRole(key: String): Boolean =

@@ -57,6 +57,10 @@ services:
       # runs with the label or the links of another environment. infra/.env sets local and http://localhost:4321.
       JANAZA_ENVIRONMENT: ${JANAZA_ENVIRONMENT:?JANAZA_ENVIRONMENT must be set (infra/.env, written by infra/bootstrap.sh)}
       JANAZA_PUBLIC_BASE_URL: ${JANAZA_PUBLIC_BASE_URL:?JANAZA_PUBLIC_BASE_URL must be set (infra/.env, written by infra/bootstrap.sh)}
+      # The secret of the public pages on /api/v1/internal, and the address of the team on a 429 of the reports (M2-19):
+      # no default, the backend does not start without them. infra/bootstrap.sh writes a random token in infra/.env.
+      JANAZA_INTERNAL_TOKEN: ${JANAZA_INTERNAL_TOKEN:?JANAZA_INTERNAL_TOKEN must be set (infra/.env, written by infra/bootstrap.sh)}
+      JANAZA_TEAM_CONTACT_EMAIL: ${JANAZA_TEAM_CONTACT_EMAIL:?JANAZA_TEAM_CONTACT_EMAIL must be set (infra/.env, written by infra/bootstrap.sh)}
       # JSON key of the FCM service account: a path inside the container, to a file mounted from outside the
       # repository. Empty: the backend starts without sending pushes. FCM_API_URL stays Google's outside the e2e stack.
       FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}

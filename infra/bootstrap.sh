@@ -46,21 +46,33 @@ else
     exit 1
 fi
 
+# A random secret of 32 bytes in hexadecimal: the database password, the internal token of the public pages (M2-19).
+random_secret() {
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'
+}
 if [[ ! -f .env ]]; then
     password="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    internal_token="$(random_secret)"
     # The file holds the database password: owner only (umask in a subshell, for this file alone).
-    (umask 077 && sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${password}/" .env.example > .env)
-    echo "Created infra/.env with a random local password."
+    (umask 077 && sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${password}/" \
+        -e "s/^JANAZA_INTERNAL_TOKEN=.*/JANAZA_INTERNAL_TOKEN=${internal_token}/" .env.example > .env)
+    echo "Created infra/.env with a random local password and internal token."
 fi
 # A file created before the umask above may be readable by others.
 chmod go-rwx .env
 # Variables added to .env.example after infra/.env was created (SPRINGDOC_SWAGGER_UI_ENABLED, FIREBASE_PROJECT_ID...):
-# copy them with their example value, since compose.yaml no longer has a local default for them.
+# copy them with their example value, since compose.yaml no longer has a local default for them. The secrets get a
+# random value instead (JANAZA_INTERNAL_TOKEN, M2-19).
 while IFS= read -r line; do
     key="${line%%=*}"
     if [[ "$key" != POSTGRES_PASSWORD ]] && ! grep -q "^${key}=" .env; then
-        printf '%s\n' "$line" >> .env
-        echo "Added ${key} to infra/.env (value of infra/.env.example)."
+        if [[ "$key" == JANAZA_INTERNAL_TOKEN ]]; then
+            printf '%s=%s\n' "$key" "$(random_secret)" >> .env
+            echo "Added ${key} to infra/.env (random value)."
+        else
+            printf '%s\n' "$line" >> .env
+            echo "Added ${key} to infra/.env (value of infra/.env.example)."
+        fi
     fi
 done < <(grep -E '^[A-Z][A-Z0-9_]*=' .env.example)
 

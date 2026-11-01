@@ -80,6 +80,23 @@ class PublisherTableTests
         }
 
         @Test
+        fun `M2-15 D2 links the same account again on a new row once the previous one is revoked, never twice among the others`() {
+            rolledBack(dataSource) {
+                givenOrganizationsAndAccount()
+                val revoked = LINKED + mapOf("revoked_at" to NOW, "purged_at" to NOW, "reference_name" to null, "reference_phone" to null)
+                insert("publisher", COLUMNS, revoked)
+                insert("publisher", COLUMNS, revoked)
+                insert("publisher", COLUMNS, LINKED)
+
+                assertEquals(Refusal(SqlStates.UNIQUE, "publisher_account_once_per_organization"), refusal("publisher", COLUMNS, LINKED))
+                assertEquals(
+                    3L,
+                    single("SELECT count(*) FROM publisher WHERE account_id = CAST(:id AS uuid)", Long::class.java, "id" to ACCOUNT),
+                )
+            }
+        }
+
+        @Test
         fun `M2-15 N9 the deletion of an account unlinks its publisher rows, which stay`() {
             rolledBack(dataSource) {
                 givenOrganizationsAndAccount()

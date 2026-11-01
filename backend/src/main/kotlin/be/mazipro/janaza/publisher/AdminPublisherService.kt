@@ -41,9 +41,10 @@ class AdminPublisherService(
     ): PublisherCreated {
         val now = clock.instant()
         val admin = admin(uid, now)
-        val organization = request.organizationId?.let { publishers.publishingOrganization(it) }
+        val organizationId = request.organization()
+        val organization = organizationId?.let { publishers.publishingOrganization(it) }
         val errors =
-            request.formatErrors() + listOfNotNull(UNKNOWN_ORGANIZATION.takeIf { request.organizationId != null && organization == null })
+            request.formatErrors() + listOfNotNull(UNKNOWN_ORGANIZATION.takeIf { organizationId != null && organization == null })
         if (errors.isNotEmpty()) throw InvalidParameterException(errors)
         val code = InvitationCode.issue()
         val invitationExpiresAt = now.plus(InvitationCode.VALIDITY)

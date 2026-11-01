@@ -10,6 +10,11 @@ import be.mazipro.janaza.announcement.Gender
 import be.mazipro.janaza.announcement.MosqueReference
 import be.mazipro.janaza.announcement.Prayer
 import be.mazipro.janaza.api.ParameterError
+import be.mazipro.janaza.api.booleanOrNull
+import be.mazipro.janaza.api.isSent
+import be.mazipro.janaza.api.textOrNull
+import be.mazipro.janaza.api.uuidError
+import be.mazipro.janaza.api.uuidOrNull
 import tools.jackson.databind.JsonNode
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -65,9 +70,11 @@ object AnnouncementValidation {
     private val LANGUAGES: Set<String> = Locale.getISOLanguages().toSet()
 
     /** The cemetery the request names, worth looking up: a well-formed key of a CEMETERY burial; else null. */
-    fun cemeteryKey(request: AnnouncementRequest): String? {
-        val burial = request.burial
-        val key = burial?.cemeteryKey
+    fun cemeteryKey(request: AnnouncementRequest): String? = cemeteryKey(request.burialRequest())
+
+    /** The cemetery [burial] names, worth looking up: a well-formed key of a CEMETERY burial; else null (M2-17, M2-18). */
+    fun cemeteryKey(burial: BurialRequest?): String? {
+        val key = burial?.cemeteryKeyText()
         val wellFormed = key != null && key.length <= CEMETERY_KEY_MAX_LENGTH && CEMETERY_KEY.matches(key)
         return key.takeIf { wellFormed && burialKind(burial) == BurialKind.CEMETERY }
     }
@@ -80,20 +87,16 @@ object AnnouncementValidation {
         references: References,
     ): Validation {
         val errors = request.propertyErrors().toMutableList()
+        val organizationId = request.organizationId.uuidOrNull()
         val publisher =
-            errors.check(
+            errors.reference(
                 "organizationId",
-                request.organizationId != null,
-                references.publisher?.takeIf { it.organizationId == request.organizationId },
+                request.organizationId,
+                references.publisher?.takeIf { it.organizationId == organizationId },
                 NOT_A_PUBLISHER,
             )
-        val mosque =
-            errors.check(
-                "mosqueId",
-                request.mosqueId != null,
-                references.mosque?.takeIf { it.id == request.mosqueId },
-                UNKNOWN_MOSQUE,
-            )
+        val mosqueId = request.mosqueId.uuidOrNull()
+        val mosque = errors.reference("mosqueId", request.mosqueId, references.mosque?.takeIf { it.id == mosqueId }, UNKNOWN_MOSQUE)
         val prayerDate = prayerDate(request.prayerDate, today, errors)
         val prayer = errors.closed("prayer", request.prayer, Prayer.entries)
         if (prayer == Prayer.JUMUA && prayerDate != null && prayerDate.dayOfWeek != DayOfWeek.FRIDAY) {
@@ -101,12 +104,9 @@ object AnnouncementValidation {
         }
         val estimatedTime = estimatedTime(request.estimatedTime, errors)
         val gender = errors.closed("gender", request.gender, Gender.entries)
-        val burial = burial(request.burial, references.cemetery, errors)
-        val ceremonyLanguage = request.ceremonyLanguage
-        if (ceremonyLanguage != null && ceremonyLanguage !in LANGUAGES) {
-            errors += ParameterError("ceremonyLanguage", "must be an ISO 639-1 code in lower case")
-        }
-        val consentName = request.consentName == true
+        val burial = burial(request, references.cemetery, errors)
+        val ceremonyLanguage = ceremonyLanguage(request.ceremonyLanguage, errors)
+        val consentName = consentName(request.consentName, errors)
         consentErrors(consentName, request.consentTextVersion, errors)
         val deceasedName = deceasedName(request.deceasedName, consentName, mode, errors)
         @Suppress("ComplexCondition") // One condition per required field: each is null only with its error.
@@ -125,13 +125,31 @@ object AnnouncementValidation {
                     burial = burial,
                     ceremonyLanguage = ceremonyLanguage,
                     consentName = consentName,
-                    consentTextVersion = request.consentTextVersion,
+                    consentTextVersion = request.consentTextVersion.textOrNull(),
                     deceasedName = deceasedName,
                 ),
             )
         } else {
             Validation.Invalid(errors)
         }
+    }
+
+    /**
+     * A required reference, a UUID: [found] when the request has one that the database knows; else its error ("is
+     * required", "invalid value" for another JSON type or format, or [unknown]), and null.
+     */
+    private fun <T> MutableList<ParameterError>.reference(
+        parameter: String,
+        node: JsonNode?,
+        found: T?,
+        unknown: String,
+    ): T? {
+        val error = uuidError(parameter, node)
+        when {
+            error != null -> add(error)
+            found == null -> add(ParameterError(parameter, unknown))
+        }
+        return found
     }
 
     /** A required field: [found] when the request has it and the database knows it; else its error, and null. */
@@ -168,14 +186,14 @@ object AnnouncementValidation {
     private fun burialKind(burial: BurialRequest): BurialKind? = BurialKind.entries.firstOrNull { it.name == text(burial.kind) }
 
     private fun prayerDate(
-        text: String?,
+        node: JsonNode?,
         today: LocalDate,
         errors: MutableList<ParameterError>,
     ): LocalDate? {
-        val date = text?.let(::parseDate)
+        val date = node.textOrNull()?.let(::parseDate)
         val error =
             when {
-                text == null -> REQUIRED
+                !node.isSent() -> REQUIRED
                 date == null -> "must be a date, YYYY-MM-DD"
                 !Deadlines.isWithinWindow(date, today) -> "must be within the next 10 days"
                 else -> null
@@ -185,7 +203,7 @@ object AnnouncementValidation {
     }
 
     /** [text] as an ISO date, YYYY-MM-DD with four digits for the year and nothing else; null otherwise. */
-    private fun parseDate(text: String): LocalDate? =
+    internal fun parseDate(text: String): LocalDate? =
         try {
             LocalDate.parse(text.takeIf { DATE.matches(it) }.orEmpty(), DateTimeFormatter.ISO_LOCAL_DATE)
         } catch (_: DateTimeParseException) {
@@ -193,40 +211,73 @@ object AnnouncementValidation {
         }
 
     private fun estimatedTime(
-        text: String?,
+        node: JsonNode?,
         errors: MutableList<ParameterError>,
     ): LocalTime? {
-        if (text != null && !TIME.matches(text)) errors += ParameterError("estimatedTime", "must be HH:MM")
-        return text?.takeIf { TIME.matches(it) }?.let(LocalTime::parse)
+        val time = node.textOrNull()?.takeIf { TIME.matches(it) }?.let(LocalTime::parse)
+        if (node.isSent() && time == null) errors += ParameterError("estimatedTime", "must be HH:MM")
+        return time
     }
 
-    /** UNKNOWN alone; CEMETERY with a cemetery of the directory; REPATRIATION with a country (ISO 3166-1 alpha-2). */
+    /** The burial of a publication: a JSON object (D-S3-2), checked by the rules of [burial]. */
     private fun burial(
+        request: AnnouncementRequest,
+        cemetery: CemeteryReference?,
+        errors: MutableList<ParameterError>,
+    ): Burial? {
+        val burial = request.burialRequest()
+        if (request.burial.isSent() && burial == null) return null.also { errors += ParameterError("burial", "invalid value") }
+        return burial(burial, cemetery, errors)
+    }
+
+    /** The optional language of the ceremony: an ISO 639-1 code in lower case, whatever JSON type it is sent as. */
+    private fun ceremonyLanguage(
+        node: JsonNode?,
+        errors: MutableList<ParameterError>,
+    ): String? {
+        val language = node.textOrNull()
+        if (node.isSent() && language !in LANGUAGES) errors += ParameterError("ceremonyLanguage", "must be an ISO 639-1 code in lower case")
+        return language
+    }
+
+    /** The consent box: false unless sent as true; a value of another JSON type is an error (D-S3-2). */
+    private fun consentName(
+        node: JsonNode?,
+        errors: MutableList<ParameterError>,
+    ): Boolean {
+        val consent = node.booleanOrNull()
+        if (node.isSent() && consent == null) errors += ParameterError("consentName", "must be true or false")
+        return consent == true
+    }
+
+    /**
+     * UNKNOWN alone; CEMETERY with a cemetery of the directory; REPATRIATION with a country (ISO 3166-1 alpha-2). The same
+     * for a publication and a correction (M2-18 spec, section 3).
+     */
+    internal fun burial(
         request: BurialRequest?,
         cemetery: CemeteryReference?,
         errors: MutableList<ParameterError>,
     ): Burial? {
         if (request == null) return null.also { errors += ParameterError("burial", REQUIRED) }
         val kind = errors.closed("burial.kind", request.kind, BurialKind.entries)
-        val country = request.country
-        val key = request.cemeteryKey
-        if (key != null &&
-            kind != BurialKind.CEMETERY
-        ) {
+        val country = request.countryText()
+        val key = request.cemeteryKeyText()
+        if (request.cemeteryKey.isSent() && kind != BurialKind.CEMETERY) {
             errors += ParameterError("burial.cemeteryKey", "must be absent unless kind is CEMETERY")
         }
-        if (country != null && kind != BurialKind.REPATRIATION) {
+        if (request.country.isSent() && kind != BurialKind.REPATRIATION) {
             errors += ParameterError("burial.country", "must be absent unless kind is REPATRIATION")
         }
         val found = cemetery?.takeIf { it.key == key }
         when (kind) {
             BurialKind.CEMETERY -> {
-                errors.check("burial.cemeteryKey", key != null, found, "unknown cemetery")
+                errors.check("burial.cemeteryKey", request.cemeteryKey.isSent(), found, "unknown cemetery")
             }
 
             BurialKind.REPATRIATION -> {
                 when {
-                    country == null -> errors += ParameterError("burial.country", REQUIRED)
+                    !request.country.isSent() -> errors += ParameterError("burial.country", REQUIRED)
                     country !in COUNTRIES -> errors += ParameterError("burial.country", "must be an ISO 3166-1 alpha-2 code")
                 }
             }
@@ -241,14 +292,14 @@ object AnnouncementValidation {
     /** The version of the consent box text: required with the consent, the current one only; refused without it. */
     private fun consentErrors(
         consentName: Boolean,
-        version: String?,
+        version: JsonNode?,
         errors: MutableList<ParameterError>,
     ) {
         val error =
             when {
-                consentName && version == null -> "is required with consentName"
-                consentName && version != ConsentText.CURRENT_VERSION -> "unknown version"
-                !consentName && version != null -> "must be absent without consentName"
+                consentName && !version.isSent() -> "is required with consentName"
+                consentName && version.textOrNull() != ConsentText.CURRENT_VERSION -> "unknown version"
+                !consentName && version.isSent() -> "must be absent without consentName"
                 else -> null
             }
         if (error != null) errors += ParameterError("consentTextVersion", error)
@@ -256,19 +307,20 @@ object AnnouncementValidation {
 
     /**
      * The name, normalized, or null: refused without the consent, never dropped silently (ADR 0003, point 4); required
-     * with it; of the format of a name; fictitious in test mode, in every environment (E1).
+     * with it; of the format of a name, a value of another JSON type included; fictitious in test mode, in every
+     * environment (E1).
      */
     private fun deceasedName(
-        raw: String?,
+        node: JsonNode?,
         consentName: Boolean,
         mode: FormMode,
         errors: MutableList<ParameterError>,
     ): String? {
-        if (raw == null) {
+        if (!node.isSent()) {
             if (consentName) errors += ParameterError("deceasedName", "is required with consentName")
             return null
         }
-        val name = DeceasedNames.normalize(raw)
+        val name = DeceasedNames.normalize(node.textOrNull().orEmpty())
         if (!consentName) errors += ParameterError("deceasedName", "requires consentName")
         if (!DeceasedNames.isValid(name)) errors += ParameterError("deceasedName", DeceasedNames.FORMAT_MESSAGE)
         if (mode == FormMode.TEST && !DeceasedNames.isFictitious(name)) {

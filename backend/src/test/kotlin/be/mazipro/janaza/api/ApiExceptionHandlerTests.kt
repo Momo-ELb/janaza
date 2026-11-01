@@ -1,6 +1,8 @@
 package be.mazipro.janaza.api
 
 import be.mazipro.janaza.PostgisIntegrationTest
+import com.fasterxml.jackson.annotation.JsonSetter
+import com.fasterxml.jackson.annotation.Nulls
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
@@ -26,7 +28,11 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import tools.jackson.databind.exc.InvalidNullException
+import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -44,6 +50,7 @@ class ApiExceptionHandlerTests
         handler: ApiExceptionHandler,
         @Qualifier("requestMappingHandlerAdapter") adapter: RequestMappingHandlerAdapter,
         @Qualifier("requestMappingHandlerMapping") private val handlerMapping: RequestMappingHandlerMapping,
+        private val jsonMapper: JsonMapper,
     ) : PostgisIntegrationTest() {
         private val mockMvc: MockMvc =
             MockMvcBuilders
@@ -188,6 +195,23 @@ class ApiExceptionHandlerTests
         }
 
         @Test
+        fun `M2-18 JsonSetter nulls FAIL refuses null on an optional Kotlin property, answered 400 on it (StageKamp PATCH)`() {
+            val refused = assertFailsWith<InvalidNullException> { jsonMapper.readValue("""{"x": null}""", PatchBody::class.java) }
+            assertEquals("x", refused.propertyName?.simpleName)
+            assertEquals(PatchBody(), jsonMapper.readValue("{}", PatchBody::class.java))
+            assertEquals(PatchBody("Fictif"), jsonMapper.readValue("""{"x": "Fictif"}""", PatchBody::class.java))
+
+            invalid(
+                mockMvc.post("/probe/patch") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"x": null}"""
+                },
+                "x",
+                "is required",
+            )
+        }
+
+        @Test
         fun `refuses scalars of another JSON type instead of converting them`() {
             invalid(post("""{"name": 42}"""), "name", "invalid value")
             invalid(post("""{"name": true}"""), "name", "invalid value")
@@ -259,6 +283,12 @@ class ApiExceptionHandlerTests
 
         data class Search(
             val limit: Int = 20,
+        )
+
+        /** An optional property that refuses null, as the PATCH bodies of StageKamp (AccountUpdate) declare it. */
+        data class PatchBody(
+            @JsonSetter(nulls = Nulls.FAIL)
+            val x: String? = null,
         )
 
         /** Jackson cannot write it: its getter fails with a message that must reach neither the answer nor a log. */
@@ -346,6 +376,11 @@ class ApiExceptionHandlerTests
             fun body(
                 @RequestBody body: Body,
             ): Body = body
+
+            @PostMapping("/patch")
+            fun patch(
+                @RequestBody body: PatchBody,
+            ): PatchBody = body
 
             @GetMapping("/not-writable")
             fun notWritable(): NotWritable = NotWritable()

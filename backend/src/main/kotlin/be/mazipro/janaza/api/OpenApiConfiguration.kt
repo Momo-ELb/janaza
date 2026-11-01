@@ -1,5 +1,6 @@
 package be.mazipro.janaza.api
 
+import be.mazipro.janaza.security.InternalToken
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
@@ -31,20 +32,32 @@ class OpenApiConfiguration {
                             "Read operations are public. Every other operation needs the Firebase ID token of the " +
                             "signed-in user (bearerAuth): the account (/api/v1/me), the publisher portal (/api/v1/publisher, " +
                             "an active publisher) and the team's back office (/api/v1/admin, an admin). The roles are read in " +
-                            "the database on every request, never from the token.",
+                            "the database on every request, never from the token. The internal operations (/api/v1/internal) " +
+                            "are read by the public pages only, with the internal token (internalToken).",
                     ),
             ).components(
-                Components().addSecuritySchemes(
-                    BEARER_AUTH,
-                    SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP)
-                        .scheme("bearer")
-                        .bearerFormat("JWT")
-                        .description(
-                            "Firebase ID token of the signed-in user, in an Authorization: Bearer header. " +
-                                "Read on the operations that need it only: the public operations ignore the header.",
-                        ),
-                ),
+                Components()
+                    .addSecuritySchemes(
+                        BEARER_AUTH,
+                        SecurityScheme()
+                            .type(SecurityScheme.Type.HTTP)
+                            .scheme("bearer")
+                            .bearerFormat("JWT")
+                            .description(
+                                "Firebase ID token of the signed-in user, in an Authorization: Bearer header. " +
+                                    "Read on the operations that need it only: the public operations ignore the header.",
+                            ),
+                    ).addSecuritySchemes(
+                        INTERNAL_TOKEN_AUTH,
+                        SecurityScheme()
+                            .type(SecurityScheme.Type.APIKEY)
+                            .`in`(SecurityScheme.In.HEADER)
+                            .name(InternalToken.HEADER)
+                            .description(
+                                "The internal token of the public pages (Astro), on the internal network only (ADR 0005, " +
+                                    "point 2): /api/v1/internal answers 404 without it.",
+                            ),
+                    ),
             )
 
     /** Required properties from the Kotlin constructors (see [KotlinRequiredPropertiesConverter]). */
@@ -65,6 +78,9 @@ class OpenApiConfiguration {
 
 /** Security scheme of the operations that need a Firebase ID token. */
 const val BEARER_AUTH = "bearerAuth"
+
+/** Security scheme of the internal operations, read by the public pages only (M2-19 spec, section 7.1). */
+const val INTERNAL_TOKEN_AUTH = "internalToken"
 
 /** Media type of the error responses, for the OpenAPI annotations of the controllers. */
 const val PROBLEM_JSON = "application/problem+json"

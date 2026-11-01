@@ -32,3 +32,17 @@ export function databaseConfig(): PoolConfig {
     max: 4,
   };
 }
+
+/**
+ * The internal token of the public pages (M2-19 spec, section 7.1), written in infra/.env by infra/bootstrap.sh: the
+ * header X-Janaza-Internal-Token of the internal routes /api/v1/internal. Never logged.
+ */
+export function internalToken(): string {
+  const token = process.env.JANAZA_INTERNAL_TOKEN;
+  if (!token) {
+    throw new Error(
+      `JANAZA_INTERNAL_TOKEN is not set: start the stack with infra/bootstrap.sh --e2e (it writes ${infraEnvFile}).`,
+    );
+  }
+  return token;
+}

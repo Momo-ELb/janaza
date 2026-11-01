@@ -17,6 +17,7 @@ import {
   type SeededOrganization,
 } from '../../support/directory';
 import { expect, test, type Users } from '../../support/fixtures';
+import { internalToken } from '../../support/env';
 import { signIdToken } from '../../support/firebase';
 import { addDays, todayInBrussels } from '../../support/time';
 import {
@@ -122,6 +123,45 @@ async function confirmedPublisher(context: Context): Promise<Record<string, stri
   const trusted = await context.request.post(`${ADMIN_PUBLISHERS}/${id}/trust`, { headers: context.admin });
   expect(trusted.status(), await trusted.text()).toBe(200);
   return user;
+}
+
+/** An announcement published by a new confirmed publisher of the test's mosque: its id, its publisher and its link's token. */
+async function publishedAnnouncement(
+  context: Context,
+): Promise<{ id: string; user: Record<string, string>; token: string }> {
+  const user = await confirmedPublisher(context);
+  const response = await context.request.post(PUBLISHER_ANNOUNCEMENTS, {
+    headers: user,
+    data: announcementBody(context.mosque.id),
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  const body = (await response.json()) as { announcement: { id: string }; withdrawalUrl: string };
+  return { id: body.announcement.id, user, token: body.withdrawalUrl.split('/').pop() ?? '' };
+}
+
+/** An announcement published, then withdrawn by its publisher: every change answers 409. */
+async function withdrawnAnnouncement(context: Context): Promise<{ id: string; user: Record<string, string> }> {
+  const { id, user } = await publishedAnnouncement(context);
+  const response = await context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${id}/withdrawal`, { headers: user });
+  expect(response.status(), await response.text()).toBe(200);
+  return { id, user };
+}
+
+const ADMIN_ANNOUNCEMENTS = '/api/v1/admin/announcements';
+const INTERNAL_WITHDRAWALS = '/api/v1/internal/withdrawals';
+const INTERNAL_PREVIEW = `${INTERNAL_WITHDRAWALS}/preview`;
+
+/** The header of the internal routes, read by the public pages only (M2-19). */
+function internal(): Record<string, string> {
+  return { 'x-janaza-internal-token': internalToken() };
+}
+
+/** A body padded with spaces beyond the 1024 bytes an internal route reads. */
+function oversizedInternal(body: object): { data: string; headers: Record<string, string> } {
+  return {
+    data: JSON.stringify(body).padEnd(1_100, ' '),
+    headers: { 'content-type': 'application/json', ...internal() },
+  };
 }
 
 /** The answer to the invitation code of a user that already tried 5 codes in 15 minutes. */
@@ -362,6 +402,158 @@ const recipes: Record<string, Recipe> = {
         headers: { 'content-type': 'text/plain', ...(await linkedPublisher(context)).user },
       }),
   },
+  // Corrections, anonymisation, withdrawal and the withdrawal link (M2-18, M2-19): 404 out of the publisher's scope, 409
+  // once withdrawn.
+  'PATCH /api/v1/publisher/announcements/{id}': {
+    200: async (context) => {
+      const { id, user } = await publishedAnnouncement(context);
+      return context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${id}`, {
+        headers: user,
+        data: { estimatedTime: '13:30' },
+      });
+    },
+    400: async (context) => {
+      const { id, user } = await publishedAnnouncement(context);
+      return context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${id}`, { headers: user, data: { prayer: null } });
+    },
+    401: ({ request }) => request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, { data: {} }),
+    403: async (context) =>
+      context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, { headers: await nobody(context), data: {} }),
+    404: async (context) =>
+      context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, {
+        headers: (await linkedPublisher(context)).user,
+        data: {},
+      }),
+    409: async (context) => {
+      const { id, user } = await withdrawnAnnouncement(context);
+      return context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${id}`, { headers: user, data: {} });
+    },
+    413: async (context) => {
+      const body = oversized({});
+      const { user } = await linkedPublisher(context);
+      return context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, {
+        ...body,
+        headers: { ...body.headers, ...user },
+      });
+    },
+    415: async (context) =>
+      context.request.patch(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, {
+        data: 'prayer=DHUHR',
+        headers: { 'content-type': 'text/plain', ...(await linkedPublisher(context)).user },
+      }),
+  },
+  ...Object.fromEntries(
+    ['anonymisation', 'withdrawal', 'withdrawal-link'].map((action) => [
+      `POST /api/v1/publisher/announcements/{id}/${action}`,
+      {
+        200: async (context: Context) => {
+          const { id, user } = await publishedAnnouncement(context);
+          return context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${id}/${action}`, { headers: user });
+        },
+        400: async (context: Context) =>
+          context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/not-a-uuid/${action}`, {
+            headers: (await linkedPublisher(context)).user,
+          }),
+        401: ({ request }: Context) => request.post(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}/${action}`),
+        403: async (context: Context) =>
+          context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}/${action}`, {
+            headers: await nobody(context),
+          }),
+        404: async (context: Context) =>
+          context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}/${action}`, {
+            headers: (await linkedPublisher(context)).user,
+          }),
+        409: async (context: Context) => {
+          const { id, user } = await withdrawnAnnouncement(context);
+          return context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${id}/${action}`, { headers: user });
+        },
+      } satisfies Recipe,
+    ]),
+  ),
+  'PATCH /api/v1/admin/announcements/{id}': {
+    200: async (context) =>
+      context.request.patch(`${ADMIN_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).id}`, {
+        headers: context.admin,
+        data: { ceremonyLanguage: 'ar' },
+      }),
+    400: async (context) =>
+      context.request.patch(`${ADMIN_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).id}`, {
+        headers: context.admin,
+        data: { gender: null },
+      }),
+    401: ({ request }) => request.patch(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, { data: {} }),
+    403: async (context) =>
+      context.request.patch(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, { headers: await nobody(context), data: {} }),
+    404: ({ request, admin }) => request.patch(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, { headers: admin, data: {} }),
+    409: async (context) =>
+      context.request.patch(`${ADMIN_ANNOUNCEMENTS}/${(await withdrawnAnnouncement(context)).id}`, {
+        headers: context.admin,
+        data: {},
+      }),
+    413: ({ request, admin }) => {
+      const body = oversized({});
+      return request.patch(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, {
+        ...body,
+        headers: { ...body.headers, ...admin },
+      });
+    },
+    415: ({ request, admin }) =>
+      request.patch(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, {
+        data: 'gender=MALE',
+        headers: { 'content-type': 'text/plain', ...admin },
+      }),
+  },
+  ...Object.fromEntries(
+    ['anonymisation', 'withdrawal'].map((action) => [
+      `POST /api/v1/admin/announcements/{id}/${action}`,
+      {
+        200: async (context: Context) =>
+          context.request.post(`${ADMIN_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).id}/${action}`, {
+            headers: context.admin,
+          }),
+        400: ({ request, admin }: Context) =>
+          request.post(`${ADMIN_ANNOUNCEMENTS}/not-a-uuid/${action}`, { headers: admin }),
+        401: ({ request }: Context) => request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/${action}`),
+        403: async (context: Context) =>
+          context.request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/${action}`, { headers: await nobody(context) }),
+        404: ({ request, admin }: Context) =>
+          request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/${action}`, { headers: admin }),
+        409: async (context: Context) =>
+          context.request.post(`${ADMIN_ANNOUNCEMENTS}/${(await withdrawnAnnouncement(context)).id}/${action}`, {
+            headers: context.admin,
+          }),
+      } satisfies Recipe,
+    ]),
+  ),
+  // The family's withdrawal link (M2-19): the internal token in a header, the token of the link in the body.
+  'POST /api/v1/internal/withdrawals/preview': {
+    200: async (context) =>
+      context.request.post(INTERNAL_PREVIEW, {
+        headers: internal(),
+        data: { token: (await publishedAnnouncement(context)).token },
+      }),
+    400: ({ request }) =>
+      request.post(INTERNAL_PREVIEW, { data: '{', headers: { 'content-type': 'application/json', ...internal() } }),
+    404: ({ request }) =>
+      request.post(INTERNAL_PREVIEW, { headers: internal(), data: { token: 'UUUUUUUUUUUUUUUUUUUUUU' } }),
+    413: ({ request }) => request.post(INTERNAL_PREVIEW, oversizedInternal({ token: 'UUUUUUUUUUUUUUUUUUUUUU' })),
+    415: ({ request }) =>
+      request.post(INTERNAL_PREVIEW, { data: 'token=x', headers: { 'content-type': 'text/plain', ...internal() } }),
+  },
+  'POST /api/v1/internal/withdrawals': {
+    204: async (context) =>
+      context.request.post(INTERNAL_WITHDRAWALS, {
+        headers: internal(),
+        data: { token: (await publishedAnnouncement(context)).token },
+      }),
+    400: ({ request }) =>
+      request.post(INTERNAL_WITHDRAWALS, { data: '{', headers: { 'content-type': 'application/json', ...internal() } }),
+    404: ({ request }) =>
+      request.post(INTERNAL_WITHDRAWALS, { headers: internal(), data: { token: 'UUUUUUUUUUUUUUUUUUUUUU' } }),
+    413: ({ request }) => request.post(INTERNAL_WITHDRAWALS, oversizedInternal({ token: 'UUUUUUUUUUUUUUUUUUUUUU' })),
+    415: ({ request }) =>
+      request.post(INTERNAL_WITHDRAWALS, { data: 'token=x', headers: { 'content-type': 'text/plain', ...internal() } }),
+  },
 };
 
 /** Documented responses deliberately not triggered here, with the test that covers them instead. */
@@ -415,13 +607,19 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
   test('documents no security requirement on the public operations', async ({ request }) => {
     const document = await fetchOpenApi(request);
 
-    // M2-15: the account, the publisher portal and the back office need the Firebase ID token.
+    // M2-15: the account, the publisher portal and the back office need the Firebase ID token; M2-19: the internal
+    // operations need the internal token of the public pages.
     const publicOperations = operationsOf(document).filter(
-      ({ path }) => !/^\/api\/v1\/(me|publisher|admin)(\/|$)/.test(path),
+      ({ path }) => !/^\/api\/v1\/(me|publisher|admin|internal)(\/|$)/.test(path),
     );
 
     for (const { key, operation: documented } of publicOperations) {
       expect(documented.security ?? document.security ?? [], key).toEqual([]);
+    }
+    for (const { key, operation: documented } of operationsOf(document).filter(({ path }) =>
+      path.startsWith('/api/v1/internal/'),
+    )) {
+      expect(documented.security, key).toEqual([{ internalToken: [] }]);
     }
   });
 

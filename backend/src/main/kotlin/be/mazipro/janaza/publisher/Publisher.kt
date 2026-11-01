@@ -2,9 +2,14 @@ package be.mazipro.janaza.publisher
 
 import be.mazipro.janaza.api.CursorPagination
 import be.mazipro.janaza.api.ParameterError
+import be.mazipro.janaza.api.isSent
+import be.mazipro.janaza.api.textOrNull
 import be.mazipro.janaza.api.unknownPropertyErrors
+import be.mazipro.janaza.api.uuidError
+import be.mazipro.janaza.api.uuidOrNull
 import com.fasterxml.jackson.annotation.JsonAnySetter
 import io.swagger.v3.oas.annotations.media.Schema
+import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.UUID
 
@@ -211,46 +216,56 @@ data class PublisherCreated(
 }
 
 /**
- * Body of POST /api/v1/admin/publishers, filled in by the team after the verification (D2). Every field is read leniently
- * and checked by [formatErrors], so that every error is reported at once; unknown properties are rejected.
+ * Body of POST /api/v1/admin/publishers, filled in by the team after the verification (D2). Every field is read leniently,
+ * as any JSON value, and checked by [formatErrors], so that every error is reported at once, one of the wrong JSON type
+ * included (D-S3-2); unknown properties are rejected.
  */
 @Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 data class CreatePublisherRequest(
-    @Schema(description = "A mosque or a funeral home of the directory, not withdrawn", requiredMode = Schema.RequiredMode.REQUIRED)
-    val organizationId: UUID? = null,
+    @Schema(
+        description = "A mosque or a funeral home of the directory, not withdrawn",
+        implementation = UUID::class,
+        requiredMode = Schema.RequiredMode.REQUIRED,
+    )
+    val organizationId: JsonNode? = null,
     @Schema(
         description =
             "The reference person (N7): 2 to 100 characters once trimmed, without control characters. Never shown publicly.",
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         minLength = MIN_TEXT_LENGTH,
         maxLength = MAX_NAME_LENGTH,
         example = FICTITIOUS_NAME,
     )
-    val referenceName: String? = null,
+    val referenceName: JsonNode? = null,
     @Schema(
         description = "Phone of the reference person, E.164; spaces and dots are removed first",
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         example = FICTITIOUS_PHONE,
     )
-    val referencePhone: String? = null,
+    val referencePhone: JsonNode? = null,
     @Schema(
         description = "How the organization and its reference person were verified",
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         allowableValues = ["PHONE_CALL", "DOCUMENT", "IN_PERSON"],
     )
-    val verificationMethod: String? = null,
+    val verificationMethod: JsonNode? = null,
     @Schema(
         description = VERIFICATION_KIND_DESCRIPTION,
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         allowableValues = ["BCE", "MONITEUR"],
     )
-    val verificationKind: String? = null,
+    val verificationKind: JsonNode? = null,
     @Schema(
         description = "$VERIFICATION_NUMBER_DESCRIPTION Dots, spaces and a leading BE are removed first.",
+        implementation = String::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
         example = "0000000000",
     )
-    val verificationNumber: String? = null,
+    val verificationNumber: JsonNode? = null,
 ) {
     // The properties of the body that the API does not know, collected by Jackson to be rejected.
     @JsonAnySetter
@@ -258,24 +273,30 @@ data class CreatePublisherRequest(
 
     // Functions, not properties: the OpenAPI document and Jackson see the fields of the body only.
 
-    fun name(): String? = referenceName?.trim()
+    /** The organization, when the body names one by a UUID. */
+    fun organization(): UUID? = organizationId.uuidOrNull()
+
+    fun name(): String? = referenceName.textOrNull()?.trim()
 
     /** The phone without its spaces and dots. */
-    fun phone(): String? = referencePhone?.filterNot { it == ' ' || it == '.' }
+    fun phone(): String? = referencePhone.textOrNull()?.filterNot { it == ' ' || it == '.' }
 
-    fun method(): VerificationMethod? = VerificationMethod.entries.firstOrNull { it.name == verificationMethod }
+    fun method(): VerificationMethod? = VerificationMethod.entries.firstOrNull { it.name == verificationMethod.textOrNull() }
 
-    fun kind(): VerificationKind? = VerificationKind.entries.firstOrNull { it.name == verificationKind }
+    fun kind(): VerificationKind? = VerificationKind.entries.firstOrNull { it.name == verificationKind.textOrNull() }
 
     /** The number without its dots and spaces, nor the country code of a BCE number written BE 0000.000.000. */
     fun number(): String? =
-        verificationNumber?.filterNot { it == ' ' || it == '.' }?.let { if (it.startsWith("BE", ignoreCase = true)) it.drop(2) else it }
+        verificationNumber
+            .textOrNull()
+            ?.filterNot { it == ' ' || it == '.' }
+            ?.let { if (it.startsWith("BE", ignoreCase = true)) it.drop(2) else it }
 
     /** The errors that do not need the database; none quotes a value received. */
     fun formatErrors(): List<ParameterError> =
         unknownPropertyErrors(unknownProperties.keys) +
-            listOfNotNull(ParameterError("organizationId", "is required").takeIf { organizationId == null }) +
-            textErrors("referenceName", name(), MAX_NAME_LENGTH) +
+            listOfNotNull(uuidError("organizationId", organizationId)) +
+            textErrors("referenceName", referenceName, name(), MAX_NAME_LENGTH) +
             phoneErrors() +
             enumErrors("verificationMethod", verificationMethod, method(), VerificationMethod.entries) +
             enumErrors("verificationKind", verificationKind, kind(), VerificationKind.entries) +
@@ -283,16 +304,16 @@ data class CreatePublisherRequest(
 
     // The reference person is personal data, and a number typed by mistake could be one too (ADR 0003, point 1).
     override fun toString(): String =
-        "CreatePublisherRequest(organizationId=$organizationId, referenceName=<redacted>, referencePhone=<redacted>, " +
+        "CreatePublisherRequest(organizationId=${organization()}, referenceName=<redacted>, referencePhone=<redacted>, " +
             "verificationMethod=${method()}, verificationKind=${kind()}, verificationNumber=<redacted>)"
 
     private fun phoneErrors(): List<ParameterError> {
-        val phone = phone() ?: return listOf(ParameterError("referencePhone", "is required"))
+        val phone = phone() ?: return listOf(missingOrInvalid("referencePhone", referencePhone))
         return if (E164.matches(phone)) emptyList() else listOf(ParameterError("referencePhone", "must be an E.164 number"))
     }
 
     private fun numberErrors(): List<ParameterError> {
-        val number = number() ?: return listOf(ParameterError("verificationNumber", "is required"))
+        val number = number() ?: return listOf(missingOrInvalid("verificationNumber", verificationNumber))
         return if (TEN_DIGITS.matches(number)) emptyList() else listOf(INVALID_NUMBER)
     }
 
@@ -301,26 +322,36 @@ data class CreatePublisherRequest(
         val TEN_DIGITS = Regex("^[0-9]{10}$")
         val INVALID_NUMBER = ParameterError("verificationNumber", "must be a 10-digit BCE number or Moniteur belge numac")
 
+        /** The error of a required text absent ("is required") or of another JSON type ("invalid value"). */
+        fun missingOrInvalid(
+            field: String,
+            node: JsonNode?,
+        ): ParameterError = ParameterError(field, if (node.isSent()) "invalid value" else "is required")
+
         /** The error of a required enumeration sent as [sent], [known] when it names a constant of [values]. */
         fun enumErrors(
             field: String,
-            sent: String?,
+            sent: JsonNode?,
             known: Enum<*>?,
             values: List<Enum<*>>,
         ): List<ParameterError> =
             when {
-                sent == null -> listOf(ParameterError(field, "is required"))
+                !sent.isSent() -> listOf(ParameterError(field, "is required"))
                 known == null -> listOf(ParameterError(field, "must be one of ${values.joinToString()}"))
                 else -> emptyList()
             }
 
-        /** The errors of a required text, as stored: [MIN_TEXT_LENGTH] to [max] characters, no control character. */
+        /**
+         * The errors of a required text [node], as stored ([text]): [MIN_TEXT_LENGTH] to [max] characters, no control
+         * character.
+         */
         fun textErrors(
             field: String,
+            node: JsonNode?,
             text: String?,
             max: Int,
         ): List<ParameterError> {
-            if (text == null) return listOf(ParameterError(field, "is required"))
+            if (text == null) return listOf(missingOrInvalid(field, node))
             return buildList {
                 // Counted in code points, like char_length() in the database.
                 if (text.codePointCount(0, text.length) !in MIN_TEXT_LENGTH..max) {

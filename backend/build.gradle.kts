@@ -88,6 +88,9 @@ tasks.withType<Test> {
     // localhost, and the non-production guard of the deceased names in the database.
     systemProperty("JANAZA_ENVIRONMENT", "test")
     systemProperty("JANAZA_PUBLIC_BASE_URL", "http://localhost:4321")
+    // The internal token of the public pages and the address of the team (M2-19 spec, sections 7.1 and 10.3): test values.
+    systemProperty("JANAZA_INTERNAL_TOKEN", "test-only-internal-token-0123456789abcdef")
+    systemProperty("JANAZA_TEAM_CONTACT_EMAIL", "equipe@janaza.invalid")
 }
 
 ktlint {

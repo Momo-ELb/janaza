@@ -31,9 +31,9 @@ data class ReportRequest(
     val cemeteryKey: String? = null,
     @Schema(
         description =
-            "Reported announcement, by the id of its short link (ADR 0005), never by its UUID. Exactly one of " +
-                "organizationId, cemeteryKey and announcementShortId. Not accepted yet: announcements come with a later " +
-                "version of the API, and any id answers as an unknown announcement until then.",
+            "Reported announcement, published and live, by the id of its short link (ADR 0005), never by its UUID. " +
+                "Exactly one of organizationId, cemeteryKey and announcementShortId. An unknown, expired, withdrawn or " +
+                "unpublished announcement, or a malformed id, gets the same answer.",
         pattern = "^[0-9A-Za-z]{10}$",
     )
     val announcementShortId: String? = null,

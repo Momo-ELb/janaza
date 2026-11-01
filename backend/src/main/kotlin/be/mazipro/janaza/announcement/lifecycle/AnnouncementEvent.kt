@@ -17,4 +17,32 @@ sealed interface AnnouncementEvent {
     data class Published(
         override val announcementId: UUID,
     ) : AnnouncementEvent
+
+    /** A correction of the publisher or the team (C5; M2-18 spec, section 3): one event per [kind] that one PATCH made. */
+    data class Updated(
+        override val announcementId: UUID,
+        val kind: UpdateKind,
+    ) : AnnouncementEvent
+
+    /** The name was erased before its end: by the publisher, the team or a NAME_WITHOUT_CONSENT report (ADR 0003, point 4). */
+    data class Anonymised(
+        override val announcementId: UUID,
+    ) : AnnouncementEvent
+
+    /** Withdrawn by the publisher, the team or a relative through the secret link (C6), and purged at once. */
+    data class Withdrawn(
+        override val announcementId: UUID,
+    ) : AnnouncementEvent
+}
+
+/** What a correction changed (M2-18 spec, section 3), which tells the broadcast of M2-32 whether to push it. */
+enum class UpdateKind {
+    /** The prayer is later: always pushed. */
+    POSTPONEMENT,
+
+    /** The time, the prayer, the places, the language or the gender: the first one is pushed. */
+    CORRECTION,
+
+    /** The spelling of the name: never pushed, since a notification never holds the name (ADR 0004, point 5). */
+    NAME_SPELLING,
 }

@@ -173,3 +173,36 @@ data class TestAnnouncement(
 ) {
     override fun toString(): String = "TestAnnouncement(testAnnouncementAt=$testAnnouncementAt, page=$page)"
 }
+
+@Schema(description = "The family's new withdrawal link (C6; ADR 0003, R7): the previous one no longer works")
+data class WithdrawalLink(
+    @Schema(
+        description = "Returned here only: show it once and give it to the family. Never stored by the API (only its hash) nor logged.",
+        example = "https://janaza.invalid/retrait/UUUUUUUUUUUUUUUUUUUUUU",
+    )
+    val withdrawalUrl: String,
+) {
+    override fun toString(): String = "WithdrawalLink(withdrawalUrl=<redacted>)"
+}
+
+@Schema(description = "The mosque of the prayer, as the withdrawal page shows it")
+data class WithdrawalMosque(
+    @Schema(example = "Mosquée Fictif Exemple")
+    val name: String,
+    @Schema(example = "Rue Fictive 1, 1000 Bruxelles")
+    val address: String,
+)
+
+@Schema(
+    description =
+        "What the withdrawal page shows before the relative confirms (ADR 0005, point 3): neither the name, the gender nor " +
+            "any id of the announcement",
+)
+data class WithdrawalPreview(
+    val mosque: WithdrawalMosque,
+    @Schema(description = "Date of the prayer in Brussels")
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    @Schema(description = ESTIMATED_TIME_DESCRIPTION, example = "13:30")
+    val estimatedTime: String?,
+)

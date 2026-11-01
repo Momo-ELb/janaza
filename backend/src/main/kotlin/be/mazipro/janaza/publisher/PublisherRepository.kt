@@ -115,14 +115,22 @@ class PublisherRepository(
             .optional()
             .orElse(null)
 
-    /** True when [accountId] is on a row of [organizationId], whatever its state: an account appears once per organization. */
+    /**
+     * True when [accountId] is on a row of [organizationId] that is not revoked, whatever its other state: an account
+     * appears once per organization among those rows (publisher_account_once_per_organization). After a revocation, the
+     * same person can be verified again with the same account, on a new row.
+     */
     fun isLinked(
         organizationId: UUID,
         accountId: UUID,
     ): Boolean =
         jdbc
-            .sql("SELECT EXISTS (SELECT 1 FROM publisher WHERE organization_id = :organizationId AND account_id = :accountId)")
-            .param("organizationId", organizationId)
+            .sql(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM publisher WHERE organization_id = :organizationId AND account_id = :accountId AND revoked_at IS NULL)
+                """,
+            ).param("organizationId", organizationId)
             .param("accountId", accountId)
             .query { rs, _ -> rs.getBoolean(1) }
             .single()

@@ -9,18 +9,22 @@ import org.springframework.core.Ordered
 import org.springframework.web.servlet.HandlerExceptionResolver
 
 /**
- * The two filters of the anonymous report endpoint, after Spring Security's chain: the global limit first, so that every
+ * The two filters of the anonymous report endpoint, after Spring Security's chain: the global limits first, so that every
  * request counts, then the body limit.
  */
 @Configuration(proxyBeanMethods = false)
 class ReportWebConfiguration {
-    /** Every request on the endpoint takes a token of the global limit, whatever it holds (M2-14 amendment, point 5). */
+    /**
+     * Every request on the endpoint takes a token of the global limit of its bucket, whatever it holds (M2-14 amendment,
+     * point 5; S4).
+     */
     @Bean
     fun reportGlobalLimit(
         rateLimiter: ReportRateLimiter,
+        buckets: ReportBuckets,
         @Qualifier("handlerExceptionResolver") exceptionResolver: HandlerExceptionResolver,
     ): FilterRegistrationBean<ReportGlobalLimitFilter> =
-        FilterRegistrationBean(ReportGlobalLimitFilter(rateLimiter, exceptionResolver)).apply {
+        FilterRegistrationBean(ReportGlobalLimitFilter(rateLimiter, buckets, exceptionResolver)).apply {
             addUrlPatterns(REPORTS_PATH)
             order = GLOBAL_LIMIT_ORDER
         }

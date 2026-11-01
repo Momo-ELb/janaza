@@ -103,7 +103,8 @@ class DenyByDefaultTests
                 status { isOk() }
                 header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
             }
-            // The public feed and the internal routes do not exist yet (M2-19, M2-21): their 404 is already no-store.
+            // The public feed and the internal page do not exist yet (M2-21), and the internal routes answer 404 without the
+            // internal token (M2-19): their 404 is already no-store.
             listOf("/api/v1/announcements", "/api/v1/internal/announcements/Fictif0Sid").forEach { path ->
                 mockMvc.get(path).andExpect {
                     status { isNotFound() }
@@ -127,7 +128,7 @@ class DenyByDefaultTests
             ],
         )
         fun `P5 the internal routes and their variants are matched by the one rule of the internal routes`(path: String) {
-            // Public for Spring Security, no controller yet: 404 without a token, never 401, never a 200 (M2-19).
+            // Public for Spring Security, guarded by the internal token (M2-19): 404 without it, never 401, never a 200.
             mockMvc.get(URI(path)).andExpect {
                 status { isNotFound() }
                 header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }

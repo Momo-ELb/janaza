@@ -13,13 +13,16 @@ import be.mazipro.janaza.announcement.view.PageMosque
 import be.mazipro.janaza.announcement.view.PublishedAnnouncement
 import be.mazipro.janaza.announcement.view.PublisherAnnouncementView
 import be.mazipro.janaza.announcement.view.TestAnnouncement
+import be.mazipro.janaza.announcement.view.WithdrawalMosque
+import be.mazipro.janaza.announcement.view.WithdrawalPreview
 import java.time.Instant
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
  * The only builder of the responses that carry an announcement (ADR 0003, point 4; M2-17 spec, section 7). M2-17: the view
- * of the publisher and the preview of the test mode; M2-21 adds the public feed, the page and the view of the team.
+ * of the publisher and the preview of the test mode; M2-19: the preview of the withdrawal page; M2-21 adds the public
+ * feed, the page and the view of the team.
  *
  * Every view returns the name only while `now < name_expires_at`, whatever the hourly job has done, and always returns
  * both deadlines, which no client computes again. [now] comes from the injected clock: pure functions.
@@ -100,6 +103,18 @@ object AnnouncementViews {
             notification = NotificationPreview(NotificationMosque(mosque.id, mosque.name), draft.prayer, draft.prayerDate),
         )
     }
+
+    /**
+     * What the withdrawal page of a relative shows (C6; ADR 0005, point 3; M2-19 spec, section 7.2): the mosque, the date,
+     * the prayer and the time. Never the name, the gender nor an id.
+     */
+    fun withdrawalPreview(record: AnnouncementRecord): WithdrawalPreview =
+        WithdrawalPreview(
+            mosque = WithdrawalMosque(record.mosque.name, record.mosque.address),
+            prayerDate = record.prayerDate,
+            prayer = record.prayer,
+            estimatedTime = time(record.estimatedTime),
+        )
 
     private fun time(time: LocalTime?): String? = time?.format(TIME)
 

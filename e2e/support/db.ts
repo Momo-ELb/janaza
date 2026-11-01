@@ -73,6 +73,15 @@ export async function inTransaction(db: Pool, work: (client: PoolClient) => Prom
  * audit_log stay: they hold no value, and the table refuses to delete a row younger than 12 months (M2-15, V9).
  */
 const LEFTOVER_CLEANUPS: { sql: string; params: unknown[] }[] = [
+  // Internal notifications (V11) of the announcements of the test organizations: identifiers only, they would go with
+  // their announcement or their organization (ON DELETE CASCADE), and are deleted first so that the cleanup does not
+  // depend on it.
+  {
+    sql: `delete from internal_notification where organization_id in (select id from organization where name like $1)
+            or announcement_id in (select id from announcement where organization_id in (select id from organization where name like $1)
+            or mosque_id in (select id from organization where name like $1))`,
+    params: [`${E2E_PREFIX}%`],
+  },
   // Announcements (V10) of the test organizations, before their publishers, mosques and cemeteries; their reports go
   // with them (ON DELETE CASCADE).
   {

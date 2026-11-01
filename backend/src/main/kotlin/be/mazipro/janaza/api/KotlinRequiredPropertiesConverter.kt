@@ -29,8 +29,13 @@ import io.swagger.v3.oas.annotations.media.Schema as SchemaAnnotation
  * required and not nullable.
  */
 class KotlinRequiredPropertiesConverter : ModelConverter {
-    /** Properties that refuse null, by schema name. */
-    private val neverNull = ConcurrentHashMap<String, Set<String>>()
+    /**
+     * Properties that refuse null, by schema name, shared by every instance: swagger's global ModelConverters resolves a
+     * schema referenced from an annotation (a request body documented by @Schema(implementation = ...)) with the converter
+     * of whichever application context registered first in the JVM, not necessarily this one. The map derives from the
+     * classes only, so sharing it is safe.
+     */
+    private val neverNull = NEVER_NULL
 
     override fun resolve(
         type: AnnotatedType,
@@ -42,18 +47,20 @@ class KotlinRequiredPropertiesConverter : ModelConverter {
         // Classes are usually defined once as a component and referenced from their uses.
         val name = schema?.`$ref`?.substringAfterLast('/') ?: schema?.name
         val definition = name?.let { context.definedModels[it] } ?: schema
+        val declaredRequired = parameters.orEmpty().filter { it.findAnnotation<SchemaAnnotation>()?.requiredMode == RequiredMode.REQUIRED }
         if (parameters != null && definition?.properties != null) {
-            val declaredRequired = parameters.filter { it.findAnnotation<SchemaAnnotation>()?.requiredMode == RequiredMode.REQUIRED }
             val required =
                 (parameters.filter { !it.isOptional && !it.type.isMarkedNullable } + declaredRequired).mapNotNull { it.name }.toSet()
             definition.required =
                 definition.properties.keys
                     .filter { it in required }
                     .ifEmpty { null }
-            val refusingNull =
-                (parameters.filter { it.findAnnotation<JsonSetter>()?.nulls == Nulls.FAIL } + declaredRequired).mapNotNull { it.name }
-            if (name != null && refusingNull.isNotEmpty()) neverNull[name] = refusingNull.toSet()
         }
+        // Recorded whether or not the definition is resolved yet: a class referenced first from an annotation (a request
+        // body documented by @Schema(implementation = ...)) may be resolved before its definition is registered.
+        val refusingNull =
+            (parameters.orEmpty().filter { it.findAnnotation<JsonSetter>()?.nulls == Nulls.FAIL } + declaredRequired).mapNotNull { it.name }
+        if (name != null && refusingNull.isNotEmpty()) neverNull[name] = refusingNull.toSet()
         return schema
     }
 
@@ -88,3 +95,5 @@ class KotlinRequiredPropertiesConverter : ModelConverter {
             ?.primaryConstructor
             ?.parameters
 }
+
+private val NEVER_NULL = ConcurrentHashMap<String, Set<String>>()

@@ -1,9 +1,18 @@
 package be.mazipro.janaza.announcement.lifecycle
 
 import be.mazipro.janaza.announcement.AnnouncementDraft
+import be.mazipro.janaza.announcement.AnnouncementRecord
+import be.mazipro.janaza.announcement.AnnouncementStatus
+import be.mazipro.janaza.announcement.WithdrawnBy
+import be.mazipro.janaza.announcement.rules.AnnouncementCorrections
+import be.mazipro.janaza.announcement.rules.AnnouncementPatch
+import be.mazipro.janaza.announcement.rules.PatchReferences
 import be.mazipro.janaza.announcement.rules.PublicationRules
 import be.mazipro.janaza.announcement.rules.PublisherRefusal
+import be.mazipro.janaza.api.ConflictException
 import be.mazipro.janaza.api.ForbiddenException
+import be.mazipro.janaza.api.InvalidParameterException
+import be.mazipro.janaza.api.NotFoundException
 import be.mazipro.janaza.api.PublisherNotConfirmedException
 import be.mazipro.janaza.audit.AnnouncementField
 import be.mazipro.janaza.audit.AuditAction
@@ -15,7 +24,33 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
+
+/** The detail of the 404 of an unknown announcement, or of one out of the scope of the publisher (P6). */
+const val ANNOUNCEMENT_NOT_FOUND = "No announcement has this id"
+
+/** The detail of the 409 of an announcement withdrawn, expired or past its end (M2-18 spec, section 3). */
+const val ANNOUNCEMENT_NOT_PUBLISHED = "the announcement is no longer published"
+
+/** The columns an anonymisation writes (ADR 0003, point 4). */
+private val ANONYMISED_FIELDS = setOf(AnnouncementField.DECEASED_DISPLAY, AnnouncementField.CONSENT_NAME)
+
+/** The columns a withdrawal writes: the status, its timestamps and the columns of announcement_purged_row. */
+private val WITHDRAWN_FIELDS =
+    setOf(
+        AnnouncementField.STATUS,
+        AnnouncementField.WITHDRAWN_AT,
+        AnnouncementField.WITHDRAWN_BY,
+        AnnouncementField.PURGED_AT,
+        AnnouncementField.DECEASED_DISPLAY,
+        AnnouncementField.GENDER,
+        AnnouncementField.WITHDRAWAL_TOKEN_HASH,
+        AnnouncementField.BURIAL_CEMETERY_KEY,
+        AnnouncementField.REPATRIATION_COUNTRY,
+        AnnouncementField.CEREMONY_LANGUAGE,
+        AnnouncementField.ESTIMATED_TIME,
+    )
 
 /** A new announcement: its id, its short id and the secret of its withdrawal link, to show once ([toString] hides it). */
 class Publication(
@@ -25,6 +60,12 @@ class Publication(
 ) {
     override fun toString(): String = "Publication(id=$id)"
 }
+
+/** The announcement after a transition, and whether the transition wrote anything (an idempotent one may not). */
+class TransitionResult(
+    val record: AnnouncementRecord,
+    val changed: Boolean,
+)
 
 /**
  * The only service that writes to the announcement table (ADR 0003, point 5: "the transitions go through a single
@@ -41,6 +82,129 @@ class AnnouncementTransitions(
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
 ) {
+    // M2-18 and M2-19: corrections, postponement, anonymisation, withdrawals and the withdrawal link. Each runs in one
+    // transaction, on the row locked FOR UPDATE, which must be PUBLISHED and live (404 if unknown, 409 otherwise), with
+    // its audit and its event. The internal notifications are written by the callers, in the same transaction (section 8).
+
+    /**
+     * Corrects or postpones the announcement [id] (C5; M2-18 spec, section 3): only the columns whose value changes, and
+     * corrected_at; a new spelling of the name re-opens the review (reviewed_at NULL). Audit ANNOUNCEMENT_POSTPONED for
+     * the date, ANNOUNCEMENT_CORRECTED for the other columns, and one event per kind of change. An empty correction
+     * writes nothing. Every error of [patch] at once, without any value.
+     */
+    @Transactional
+    fun correct(
+        id: UUID,
+        patch: AnnouncementPatch,
+        actor: AuditActor,
+    ): AnnouncementRecord {
+        val now = clock.instant()
+        val record = live(id, now)
+        val references =
+            PatchReferences(
+                mosque = patch.mosqueId.value?.let(repository::activeMosque),
+                cemetery = patch.cemeteryKey()?.let(repository::existingCemetery),
+            )
+        val correction = AnnouncementCorrections.check(patch, record, now, references)
+        if (correction.errors.isNotEmpty()) throw InvalidParameterException(correction.errors)
+        val changes = correction.changes
+        if (changes.columns.isEmpty()) return record
+        repository.correct(id, changes.columns, now)
+        val target = AuditTarget.announcement(id)
+        if (changes.postponed) audit.record(actor, AuditAction.ANNOUNCEMENT_POSTPONED, target, setOf(AnnouncementField.PRAYER_DATE), now)
+        if (changes.corrected.isNotEmpty()) audit.record(actor, AuditAction.ANNOUNCEMENT_CORRECTED, target, changes.corrected, now)
+        listOfNotNull(
+            UpdateKind.POSTPONEMENT.takeIf { changes.postponed },
+            UpdateKind.CORRECTION.takeIf { changes.correctsDetails },
+            UpdateKind.NAME_SPELLING.takeIf { changes.spellsName },
+        ).forEach { events.publishEvent(AnnouncementEvent.Updated(id, it)) }
+        return repository.get(id)
+    }
+
+    /**
+     * Makes the announcement [id] anonymous (ADR 0003, point 4; M2-18 spec, section 4): the name and the consent erased,
+     * the comments of its reports purged (S1), audited with [actor] (PUBLISHER, ACCOUNT or PUBLIC_REPORT). Already
+     * anonymous: nothing is written.
+     */
+    @Transactional
+    fun anonymise(
+        id: UUID,
+        actor: AuditActor,
+    ): TransitionResult {
+        val now = clock.instant()
+        val record = live(id, now)
+        if (record.deceasedDisplay == null) return TransitionResult(record, changed = false)
+        repository.anonymise(id)
+        purgeReportComments(id, now)
+        audit.record(actor, AuditAction.ANNOUNCEMENT_ANONYMISED, AuditTarget.announcement(id), ANONYMISED_FIELDS, now)
+        events.publishEvent(AnnouncementEvent.Anonymised(id))
+        return TransitionResult(repository.get(id), changed = true)
+    }
+
+    /**
+     * Withdraws the announcement [id] (C6; ADR 0003, points 5 and 6; M2-18 spec, section 5): purged at once, the comments
+     * of its reports too (S1), audited with [actor]. [by] says who: its publisher, the team, or a relative.
+     */
+    @Transactional
+    fun withdraw(
+        id: UUID,
+        by: WithdrawnBy,
+        actor: AuditActor,
+    ): AnnouncementRecord {
+        val now = clock.instant()
+        live(id, now)
+        repository.withdraw(id, by, now)
+        purgeReportComments(id, now)
+        audit.record(actor, AuditAction.ANNOUNCEMENT_WITHDRAWN, AuditTarget.announcement(id), WITHDRAWN_FIELDS, now)
+        events.publishEvent(AnnouncementEvent.Withdrawn(id))
+        return repository.get(id)
+    }
+
+    /**
+     * A new withdrawal link for the announcement [id] (C6; ADR 0003, R7; M2-19 spec, section 6): only the hash of the new
+     * token is stored, and the previous one no longer works. No event: nothing changes for the readers.
+     */
+    @Transactional
+    fun regenerateWithdrawalLink(
+        id: UUID,
+        actor: AuditActor,
+    ): WithdrawalToken {
+        val now = clock.instant()
+        live(id, now)
+        val token = WithdrawalToken.issue()
+        repository.replaceWithdrawalToken(id, token.hash)
+        audit.record(
+            actor,
+            AuditAction.WITHDRAWAL_LINK_REGENERATED,
+            AuditTarget.announcement(id),
+            setOf(AnnouncementField.WITHDRAWAL_TOKEN_HASH),
+            now,
+        )
+        return token
+    }
+
+    /**
+     * Erases the comments of the reports on the announcement [announcementId] (S1; M2-18 and M2-19 spec, section 9), in the
+     * transaction of the caller: each withdrawal, each anonymisation and the purge of the announcement (M2-20).
+     */
+    fun purgeReportComments(
+        announcementId: UUID,
+        now: Instant,
+    ): Int = repository.purgeReportComments(announcementId, now)
+
+    /** The announcement [id], locked: 404 if unknown, 409 unless published and live at [now]. */
+    private fun live(
+        id: UUID,
+        now: Instant,
+    ): AnnouncementRecord {
+        val record = repository.lock(id) ?: throw NotFoundException(ANNOUNCEMENT_NOT_FOUND)
+        val published = record.status == AnnouncementStatus.PUBLISHED && now.isBefore(record.expiresAt)
+        if (!published) throw ConflictException(ANNOUNCEMENT_NOT_PUBLISHED)
+        return record
+    }
+
+    // M2-17.
+
     /**
      * Publishes [draft] for the account [accountId] (C1, C2, E1; M2-17 spec, section 5.2): the publisher row is locked
      * (FOR SHARE) and must be active and confirmed now; a new short id is drawn on a collision, [SHORT_ID_ATTEMPTS] times

@@ -13,18 +13,22 @@ class TestJanazaApplicationTest {
                 "--janaza.firebase.project-id=x",
                 "--janaza.environment=local",
                 "--janaza.public-base-url=http://localhost:1",
+                "--janaza.internal-token=x",
+                "--janaza.team-contact-email=y",
             )
 
         assertEquals(args.toList(), withLocalDefaults(args).toList())
     }
 
     @Test
-    fun `defaults to the environment variables, else to the local stack's project, environment and public address`() {
+    fun `defaults to the environment variables, else to the local stack's settings`() {
         assertEquals(
             listOf(
                 "--janaza.firebase.project-id=\${FIREBASE_PROJECT_ID:janaza-local}",
                 "--janaza.environment=\${JANAZA_ENVIRONMENT:local}",
                 "--janaza.public-base-url=\${JANAZA_PUBLIC_BASE_URL:http://localhost:4321}",
+                "--janaza.internal-token=\${JANAZA_INTERNAL_TOKEN:local-only-internal-token-0123456789abcdef}",
+                "--janaza.team-contact-email=\${JANAZA_TEAM_CONTACT_EMAIL:equipe@janaza.invalid}",
                 "--debug",
             ),
             withLocalDefaults(arrayOf("--debug")).toList(),
@@ -36,6 +40,8 @@ class TestJanazaApplicationTest {
         assertEquals(
             listOf(
                 "--janaza.environment=\${JANAZA_ENVIRONMENT:local}",
+                "--janaza.internal-token=\${JANAZA_INTERNAL_TOKEN:local-only-internal-token-0123456789abcdef}",
+                "--janaza.team-contact-email=\${JANAZA_TEAM_CONTACT_EMAIL:equipe@janaza.invalid}",
                 "--janaza.firebase.project-id=x",
                 "--janaza.public-base-url=http://a",
             ),

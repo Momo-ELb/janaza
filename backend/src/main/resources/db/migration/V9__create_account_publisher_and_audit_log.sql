@@ -21,7 +21,7 @@ ALTER TABLE organization
     ADD CONSTRAINT organization_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES account (id) ON DELETE SET NULL;
 
 -- A verified person who publishes for a mosque or a funeral home (D2, E1, N7; ADR 0003, points 2 and 3). One row per
--- person and organization. The reference person's name and phone are the only personal data: set to NULL with
+-- person and organization, a revoked one aside. The reference person's name and phone are the only personal data: set to NULL with
 -- purged_at at the revocation, at the end of the verification (expires_at), when the account is deleted, or 30 days
 -- after an invitation that was never redeemed (M2-20). The pseudonymous row stays for the audit and the private log, and
 -- is deleted 12 months after purged_at (M2-20; privacy review P3): no foreign key may block that deletion.
@@ -55,7 +55,6 @@ CREATE TABLE publisher (
     purged_at              timestamptz,
     created_at             timestamptz NOT NULL,
     CONSTRAINT publisher_organization_fkey FOREIGN KEY (organization_id, organization_type) REFERENCES organization (id, type),
-    CONSTRAINT publisher_account_once_per_organization UNIQUE (organization_id, account_id),
     CONSTRAINT publisher_trusted_after_test CHECK (trusted_at IS NULL OR test_announcement_at IS NOT NULL),
     CONSTRAINT publisher_invitation_pair CHECK ((invitation_code_hash IS NULL) = (invitation_expires_at IS NULL)),
     CONSTRAINT publisher_invitation_not_linked CHECK (invitation_code_hash IS NULL OR account_id IS NULL),
@@ -66,6 +65,9 @@ CREATE TABLE publisher (
 );
 
 CREATE INDEX publisher_account_id_idx ON publisher (account_id);
+-- An account is linked once per organization among the rows not revoked: a person whose row was revoked can be verified
+-- again with the same account, on a new row that needs its own test announcement before the team's confirmation.
+CREATE UNIQUE INDEX publisher_account_once_per_organization ON publisher (organization_id, account_id) WHERE revoked_at IS NULL;
 
 -- Audit trail (E3; ADR 0003, point 8): who did what to which target, and the NAMES of the fields changed, never their
 -- values. Never a deceased's name, an e-mail, a token, a comment or an IP address. Append-only; deleted after 12 months

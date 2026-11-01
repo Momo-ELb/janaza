@@ -57,10 +57,14 @@ class ContentTooLargeException(
     val maxBytes: Int,
 ) : RuntimeException("The request body must not exceed $maxBytes bytes")
 
-/** Too many requests on an endpoint: the client may retry after [retryAfterSeconds]. */
+/**
+ * Too many requests on an endpoint: the client may retry after [retryAfterSeconds]. [properties] are extensions of the
+ * problem (RFC 9457, section 3.2), fixed by the API, never a value received: the teamContact of the report route (S4).
+ */
 class TooManyRequestsException(
     val retryAfterSeconds: Long,
     message: String,
+    val properties: Map<String, Any> = emptyMap(),
 ) : RuntimeException(message)
 
 /** The request needs a valid Firebase ID token. Why a token was refused is logged, never returned (StageKamp ADR 0006). */
@@ -144,6 +148,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
                 ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.message.orEmpty()).apply {
                     type = TOO_MANY_REQUESTS_TYPE
                     title = "Too many requests"
+                    exception.properties.forEach(::setProperty)
                 },
             )
 

@@ -132,7 +132,7 @@ class ReportApiTests
         }
 
         @Test
-        fun `M2-14 C6 an announcement is unknown until M2-16, whatever its short id, and a type of the other target is refused`() {
+        fun `M2-14 C6 S10 an unknown or malformed short id is an unknown announcement, and a type of the other target is refused`() {
             assertInvalid(
                 """{"announcementShortId": "$SHORT_ID", "type": "NAME_WITHOUT_CONSENT"}""",
                 "announcementShortId" to "unknown announcement",

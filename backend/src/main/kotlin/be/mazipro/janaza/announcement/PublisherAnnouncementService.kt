@@ -17,6 +17,7 @@ import be.mazipro.janaza.announcement.view.TestAnnouncement
 import be.mazipro.janaza.api.ForbiddenException
 import be.mazipro.janaza.api.InvalidParameterException
 import be.mazipro.janaza.api.PublisherNotConfirmedException
+import be.mazipro.janaza.api.uuidOrNull
 import be.mazipro.janaza.audit.AuditAction
 import be.mazipro.janaza.audit.AuditActor
 import be.mazipro.janaza.audit.AuditLog
@@ -58,7 +59,7 @@ class PublisherAnnouncementService(
     ): PublishedAnnouncement {
         val now = clock.instant()
         val accountId = account(uid, now)
-        val publisher = publisherOf(accountId, request.organizationId, now)
+        val publisher = publisherOf(accountId, request.organizationId.uuidOrNull(), now)
         // A publisher without the team's confirmation makes the test announcement first, whatever its body holds.
         if (publisher != null && publisher.trustedAt == null) throw PublisherNotConfirmedException()
         val publication = transitions.publish(accountId, draft(request, publisher, FormMode.PUBLICATION, now))
@@ -84,7 +85,7 @@ class PublisherAnnouncementService(
     ): TestAnnouncement {
         val now = clock.instant()
         val accountId = account(uid, now)
-        val draft = draft(request, publisherOf(accountId, request.organizationId, now), FormMode.TEST, now)
+        val draft = draft(request, publisherOf(accountId, request.organizationId.uuidOrNull(), now), FormMode.TEST, now)
         val publisher = publishers.lock(draft.publisherId) ?: throw ForbiddenException()
         if (PublicationRules.testRefusal(publisher, accountId, now) != null) throw ForbiddenException()
         publishers.recordTestAnnouncement(publisher.id, now)
@@ -108,7 +109,7 @@ class PublisherAnnouncementService(
         val references =
             References(
                 publisher = publisher?.let { PublisherReference(it.id, it.organization.id) },
-                mosque = request.mosqueId?.let(announcements::activeMosque),
+                mosque = request.mosqueId.uuidOrNull()?.let(announcements::activeMosque),
                 cemetery = AnnouncementValidation.cemeteryKey(request)?.let(announcements::existingCemetery),
             )
         return when (val validation = AnnouncementValidation.validate(request, Deadlines.today(now), mode, references)) {

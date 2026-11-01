@@ -397,6 +397,68 @@ class AdminPublisherApiTests
         }
 
         @Test
+        fun `D2 E1 a person whose row was revoked is verified again with the same account, and tests again before the trust`() {
+            val account = jdbc.insertAccount(RELINKED_UID)
+            val revoked = linked(mosque, account, linkedAt = TEST_NOW.minusSeconds(120), testAnnouncementAt = TEST_NOW.minusSeconds(60))
+            action(revoked, "trust").andExpect { status { isOk() } }
+            action(revoked, "revocation").andExpect { status { isOk() } }
+
+            val created = json(create(validBody()).andExpect { status { isCreated() } })
+            val renewed = UUID.fromString(created["publisher"]["id"].asString())
+            mockMvc
+                .post("/api/v1/me/invitation") {
+                    header(HttpHeaders.AUTHORIZATION, TestIdToken(uid = RELINKED_UID).bearer())
+                    contentType = MediaType.APPLICATION_JSON
+                    content = jsonMapper.writeValueAsString(mapOf("code" to created["invitationCode"].asString()))
+                }.andExpect {
+                    status { isOk() }
+                    jsonPath("$.publishers.length()") { value(1) }
+                    jsonPath("$.publishers[0].id") { value(renewed.toString()) }
+                    jsonPath("$.publishers[0].testAnnouncementAt") { value(null) }
+                    jsonPath("$.publishers[0].trustedAt") { value(null) }
+                }
+
+            // The new row has neither the test nor the trust of the revoked one: a new test announcement first.
+            action(renewed, "trust").andExpect {
+                status { isConflict() }
+                jsonPath("$.detail") { value("the test announcement has not been made by the linked account") }
+            }
+            // The test announcement made a minute after the link (the clock of the tests does not move).
+            jdbc.update("UPDATE publisher SET test_announcement_at = ? WHERE id = ?", Timestamp.from(TEST_NOW.plusSeconds(60)), renewed)
+            action(renewed, "trust").andExpect {
+                status { isOk() }
+                jsonPath("$.status") { value("TRUSTED") }
+            }
+            assertEquals(listOf("PUBLISHER_CREATED", "PUBLISHER_LINKED", "PUBLISHER_TRUSTED"), actions(renewed))
+            assertEquals(
+                2,
+                jdbc.queryForObject(
+                    "SELECT count(*) FROM publisher WHERE account_id = ? AND organization_id = ?",
+                    Int::class.java,
+                    account,
+                    mosque,
+                ),
+            )
+        }
+
+        @Test
+        fun `D2 an account already on an active row of the organization still gets 409 for a second invitation`() {
+            val account = jdbc.insertAccount(RELINKED_UID)
+            linked(mosque, account, linkedAt = TEST_NOW.minusSeconds(60))
+            val code = json(create(validBody()).andExpect { status { isCreated() } })["invitationCode"].asString()
+
+            mockMvc
+                .post("/api/v1/me/invitation") {
+                    header(HttpHeaders.AUTHORIZATION, TestIdToken(uid = RELINKED_UID).bearer())
+                    contentType = MediaType.APPLICATION_JSON
+                    content = jsonMapper.writeValueAsString(mapOf("code" to code))
+                }.andExpect {
+                    status { isConflict() }
+                    jsonPath("$.detail") { value("this account already publishes for this organization") }
+                }
+        }
+
+        @Test
         fun `N7 ADR 0003 revocation purges the reference person and the code at once, idempotent`() {
             val id = jdbc.insertPublisher(mosque)
 
@@ -544,6 +606,7 @@ class AdminPublisherApiTests
 
         private companion object {
             const val ADMIN_UID = "test-uid-admin"
+            const val RELINKED_UID = "test-uid-publisher-relinked"
             const val PUBLISHERS = "/api/v1/admin/publishers"
             val ADMIN = TestIdToken(uid = ADMIN_UID)
             val VIEW_PROPERTIES =

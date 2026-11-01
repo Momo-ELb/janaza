@@ -52,6 +52,12 @@ janaza:
   # Address of the public pages (Astro) that the short links and the withdrawal links point to. Required: localhost in
   # local, test and e2e (http://localhost:4321), https on a public host in staging and production.
   public-base-url: ${JANAZA_PUBLIC_BASE_URL:}
+  # Secret of the public pages (Astro) on the internal routes /api/v1/internal (header X-Janaza-Internal-Token; M2-19).
+  # Required, 32 visible ASCII characters at least: the backend does not start without it. Never logged.
+  internal-token: ${JANAZA_INTERNAL_TOKEN:}
+  # E-mail address of the team, returned with every 429 of the report route (S4; M2-19). Required: equipe@janaza.invalid
+  # locally, in the tests and in e2e; the team's privacy address in production (M2-37).
+  team-contact-email: ${JANAZA_TEAM_CONTACT_EMAIL:}
   firebase:
     # Firebase project whose ID tokens are accepted (aud and iss claims). Required: the backend does not start without it.
     project-id: ${FIREBASE_PROJECT_ID:}

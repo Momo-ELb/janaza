@@ -15,6 +15,7 @@ import be.mazipro.janaza.announcement.rules.DeceasedNames
 import be.mazipro.janaza.api.InvalidParameterException
 import be.mazipro.janaza.api.ParameterError
 import be.mazipro.janaza.api.violatedConstraint
+import be.mazipro.janaza.audit.AnnouncementField
 import be.mazipro.janaza.content.Location
 import be.mazipro.janaza.publisher.PublisherOrganization
 import be.mazipro.janaza.publisher.PublisherOrganizationType
@@ -42,13 +43,214 @@ data class NewAnnouncement(
 }
 
 /**
+ * A published, live announcement that a report designates by its short id (M2-19 spec, section 10.1), locked: [named]
+ * when its name is still shown.
+ */
+data class ReportableAnnouncement(
+    val id: UUID,
+    val organizationId: UUID,
+    val expiresAt: Instant,
+    val named: Boolean,
+)
+
+/**
  * The only access to the announcement table (V10), used by [AnnouncementTransitions] only, and to the directory rows an
  * announcement refers to. Every instant comes from the injected clock: no query uses the database's now().
  */
 @Repository
+@Suppress("TooManyFunctions") // The single access layer of the table: one function per query.
 class AnnouncementRepository(
     private val jdbc: JdbcClient,
 ) {
+    // M2-18 and M2-19: the reads and the writes of the corrections, the anonymisation, the withdrawals, the withdrawal
+    // link and the reports on an announcement. The rows are locked FOR UPDATE by the transition that writes them.
+
+    /** Like [find], with the row locked until the transaction ends: the transitions on one announcement run one by one. */
+    fun lock(id: UUID): AnnouncementRecord? =
+        jdbc
+            .sql("$RECORD_SELECT WHERE a.id = :id FOR UPDATE OF a")
+            .param("id", id)
+            .query { rs, _ -> record(rs) }
+            .optional()
+            .orElse(null)
+
+    /** The announcement [id], which the caller knows to exist (it holds its lock). */
+    fun get(id: UUID): AnnouncementRecord =
+        jdbc
+            .sql("$RECORD_SELECT WHERE a.id = :id")
+            .param("id", id)
+            .query { rs, _ -> record(rs) }
+            .single()
+
+    /** The organization that published the announcement [id] (immutable), if it exists: the scope of a publisher (P6). */
+    fun organizationOf(id: UUID): UUID? =
+        jdbc
+            .sql("SELECT organization_id FROM announcement WHERE id = :id")
+            .param("id", id)
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null)
+
+    /** The published announcement whose withdrawal token has the hash [tokenHash], live at [now] (C6). */
+    fun liveByWithdrawalToken(
+        tokenHash: String,
+        now: Instant,
+    ): AnnouncementRecord? =
+        jdbc
+            .sql("$RECORD_SELECT WHERE a.withdrawal_token_hash = :tokenHash AND a.status = 'PUBLISHED' AND :now < a.expires_at")
+            .param("tokenHash", tokenHash)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .query { rs, _ -> record(rs) }
+            .optional()
+            .orElse(null)
+
+    /** Like [liveByWithdrawalToken], its id only, with the row locked until the transaction ends. */
+    fun lockLiveByWithdrawalToken(
+        tokenHash: String,
+        now: Instant,
+    ): UUID? =
+        jdbc
+            .sql(
+                """
+                SELECT id FROM announcement
+                WHERE withdrawal_token_hash = :tokenHash AND status = 'PUBLISHED' AND :now < expires_at
+                FOR UPDATE
+                """,
+            ).param("tokenHash", tokenHash)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null)
+
+    /** The published announcement of [shortId], live at [now], locked until the transaction ends (M2-19 spec, 10.1). */
+    fun lockReportable(
+        shortId: String,
+        now: Instant,
+    ): ReportableAnnouncement? =
+        jdbc
+            .sql(
+                """
+                SELECT id, organization_id, expires_at, (deceased_display IS NOT NULL AND :now < name_expires_at) AS named
+                FROM announcement
+                WHERE short_id = :shortId AND status = 'PUBLISHED' AND :now < expires_at
+                FOR UPDATE
+                """,
+            ).param("shortId", shortId)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .query { rs, _ ->
+                ReportableAnnouncement(
+                    id = rs.getObject("id", UUID::class.java),
+                    organizationId = rs.getObject("organization_id", UUID::class.java),
+                    expiresAt = rs.instant("expires_at"),
+                    named = rs.getBoolean("named"),
+                )
+            }.optional()
+            .orElse(null)
+
+    /** True when [shortId] names a published announcement live at [now], by the unique index (P9). */
+    fun isLive(
+        shortId: String,
+        now: Instant,
+    ): Boolean =
+        jdbc
+            .sql("SELECT EXISTS (SELECT 1 FROM announcement WHERE short_id = :shortId AND status = 'PUBLISHED' AND :now < expires_at)")
+            .param("shortId", shortId)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .query { rs, _ -> rs.getBoolean(1) }
+            .single()
+
+    /**
+     * Writes the [columns] of a correction, and corrected_at at [now] (M2-18 spec, section 3). The column names come from
+     * the allow-list of [AnnouncementField], every value is a bound parameter. A rule of the database is reported on the
+     * field of the body it comes from, like at the publication; any other refusal goes on, its exception without value.
+     */
+    fun correct(
+        id: UUID,
+        columns: Map<AnnouncementField, Any?>,
+        now: Instant,
+    ) {
+        val names = columns.keys.toList()
+        val assignments = names.mapIndexed { index, field -> "${field.column} = :value$index" } + "corrected_at = :now"
+        val statement =
+            names.foldIndexed(jdbc.sql("UPDATE announcement SET ${assignments.joinToString()} WHERE id = :id")) { index, sql, field ->
+                sql.param("value$index", columns[field])
+            }
+        try {
+            statement
+                .param("id", id)
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .update()
+        } catch (exception: DataIntegrityViolationException) {
+            throw refusal(exception)
+        }
+    }
+
+    /** Erases the name of the announcement [id] and the consent: the trigger of V10 keeps them from coming back. */
+    fun anonymise(id: UUID) {
+        jdbc
+            .sql("UPDATE announcement SET deceased_display = NULL, consent_name = false WHERE id = :id")
+            .param("id", id)
+            .update()
+    }
+
+    /** Withdraws the announcement [id] at [now] and purges it at once (ADR 0003, point 6; M2-18 spec, section 5). */
+    fun withdraw(
+        id: UUID,
+        by: WithdrawnBy,
+        now: Instant,
+    ) {
+        jdbc
+            .sql(
+                """
+                UPDATE announcement
+                SET status = 'WITHDRAWN', withdrawn_at = :now, withdrawn_by = :by,
+                    deceased_display = NULL, gender = NULL, withdrawal_token_hash = NULL, burial_cemetery_key = NULL,
+                    repatriation_country = NULL, ceremony_language = NULL, estimated_time = NULL, purged_at = :now
+                WHERE id = :id AND status = 'PUBLISHED' AND :now < expires_at
+                """,
+            ).param("id", id)
+            .param("by", by.name)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .update()
+    }
+
+    /** Replaces the hash of the withdrawal token of the announcement [id]: the previous link no longer works (R7). */
+    fun replaceWithdrawalToken(
+        id: UUID,
+        tokenHash: String,
+    ) {
+        jdbc
+            .sql("UPDATE announcement SET withdrawal_token_hash = :tokenHash WHERE id = :id")
+            .param("id", id)
+            .param("tokenHash", tokenHash)
+            .update()
+    }
+
+    /**
+     * Erases the comments of the reports on the announcement [announcementId] at [now] (S1; M2-18 and M2-19 spec, section
+     * 9); returns how many reports it purged.
+     */
+    fun purgeReportComments(
+        announcementId: UUID,
+        now: Instant,
+    ): Int =
+        jdbc
+            .sql("UPDATE report SET comment = NULL, purged_at = :now WHERE announcement_id = :announcementId AND purged_at IS NULL")
+            .param("announcementId", announcementId)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .update()
+
+    /** The exception of a refused correction: the 400 of the field a rule of the database names, or [exception] itself. */
+    private fun refusal(exception: DataIntegrityViolationException): RuntimeException {
+        val constraint = violatedConstraint(exception)
+        if (constraint == NonProductionNameGuard.CONSTRAINT) {
+            log.error("Non-production name guard refused a name: check JANAZA_ENVIRONMENT")
+        }
+        return CONSTRAINT_ERRORS[constraint]?.let { InvalidParameterException(listOf(it)) } ?: exception
+    }
+
+    // M2-17.
+
     /** The mosque [id]: an organization of type MOSQUE of the directory, not withdrawn. */
     fun activeMosque(id: UUID): MosqueReference? =
         jdbc
@@ -200,6 +402,20 @@ class AnnouncementRepository(
 }
 
 private val log = LoggerFactory.getLogger(AnnouncementRepository::class.java)
+
+/** The columns of an [AnnouncementRecord] (M2-18, M2-19), with the names of its organization, its mosque and its cemetery. */
+private const val RECORD_SELECT = """
+    SELECT a.id, a.short_id, a.status, a.organization_id, a.organization_type, o.name AS organization_name,
+           a.publisher_id, a.mosque_id, m.name AS mosque_name, m.address AS mosque_address, a.prayer_date, a.prayer,
+           a.estimated_time, a.gender, a.burial_kind, a.burial_cemetery_key, c.name AS cemetery_name,
+           a.repatriation_country, a.ceremony_language, a.consent_name, a.consent_text_version, a.deceased_display,
+           a.created_at, a.published_at, a.corrected_at, a.reviewed_at, a.withdrawn_at, a.withdrawn_by,
+           a.name_expires_at, a.expires_at, a.purged_at
+    FROM announcement a
+    JOIN organization o ON o.id = a.organization_id
+    JOIN organization m ON m.id = a.mosque_id
+    LEFT JOIN cemetery c ON c.key = a.burial_cemetery_key
+"""
 
 /**
  * The rules of V10 (and of the guard of db/nonprod) that a valid request could still break, by the field of the request
