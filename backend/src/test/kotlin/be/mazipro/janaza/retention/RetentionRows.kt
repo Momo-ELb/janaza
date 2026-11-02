@@ -173,6 +173,32 @@ class RetentionRows(
             .query { rs, _ -> rs.getObject("id", UUID::class.java) }
             .single()
 
+    /**
+     * Inserts an internal notification on [announcement] created at [createdAt]: for the team, or for [organization] if
+     * given; about [report] if given (ANNOUNCEMENT_REPORTED), a withdrawal otherwise. Returns its id.
+     */
+    fun notification(
+        announcement: UUID,
+        createdAt: Instant,
+        report: UUID? = null,
+        organization: UUID? = null,
+    ): UUID =
+        client
+            .sql(
+                """
+                INSERT INTO internal_notification (audience, organization_id, kind, announcement_id, report_id, created_at)
+                VALUES (:audience, :organization, :kind, :announcement, :report, :createdAt)
+                RETURNING id
+                """,
+            ).param("audience", if (organization == null) "TEAM" else "ORGANIZATION")
+            .param("organization", organization)
+            .param("kind", if (report == null) "ANNOUNCEMENT_WITHDRAWN" else "ANNOUNCEMENT_REPORTED")
+            .param("announcement", announcement)
+            .param("report", report)
+            .param("createdAt", createdAt.atOffset(ZoneOffset.UTC))
+            .query { rs, _ -> rs.getObject("id", UUID::class.java) }
+            .single()
+
     /** A column of the row [id] of [table], or null. */
     fun <T : Any> column(
         table: String,
@@ -265,6 +291,7 @@ class RetentionRows(
 
     /** Removes every row the job could see: the shared database is as Flyway left it, but the audit rows (kept 12 months). */
     fun clean() {
+        jdbc.update("DELETE FROM internal_notification")
         jdbc.update("DELETE FROM report")
         jdbc.update("DELETE FROM announcement")
         jdbc.update("DELETE FROM publisher")

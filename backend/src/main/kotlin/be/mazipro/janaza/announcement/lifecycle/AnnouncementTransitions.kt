@@ -77,6 +77,7 @@ class TransitionResult(
  * audit row, and publishes its [AnnouncementEvent] in it: nothing listens yet, nothing is broadcast (ADR 0004, point 1).
  */
 @Service
+@Suppress("TooManyFunctions") // The single writer of the table: one function per transition (ADR 0003, point 5).
 class AnnouncementTransitions(
     private val repository: AnnouncementRepository,
     private val publishers: PublisherRepository,

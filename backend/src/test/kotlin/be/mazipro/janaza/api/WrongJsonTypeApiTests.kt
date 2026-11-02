@@ -6,6 +6,9 @@ import be.mazipro.janaza.TestIdToken
 import be.mazipro.janaza.insertAccount
 import be.mazipro.janaza.insertOrganization
 import be.mazipro.janaza.insertPublisher
+import be.mazipro.janaza.publisher.InvitationRateLimiter
+import be.mazipro.janaza.report.ReportRateLimiter
+import be.mazipro.janaza.report.ReportType
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -23,11 +26,12 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 /**
- * D-S3-2 of the sprint 3 e2e run (M2-17 spec, section 5.1; M2-15 spec, section 5.3): a field of the wrong JSON type no
- * longer hides the other errors of the body. Each is reported with the others in the single grouped 400, on its own
- * name, without its value. Rolled back.
+ * D-S3-2 of the sprint 3 e2e run (M2-17 spec, section 5.1; M2-15 spec, sections 5.2 and 5.3; M2-14 amendment of
+ * 2026-10-29, point 6): a field of the wrong JSON type no longer hides the other errors of the body. Each is reported with
+ * the others in the single grouped 400, on its own name, without its value. Rolled back.
  */
 @Transactional
 class WrongJsonTypeApiTests
@@ -36,11 +40,16 @@ class WrongJsonTypeApiTests
         private val mockMvc: MockMvc,
         private val jdbc: JdbcTemplate,
         private val jsonMapper: JsonMapper,
+        private val reportLimiter: ReportRateLimiter,
+        private val invitationLimiter: InvitationRateLimiter,
     ) : PostgisIntegrationTest() {
         private lateinit var mosque: UUID
 
         @BeforeEach
         fun givenAConfirmedPublisherAndAnAdmin() {
+            // The test clock does not move, so the buckets of the reports and of the invitations would never refill.
+            reportLimiter.reset()
+            invitationLimiter.reset()
             mosque = jdbc.insertOrganization("Fictif Mosquée des types")
             jdbc.insertPublisher(mosque, accountId = jdbc.insertAccount(UID), testAnnouncementAt = TEST_NOW, trustedAt = TEST_NOW)
             jdbc.insertAccount(ADMIN_UID, admin = true)
@@ -140,6 +149,105 @@ class WrongJsonTypeApiTests
             assertFalse("Secret" in response, response)
         }
 
+        @ParameterizedTest(name = "{0}: {1}")
+        @MethodSource("reportWrongTypes")
+        fun `D-S3-2 M2-14 a report field of the wrong JSON type is reported with the other errors, without its value`(
+            field: String,
+            value: Any,
+        ) {
+            val body = mapOf(field to value, "type" to "SPAM", "telephone" to "+32470000000", "comment" to "x".repeat(501))
+
+            val errors = post("/api/v1/reports", body, uid = null)
+
+            assertEquals(
+                listOf(
+                    ParameterError("telephone", "unknown property"),
+                    ParameterError(field, "invalid value"),
+                    ParameterError("type", "must be one of ${ReportType.entries.joinToString()}"),
+                    ParameterError("comment", "must be at most 500 characters"),
+                ),
+                errors,
+            )
+            assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM report", Int::class.java))
+        }
+
+        @ParameterizedTest(name = "comment: {0}")
+        @MethodSource("wrongJsonValues")
+        fun `D-S3-2 M2-14 a report comment of the wrong JSON type is reported with the other errors, without its value`(value: Any) {
+            val errors =
+                post(
+                    "/api/v1/reports",
+                    mapOf("cemeteryKey" to "cimetiere-inconnu-fictif", "type" to "SPAM", "comment" to value, "telephone" to 1),
+                    uid = null,
+                )
+
+            assertEquals(
+                listOf(
+                    ParameterError("telephone", "unknown property"),
+                    ParameterError("type", "must be one of ${ReportType.entries.joinToString()}"),
+                    ParameterError("comment", "invalid value"),
+                    ParameterError("cemeteryKey", "unknown cemetery"),
+                ),
+                errors,
+            )
+        }
+
+        @Test
+        fun `D-S3-2 M2-14 two targets of the wrong JSON type, each reported with the count of targets`() {
+            assertEquals(
+                listOf(
+                    ParameterError("target", "exactly one of organizationId, cemeteryKey and announcementShortId is required"),
+                    ParameterError("organizationId", "invalid value"),
+                    ParameterError("announcementShortId", "invalid value"),
+                ),
+                post("/api/v1/reports", mapOf("organizationId" to 42, "announcementShortId" to 42, "type" to "OTHER"), uid = null),
+            )
+            // A short id of the wrong JSON type is still a report on an announcement: a directory type is refused.
+            assertEquals(
+                listOf(
+                    ParameterError("announcementShortId", "invalid value"),
+                    ParameterError("type", "not a report type for this target"),
+                ),
+                post("/api/v1/reports", mapOf("announcementShortId" to listOf("Fictif0Sid"), "type" to "CLOSED"), uid = null),
+            )
+        }
+
+        @ParameterizedTest(name = "code: {0}")
+        @MethodSource("wrongJsonValues")
+        fun `D-S3-2 M2-15 an invitation code of the wrong JSON type is reported with the other errors, without its value`(value: Any) {
+            val invited = jdbc.insertPublisher(mosque)
+
+            val errors = post("/api/v1/me/invitation", mapOf("code" to value, "organizationId" to mosque.toString()), uid = INVITED_UID)
+
+            assertEquals(
+                listOf(
+                    ParameterError("organizationId", "unknown property"),
+                    ParameterError("code", "invalid or expired invitation code"),
+                ),
+                errors,
+            )
+            assertNull(jdbc.queryForObject("SELECT account_id FROM publisher WHERE id = ?", UUID::class.java, invited), "still unlinked")
+        }
+
+        /** POSTs [body] to [path], with the ID token of [uid] if any; returns the errors of the 400, which quotes no value. */
+        private fun post(
+            path: String,
+            body: Map<String, Any?>,
+            uid: String?,
+        ): List<ParameterError> {
+            val response =
+                mockMvc
+                    .post(path) {
+                        uid?.let { header(HttpHeaders.AUTHORIZATION, TestIdToken(uid = it).bearer()) }
+                        contentType = MediaType.APPLICATION_JSON
+                        content = jsonMapper.writeValueAsString(body)
+                    }.andExpect { status { isBadRequest() } }
+                    .andReturn()
+                    .response.contentAsString
+            assertFalse("Secret" in response || "Fictif" in response || "+3247" in response, response)
+            return errors(response)
+        }
+
         private fun publish(vararg changes: Pair<String, Any?>): List<ParameterError> {
             val body =
                 mapOf(
@@ -171,6 +279,7 @@ class WrongJsonTypeApiTests
         companion object {
             private const val UID = "test-uid-wrong-types"
             private const val ADMIN_UID = "test-uid-wrong-types-admin"
+            private const val INVITED_UID = "test-uid-wrong-types-invited"
             private val FIELDS =
                 listOf(
                     "organizationId",
@@ -200,5 +309,24 @@ class WrongJsonTypeApiTests
                     arguments("consentName", "true", ParameterError("consentName", "must be true or false")),
                     arguments("consentTextVersion", 20261028, ParameterError("consentTextVersion", "must be absent without consentName")),
                 )
+
+            /** Values of every other JSON type than a string, one holding a fictitious secret. */
+            @JvmStatic
+            fun wrongJsonValues(): List<Any> =
+                listOf(
+                    42,
+                    4.2,
+                    true,
+                    emptyMap<String, Any>(),
+                    listOf("Fictif Secret"),
+                    mapOf("Fictif" to "Secret"),
+                )
+
+            /** A target of the report, and a value of the wrong JSON type or format. */
+            @JvmStatic
+            fun reportWrongTypes(): List<Arguments> =
+                listOf("organizationId", "cemeteryKey", "announcementShortId").flatMap { field ->
+                    wrongJsonValues().map { arguments(field, it) }
+                } + arguments("organizationId", "Fictif Secret") + arguments("organizationId", "1-1-1-1-1")
         }
     }

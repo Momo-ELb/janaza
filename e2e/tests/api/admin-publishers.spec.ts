@@ -632,18 +632,15 @@ test.describe('Roles read in the database, at each request (M2-15, section 4; N7
   });
 });
 
-// Defects found by these tests and reported to the lead. Each test is marked to fail until the backend fixes it: once
-// it passes, Playwright reports it, and test.fail() goes.
-test.describe('Defects reported with the M2-15 and M2-17 e2e (expected to fail until fixed)', () => {
+// Defects found by these tests, reported to the lead and fixed in the backend: each test stays as a regression test.
+test.describe('Defects reported with the M2-15 and M2-17 e2e (fixed)', () => {
+  // D-S3-1: an instant the API had just computed was written with nanoseconds (2026-11-04T22:52:22.966137334Z), the same
+  // instant read back from the database with microseconds (2026-11-04T22:52:22.966137Z). The clock now ticks in
+  // microseconds, as PostgreSQL keeps them.
   test('D-S3-1 writes an instant the same way in every answer, whether just computed or read back', async ({
     request,
     portal,
   }) => {
-    test.fail(
-      true,
-      'D-S3-1: an instant the API has just computed is written with nanoseconds (2026-11-04T22:52:22.966137334Z), the ' +
-        'same instant read back from the database with microseconds (2026-11-04T22:52:22.966137Z)',
-    );
     const admin = await portal.admin();
     const mosque = await portal.mosque();
     const created = await portal.createPublisher(admin, mosque.id);

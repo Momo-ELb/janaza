@@ -26,9 +26,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Steps 4 to 6 of the hourly pass (M2-20 spec, sections 3.4 to 3.6 and 10; S3, N7; ADR 0003, points 7 and 8; privacy review
- * P3): the reports, the reference persons of the publishers and their pseudonymous rows, the audit trail. Each step runs
- * alone, at the bounds of its deadlines. Committed rows, removed after each test; fictitious names only.
+ * Steps 4 to 7 of the hourly pass (M2-20 spec, sections 3.4 to 3.7 and 10; S3, N7; ADR 0003, points 7 and 8; privacy review
+ * P3): the reports, the reference persons of the publishers and their pseudonymous rows, the audit trail, the internal
+ * notifications. Each step runs alone, at the bounds of its deadlines. Committed rows, removed after each test; fictitious
+ * names only.
  */
 class TableStepsTests
     @Autowired
@@ -39,6 +40,7 @@ class TableStepsTests
         private val publisherPurge: PublisherPurgeStep,
         private val publisherDeletion: PublisherDeletionStep,
         private val auditDeletion: AuditDeletionStep,
+        private val notificationDeletion: NotificationDeletionStep,
     ) : PostgisIntegrationTest() {
         private val rows = RetentionRows(jdbc)
 
@@ -93,6 +95,26 @@ class TableStepsTests
         }
 
         @Test
+        fun `ADR 0003 deletes a report row with the notifications that cite it, the others and its announcement kept`() {
+            val now = TEST_NOW
+            val announcement = rows.purgedAnnouncement(LocalDate.of(2025, 10, 1))
+            val report = rows.announcementReport(announcement, comment = null)
+            val createdAt = rows.column("report", "created_at", report, OffsetDateTime::class.java)!!.toInstant()
+            val cited = rows.notification(announcement, createdAt, report = report)
+            val citedForMosque = rows.notification(announcement, createdAt, report = report, organization = rows.mosque)
+            val withdrawal = rows.notification(announcement, createdAt.plusSeconds(60), organization = rows.mosque)
+
+            val result = reportDeletion.run(now)
+
+            // V11: internal_notification.report_id is ON DELETE CASCADE, so that the delete is never refused (no row skipped).
+            assertEquals(StepResult(mapOf(RetentionCounter.REPORTS_DELETED to 1), 0), result)
+            assertFalse(rows.exists("report", report))
+            listOf(cited, citedForMosque).forEach { assertFalse(rows.exists("internal_notification", it), "goes with its report") }
+            assertTrue(rows.exists("internal_notification", withdrawal))
+            assertTrue(rows.exists("announcement", announcement))
+        }
+
+        @Test
         fun `N7 purges the reference person at the end of the verification, the deleted account, the revocation and the unused code`() {
             val now = TEST_NOW
             val mosque = rows.mosque
@@ -141,6 +163,8 @@ class TableStepsTests
             val publisher = jdbc.insertPublisher(rows.mosque, purgedAt = purgedAt)
             val live = rows.announcement(LocalDate.of(2026, 11, 3), publisher = publisher)
             val withdrawn = rows.purgedAnnouncement(LocalDate.of(2026, 11, 3), status = "WITHDRAWN", publisher = publisher)
+            // internal_notification cites the organization, never the publisher (V11): it does not hold the delete back.
+            val notification = rows.notification(withdrawn, purgedAt, organization = rows.mosque)
             val twelveMonths = purgedAt.atZone(BRUSSELS).plusMonths(12)
 
             assertEquals(StepResult(emptyMap(), 0), publisherDeletion.run(twelveMonths.minusDays(1).toInstant()))
@@ -154,6 +178,7 @@ class TableStepsTests
                 assertTrue(rows.exists("announcement", id))
                 assertTrue(rows.isNull("announcement", "publisher_id", id))
             }
+            assertTrue(rows.exists("internal_notification", notification))
             assertEquals(
                 listOf(AuditRow("PUBLISHER_DELETED", "SYSTEM", "", twelveMonths.toInstant(), publisher)),
                 rows.audit(publisher),
@@ -176,6 +201,31 @@ class TableStepsTests
             assertEquals(StepResult(mapOf(RetentionCounter.AUDIT_DELETED to 1), 0), result)
             assertEquals(emptyList(), rows.audit(old))
             assertEquals(1, rows.audit(recent).size, "kept: younger than 12 months by the database's clock")
+        }
+
+        @Test
+        fun `M2-20 deletes an internal notification 90 days after its creation in Brussels, not a minute before, without audit`() {
+            val now = TEST_NOW
+            val announcement = rows.purgedAnnouncement(LocalDate.of(2026, 7, 1), status = "WITHDRAWN")
+            // 90 days in Brussels: across the end of summer time, an hour more than 90 times 24 hours.
+            val cutoff = brusselsDaysBefore(now, 90)
+            val notYet = rows.notification(announcement, cutoff.plusSeconds(60))
+            val due = rows.notification(announcement, cutoff)
+            val late = rows.notification(announcement, cutoff.minus(Duration.ofHours(1)), organization = rows.mosque)
+
+            val result = notificationDeletion.run(now)
+
+            assertEquals(StepResult(mapOf(RetentionCounter.NOTIFICATIONS_DELETED to 2), 0), result)
+            assertEquals(1_000, notificationDeletion.batchSize)
+            assertTrue(rows.exists("internal_notification", notYet))
+            listOf(due, late).forEach { assertFalse(rows.exists("internal_notification", it)) }
+            assertTrue(rows.exists("announcement", announcement), "the announcement is not touched")
+            assertEquals(emptyList(), rows.audit(announcement, due, late), "the job does not audit the notifications")
+
+            // A minute later, the last one; then nothing more.
+            assertEquals(StepResult(mapOf(RetentionCounter.NOTIFICATIONS_DELETED to 1), 0), notificationDeletion.run(now.plusSeconds(60)))
+            assertFalse(rows.exists("internal_notification", notYet))
+            assertEquals(StepResult(emptyMap(), 0), notificationDeletion.run(now.plusSeconds(60)))
         }
 
         private fun auditRow(occurredAt: Instant): UUID {

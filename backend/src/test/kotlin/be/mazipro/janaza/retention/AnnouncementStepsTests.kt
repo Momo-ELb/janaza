@@ -144,23 +144,33 @@ class AnnouncementStepsTests
         }
 
         @Test
-        fun `C5 keeps the private log 12 months after the prayer date, its reports deleted with it`() {
+        fun `C5 keeps the private log 12 months after the prayer date, its reports and notifications deleted with it`() {
             val prayerDate = LocalDate.of(2026, 12, 1)
             val expired = rows.purgedAnnouncement(prayerDate)
             val withdrawn = rows.purgedAnnouncement(prayerDate, status = "WITHDRAWN")
             val report = rows.announcementReport(expired, comment = null)
+            // Created a minute before the end of the private log: step 7 would keep them, only the cascade deletes them.
+            val notificationTime = Instant.parse("2027-11-30T22:59:00Z")
+            val notifications =
+                listOf(
+                    rows.notification(withdrawn, notificationTime),
+                    rows.notification(withdrawn, notificationTime, organization = rows.mosque),
+                )
             // The eve of 2027-12-01 in Brussels, then its first second.
             val eve = Instant.parse("2027-11-30T22:59:59Z")
             val day = Instant.parse("2027-11-30T23:00:00Z")
 
             assertEquals(0, pass.runPass(eve).counts.getValue(RetentionCounter.PRIVATE_LOG_DELETED))
             assertTrue(rows.exists("announcement", expired))
+            notifications.forEach { assertTrue(rows.exists("internal_notification", it)) }
 
             val result = pass.runPass(day)
 
             assertEquals(2, result.counts.getValue(RetentionCounter.PRIVATE_LOG_DELETED))
             listOf(expired, withdrawn).forEach { assertFalse(rows.exists("announcement", it)) }
             assertFalse(rows.exists("report", report), "its reports go in cascade")
+            notifications.forEach { assertFalse(rows.exists("internal_notification", it), "its notifications go in cascade") }
+            assertEquals(0, result.counts.getValue(RetentionCounter.NOTIFICATIONS_DELETED), "not by step 7")
             val deletions = rows.audit(expired, withdrawn).filter { it.action == "ANNOUNCEMENT_DELETED" && it.fields.isEmpty() }
             assertEquals(listOf(expired, withdrawn).sorted(), deletions.map { it.targetId }.sorted())
             assertTrue(deletions.all { it.actorKind == "SYSTEM" && it.occurredAt == day })

@@ -5,6 +5,9 @@ import be.mazipro.janaza.announcement.lifecycle.AnnouncementTransitions
 import be.mazipro.janaza.announcement.lifecycle.ReportableAnnouncement
 import be.mazipro.janaza.api.InvalidParameterException
 import be.mazipro.janaza.api.ParameterError
+import be.mazipro.janaza.api.isSent
+import be.mazipro.janaza.api.textOrNull
+import be.mazipro.janaza.api.uuidOrNull
 import be.mazipro.janaza.audit.AuditActor
 import be.mazipro.janaza.notification.InternalNotificationKind
 import be.mazipro.janaza.notification.InternalNotifications
@@ -38,15 +41,18 @@ class ReportService(
     @Transactional
     fun create(request: ReportRequest): Report {
         val now = clock.instant()
-        val wellFormed = request.cemeteryKey?.let { KEY.matches(it) && it.length <= MAX_KEY_LENGTH } ?: true
-        val single = request.targetCount() == 1
-        val target = if (single && wellFormed) target(request, now) else null
+        val named =
+            NamedTarget(request.organizationId.uuidOrNull(), request.cemeteryKey.textOrNull(), request.announcementShortId.textOrNull())
+        val wellFormed = named.cemeteryKey?.let(ReportRequest::isCemeteryKey) ?: true
+        // A target of another JSON type is not read here (formatErrors reports it), so it is never looked up.
+        val lookedUp = request.targetCount() == 1 && named.count() == 1 && wellFormed
+        val target = if (lookedUp) target(named, now) else null
         val type = request.knownType()
         val errors =
             request.formatErrors() +
                 listOfNotNull(
-                    INVALID_CEMETERY_KEY.takeUnless { wellFormed },
-                    referenceError(request).takeIf { single && wellFormed && target == null },
+                    ReportRequest.INVALID_CEMETERY.takeUnless { wellFormed },
+                    referenceError(named).takeIf { lookedUp && target == null },
                     typeError(request, type),
                 )
         if (errors.isNotEmpty() || target == null || type == null) throw InvalidParameterException(errors.distinct())
@@ -58,12 +64,10 @@ class ReportService(
 
     /** The active entry the request names, or null when it does not exist; an announcement locked until the end. */
     private fun target(
-        request: ReportRequest,
+        named: NamedTarget,
         now: Instant,
     ): ReportTarget? {
-        val organizationId = request.organizationId
-        val cemeteryKey = request.cemeteryKey
-        val shortId = request.announcementShortId
+        val (organizationId, cemeteryKey, shortId) = named
         return when {
             organizationId != null -> ReportTarget.Organization(organizationId).takeIf { repository.isActiveOrganization(organizationId) }
 
@@ -100,10 +104,10 @@ class ReportService(
      * The error of a target named alone that is unknown or withdrawn. An announcement that is unknown, expired, withdrawn
      * or unpublished, or a malformed short id, gets the same answer (S10; ADR 0003, amendment of 2026-10-29).
      */
-    private fun referenceError(request: ReportRequest): ParameterError =
+    private fun referenceError(named: NamedTarget): ParameterError =
         when {
-            request.organizationId != null -> UNKNOWN_ORGANIZATION
-            request.cemeteryKey != null -> UNKNOWN_CEMETERY
+            named.organizationId != null -> UNKNOWN_ORGANIZATION
+            named.cemeteryKey != null -> UNKNOWN_CEMETERY
             else -> UNKNOWN_ANNOUNCEMENT
         }
 
@@ -113,7 +117,7 @@ class ReportService(
         type: ReportType?,
     ): ParameterError? {
         if (request.targetCount() != 1 || type == null) return null
-        val allowed = if (request.announcementShortId != null) ANNOUNCEMENT_TYPES else DIRECTORY_TYPES
+        val allowed = if (request.announcementShortId.isSent()) ANNOUNCEMENT_TYPES else DIRECTORY_TYPES
         return if (type in allowed) null else ParameterError("type", "not a report type for this target")
     }
 
@@ -121,7 +125,6 @@ class ReportService(
         val UNKNOWN_ORGANIZATION = ParameterError("organizationId", "unknown organization")
         val UNKNOWN_CEMETERY = ParameterError("cemeteryKey", "unknown cemetery")
         val UNKNOWN_ANNOUNCEMENT = ParameterError("announcementShortId", "unknown announcement")
-        private val INVALID_CEMETERY_KEY = ParameterError("cemeteryKey", "invalid value")
 
         val DIRECTORY_TYPES = setOf(ReportType.WRONG_INFO, ReportType.CLOSED, ReportType.WRONG_CONTACT, ReportType.OTHER)
         val ANNOUNCEMENT_TYPES =
@@ -130,8 +133,15 @@ class ReportService(
         /** ADR 0003, point 7: the comment of a report on a directory entry is purged 90 days after its creation (M2-20). */
         val DIRECTORY_RETENTION: Duration = Duration.ofDays(90)
 
-        private val KEY = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
-        private const val MAX_KEY_LENGTH = 60
         private val SHORT_ID = Regex("^[0-9A-Za-z]{10}$")
     }
+}
+
+/** The targets of a report request read with their JSON type: a UUID, a string; null otherwise, or when absent. */
+private data class NamedTarget(
+    val organizationId: UUID?,
+    val cemeteryKey: String?,
+    val shortId: String?,
+) {
+    fun count(): Int = listOfNotNull(organizationId, cemeteryKey, shortId).size
 }

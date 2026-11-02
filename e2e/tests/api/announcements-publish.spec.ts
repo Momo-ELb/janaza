@@ -906,33 +906,65 @@ test.describe('Broadcast off (ADR 0004, point 1; C3)', () => {
   });
 });
 
-// Defects found by these tests and reported to the lead. Each test is marked to fail until the backend fixes it: once
-// it passes, Playwright reports it, and test.fail() goes.
-test.describe('Defects reported with the M2-17 e2e (expected to fail until fixed)', () => {
+// Defects found by these tests, reported to the lead and fixed in the backend: each test stays as a regression test.
+test.describe('Defects reported with the M2-17 e2e (fixed)', () => {
   test('D-S3-2 reports a field of the wrong JSON type with the other errors of the body (M2-17, section 5.1)', async ({
     request,
     portal,
     db,
   }) => {
-    test.fail(
-      true,
-      'D-S3-2: a field of the wrong JSON type (prayerDate as a number) is the only error reported, as D4 was for ' +
-        'reports: the closed fields and the name without consent are not',
-    );
     const mosque = await portal.mosque();
     const publisher = await portal.seedPublisher(mosque, { trusted: true });
+    const deceasedName = fictitiousName();
 
     const response = await request.post(PUBLISHER_ANNOUNCEMENTS, {
       headers: publisher.headers,
-      data: announcementBody(mosque.id, { prayerDate: 20261103, gender: 'OTHER', deceasedName: fictitiousName() }),
+      data: announcementBody(mosque.id, { prayerDate: 20261103, gender: 'OTHER', deceasedName }),
     });
 
-    const problem = await expectProblem(response, {
-      status: 400,
-      type: '/problems/invalid-parameter',
-      title: 'Invalid parameter',
-    });
-    expect(await announcementCount(db, mosque.id)).toBe(0);
-    expect(problem.errors?.map((error) => error.parameter)).toEqual(['prayerDate', 'gender', 'deceasedName']);
+    await expectRefused(
+      response,
+      [
+        { parameter: 'prayerDate', message: 'must be a date, YYYY-MM-DD' },
+        { parameter: 'gender', message: 'must be one of MALE, FEMALE' },
+        { parameter: 'deceasedName', message: 'requires consentName' },
+      ],
+      { db, mosqueId: mosque.id, sent: [DECEASED_NAME_MARKER.trim(), '20261103', 'OTHER'] },
+    );
+  });
+
+  test('D-S3-2 reports each field of the wrong JSON type on its own name, with the other errors, never quoting it', async ({
+    request,
+    portal,
+    db,
+  }) => {
+    const mosque = await portal.mosque();
+    const publisher = await portal.seedPublisher(mosque, { trusted: true });
+    const cases: { field: string; value: unknown; message: string }[] = [
+      { field: 'mosqueId', value: true, message: 'invalid value' },
+      { field: 'prayerDate', value: 20261103, message: 'must be a date, YYYY-MM-DD' },
+      { field: 'estimatedTime', value: 1330, message: 'must be HH:MM' },
+      { field: 'ceremonyLanguage', value: 1, message: 'must be an ISO 639-1 code in lower case' },
+      { field: 'consentName', value: 'true', message: 'must be true or false' },
+    ];
+
+    for (const { field, value, message } of cases) {
+      await test.step(`${field}: ${JSON.stringify(value)}`, async () => {
+        const response = await request.post(PUBLISHER_ANNOUNCEMENTS, {
+          headers: publisher.headers,
+          data: announcementBody(mosque.id, { [field]: value, gender: 'OTHER' }),
+        });
+
+        const fieldError = { parameter: field, message };
+        const genderError = { parameter: 'gender', message: 'must be one of MALE, FEMALE' };
+        // The errors in the order of the fields of the body: gender comes after the time and before the language.
+        const genderFirst = ['ceremonyLanguage', 'consentName'].includes(field);
+        await expectRefused(response, genderFirst ? [genderError, fieldError] : [fieldError, genderError], {
+          db,
+          mosqueId: mosque.id,
+          sent: ['OTHER'],
+        });
+      });
+    }
   });
 });

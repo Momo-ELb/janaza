@@ -35,4 +35,5 @@ enum class RetentionCounter(
     PUBLISHERS_PURGED("publishersPurged"),
     PUBLISHERS_DELETED("publishersDeleted"),
     AUDIT_DELETED("auditDeleted"),
+    NOTIFICATIONS_DELETED("notificationsDeleted"),
 }

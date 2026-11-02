@@ -1,6 +1,7 @@
 package be.mazipro.janaza.account
 
 import be.mazipro.janaza.api.ParameterError
+import be.mazipro.janaza.api.textOrNull
 import be.mazipro.janaza.api.unknownPropertyErrors
 import be.mazipro.janaza.publisher.AccountPublisher
 import be.mazipro.janaza.publisher.FICTITIOUS_CODE
@@ -57,7 +58,7 @@ data class InvitationRequest(
     // Functions, not properties: the OpenAPI document and Jackson see the fields of the body only.
 
     /** The code as typed, or null when the body holds no text there. */
-    fun typedCode(): String? = code?.takeIf { it.isString }?.asString()
+    fun typedCode(): String? = code.textOrNull()
 
     fun propertyErrors(): List<ParameterError> = unknownPropertyErrors(unknownProperties.keys)
 

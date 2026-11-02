@@ -339,6 +339,32 @@ test.describe('POST /api/v1/reports (M2-14, B6)', () => {
       errors: [{ parameter: 'comment', message: 'invalid value' }],
     },
     {
+      // D-S3-2 of the sprint 3 e2e run: a field of the wrong JSON type no longer hides the other errors of the body.
+      name: 'targets and a comment of the wrong JSON type, with the other errors of the body',
+      body: ({ shortId }) => ({
+        organizationId: 42,
+        announcementShortId: [shortId],
+        type: 'SPAM',
+        comment: { text: comment() },
+      }),
+      errors: [
+        TARGET,
+        { parameter: 'organizationId', message: 'invalid value' },
+        { parameter: 'announcementShortId', message: 'invalid value' },
+        { parameter: 'type', message: TYPES },
+        { parameter: 'comment', message: 'invalid value' },
+      ],
+    },
+    {
+      name: 'a cemetery key of the wrong JSON type, with the other errors of the body',
+      body: () => ({ cemeteryKey: true, type: 'OTHER', comment: `${comment()} ${'x'.repeat(500)}`, email: 'x' }),
+      errors: [
+        { parameter: 'email', message: 'unknown property' },
+        { parameter: 'cemeteryKey', message: 'invalid value' },
+        { parameter: 'comment', message: 'must be at most 500 characters' },
+      ],
+    },
+    {
       name: 'several independent errors',
       body: ({ organizationId }) => ({
         organizationId,

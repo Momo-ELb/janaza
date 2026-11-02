@@ -17,10 +17,10 @@ class ReportRequestTest {
         val organization = UUID.fromString("0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f")
         val request =
             ReportRequest(
-                organizationId = organization,
-                announcementShortId = SHORT_ID,
+                organizationId = json("\"$organization\""),
+                announcementShortId = json("\"$SHORT_ID\""),
                 type = json("\"WRONG_INFO\""),
-                comment = "$SECRET Fictif Testeur",
+                comment = json("\"$SECRET Fictif Testeur\""),
             )
 
         val printed = request.toString()
@@ -35,6 +35,60 @@ class ReportRequestTest {
         assertEquals(
             "ReportRequest(organizationId=null, cemeteryKey=null, announcementShortId=null, type=null, comment=null)",
             ReportRequest().toString(),
+        )
+    }
+
+    @Test
+    fun `D-S3-2 S2 toString prints a target only when it is a UUID or a cemetery key, never another value`() {
+        listOf("\"$SECRET\"", "{\"$SECRET\": 1}", "[\"$SECRET\"]", "42", "true").forEach { value ->
+            val printed = ReportRequest(organizationId = json(value), cemeteryKey = json(value), comment = json(value)).toString()
+
+            assertFalse(SECRET in printed, printed)
+            assertEquals(
+                "ReportRequest(organizationId=<redacted>, cemeteryKey=<redacted>, announcementShortId=null, type=null, " +
+                    "comment=<redacted>)",
+                printed,
+            )
+        }
+        assertTrue("cemeteryKey=cimetiere-fictif-1," in ReportRequest(cemeteryKey = json("\"cimetiere-fictif-1\"")).toString())
+        assertTrue("cemeteryKey=null," in ReportRequest(cemeteryKey = json("null")).toString())
+    }
+
+    @Test
+    fun `D-S3-2 reports each target and the comment of another JSON type with the other errors, never quoting them`() {
+        val errors =
+            ReportRequest(
+                organizationId = json("42"),
+                cemeteryKey = json("[\"$SECRET\"]"),
+                announcementShortId = json("{}"),
+                type = json("\"SPAM\""),
+                comment = json("true"),
+            ).formatErrors()
+
+        assertEquals(
+            listOf(
+                ParameterError("target", "exactly one of organizationId, cemeteryKey and announcementShortId is required"),
+                ParameterError("organizationId", "invalid value"),
+                ParameterError("cemeteryKey", "invalid value"),
+                ParameterError("announcementShortId", "invalid value"),
+                ParameterError("type", "must be one of ${ReportType.entries.joinToString()}"),
+                ParameterError("comment", "invalid value"),
+            ),
+            errors,
+        )
+        // A JSON null is no value: no target, no comment.
+        assertEquals(
+            listOf(ParameterError("target", "exactly one of organizationId, cemeteryKey and announcementShortId is required")),
+            ReportRequest(organizationId = json("null"), type = json("\"OTHER\""), comment = json("null")).formatErrors(),
+        )
+        assertEquals(
+            emptyList(),
+            ReportRequest(organizationId = json("\"0192f0c4-7d1e-7c3a-9b2e-5a1f3c4d5e6f\""), type = json("\"OTHER\"")).formatErrors(),
+        )
+        assertEquals(
+            listOf(ParameterError("organizationId", "invalid value")),
+            ReportRequest(organizationId = json("\"1-1-1-1-1\""), type = json("\"OTHER\"")).formatErrors(),
+            "a UUID in its canonical form only",
         )
     }
 

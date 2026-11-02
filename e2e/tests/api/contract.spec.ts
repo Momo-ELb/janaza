@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { Pool } from 'pg';
 
-import { bearer, ME } from '../../support/auth';
+import { bearer, ME, NO_STORE } from '../../support/auth';
 import { checklist, CHECKLISTS, type Checklists, TEST_REGION } from '../../support/checklists';
 import { CEMETERIES, COMMUNES, ORGANIZATIONS } from '../../support/content-api';
 import { E2E_COMMENT_MARKER, makeAdmin, markTestAnnouncement } from '../../support/db';
@@ -160,6 +160,7 @@ async function withdrawnAnnouncement(context: Context): Promise<{ id: string; us
 const ADMIN_ANNOUNCEMENTS = '/api/v1/admin/announcements';
 const INTERNAL_WITHDRAWALS = '/api/v1/internal/withdrawals';
 const INTERNAL_PREVIEW = `${INTERNAL_WITHDRAWALS}/preview`;
+const TEST_CLOCK = '/api/v1/internal/test-clock';
 
 /** The header of the internal routes, read by the public pages only (M2-19). */
 function internal(): Record<string, string> {
@@ -617,11 +618,49 @@ test.describe('OpenAPI contract (/v3/api-docs)', () => {
 
   // The driven clock of the e2e stack (GET and PUT /api/v1/internal/test-clock, M2-20 spec, section 8) is @Hidden: it
   // exists in the e2e environment only and gets no recipe. Its behaviour is checked by the backend's TestClockTests and
-  // used by the time scenarios of M2-23.
+  // TestClockRouteTests, its guard below, and it is used by the time scenarios of M2-23.
   test('hides the driven clock of the e2e stack', async ({ request }) => {
     const paths = operationsOf(await fetchOpenApi(request)).map((documentedOperation) => documentedOperation.path);
 
-    expect(paths).not.toContain('/api/v1/internal/test-clock');
+    expect(paths).not.toContain(TEST_CLOCK);
+  });
+
+  // Privacy review of the sprint 3 specs, P5: an internal route, guarded by the internal token like the documented ones.
+  // The PUTs set the offset it already has (0): refused, they must move nothing anyway.
+  test('guards the driven clock with the internal token: without it, the 404 of an unknown route', async ({
+    request,
+    users,
+  }) => {
+    const firebase = bearer(await users.token());
+    const unknown = await request.get('/api/v1/no-such-route', { headers: firebase });
+    const reference = { ...((await unknown.json()) as Record<string, unknown>), instance: TEST_CLOCK };
+    const wrong = { 'x-janaza-internal-token': `${internalToken()}x` };
+    const refused: [string, () => Promise<APIResponse>][] = [
+      ['GET without the internal token', () => request.get(TEST_CLOCK)],
+      ['GET with a wrong internal token', () => request.get(TEST_CLOCK, { headers: wrong })],
+      ['GET with a Firebase ID token only', () => request.get(TEST_CLOCK, { headers: firebase })],
+      ['PUT without the internal token', () => request.put(TEST_CLOCK, { data: { offsetSeconds: 0 } })],
+      [
+        'PUT with a wrong internal token',
+        () => request.put(TEST_CLOCK, { headers: wrong, data: { offsetSeconds: 0 } }),
+      ],
+    ];
+
+    for (const [name, send] of refused) {
+      await test.step(name, async () => {
+        const response = await send();
+
+        expect(response.status(), await response.text()).toBe(404);
+        expect(response.headers()['content-type']).toBe(unknown.headers()['content-type']);
+        expect(response.headers()['www-authenticate']).toBeUndefined();
+        expect(response.headers()).toMatchObject(NO_STORE);
+        expect(await response.json()).toEqual(reference);
+      });
+    }
+
+    const read = await request.get(TEST_CLOCK, { headers: internal() });
+    expect(read.status(), await read.text()).toBe(200);
+    expect(Object.keys((await read.json()) as object).sort()).toEqual(['now', 'offsetSeconds']);
   });
 
   test('documents no security requirement on the public operations', async ({ request }) => {

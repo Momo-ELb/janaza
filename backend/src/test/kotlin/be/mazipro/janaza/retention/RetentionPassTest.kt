@@ -50,7 +50,7 @@ class RetentionPassTest {
         assertTrue(
             pass.startsWith(
                 "retention.pass namesEnded=3 expired=0 privateLogDeleted=0 reportCommentsPurged=3 reportsDeleted=0 publishersPurged=0 " +
-                    "publishersDeleted=0 auditDeleted=2 skipped=3 failedSteps=1 durationMs=",
+                    "publishersDeleted=0 auditDeleted=2 notificationsDeleted=0 skipped=3 failedSteps=1 durationMs=",
             ),
             pass,
         )
