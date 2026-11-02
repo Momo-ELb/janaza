@@ -103,11 +103,15 @@ class DenyByDefaultTests
                 status { isOk() }
                 header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
             }
-            // The public feed and the internal page do not exist yet (M2-21), and the internal routes answer 404 without the
-            // internal token (M2-19): their 404 is already no-store.
-            listOf("/api/v1/announcements", "/api/v1/internal/announcements/Fictif0Sid").forEach { path ->
+            // The public feed and the internal page (M2-21), their errors included: the feed without a criterion of place, and
+            // the internal page without the internal token (M2-19).
+            listOf(
+                "/api/v1/announcements?commune=21004" to 200,
+                "/api/v1/announcements" to 400,
+                "/api/v1/internal/announcements/Fictif0Sid" to 404,
+            ).forEach { (path, expected) ->
                 mockMvc.get(path).andExpect {
-                    status { isNotFound() }
+                    status { isEqualTo(expected) }
                     header { string(HttpHeaders.CACHE_CONTROL, NO_STORE) }
                 }
             }
@@ -181,7 +185,8 @@ class DenyByDefaultTests
                     // An anonymous report stays possible: here refused for its missing target, never for its token.
                     arguments(HttpMethod.POST, "/api/v1/reports", 400),
                     arguments(HttpMethod.GET, "/api/v1/reports", 405),
-                    arguments(HttpMethod.GET, "/api/v1/announcements", 404),
+                    // The public feed: here refused for its missing criterion of place, never for its token (M2-21).
+                    arguments(HttpMethod.GET, "/api/v1/announcements", 400),
                     arguments(HttpMethod.GET, "/api/v1/internal/announcements/Fictif0Sid", 404),
                     arguments(HttpMethod.GET, "/v3/api-docs", 200),
                     arguments(HttpMethod.GET, "/swagger-ui.html", 302),

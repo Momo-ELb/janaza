@@ -3,6 +3,8 @@ package be.mazipro.janaza.announcement
 import be.mazipro.janaza.account.AccountWebConfiguration
 import be.mazipro.janaza.announcement.rules.AnnouncementCorrections
 import be.mazipro.janaza.announcement.rules.AnnouncementPatch
+import be.mazipro.janaza.announcement.rules.AnnouncementViews
+import be.mazipro.janaza.announcement.view.AdminAnnouncementView
 import be.mazipro.janaza.announcement.view.PublisherAnnouncementView
 import be.mazipro.janaza.announcement.view.WithdrawalLink
 import be.mazipro.janaza.api.BEARER_AUTH
@@ -126,7 +128,8 @@ class PublisherAnnouncementChangeController(
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
         @BodyDocumentation(content = [Content(schema = Schema(implementation = AnnouncementPatchDocument::class))])
         @RequestBody body: ObjectNode,
-    ): PublisherAnnouncementView = service.correct(Requester.Publisher(uid), id, AnnouncementPatch.parse(body))
+    ): PublisherAnnouncementView =
+        service.correct(Requester.Publisher(uid), id, AnnouncementPatch.parse(body), AnnouncementViews::forPublisher)
 
     @Operation(summary = ANONYMISATION_SUMMARY, description = ANONYMISATION_DESCRIPTION)
     @ApiResponse(
@@ -139,7 +142,7 @@ class PublisherAnnouncementChangeController(
     fun anonymise(
         @AuthenticationPrincipal uid: FirebaseUid,
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
-    ): PublisherAnnouncementView = service.anonymise(Requester.Publisher(uid), id)
+    ): PublisherAnnouncementView = service.anonymise(Requester.Publisher(uid), id, AnnouncementViews::forPublisher)
 
     @Operation(summary = WITHDRAWAL_SUMMARY, description = WITHDRAWAL_DESCRIPTION)
     @ApiResponse(
@@ -152,7 +155,7 @@ class PublisherAnnouncementChangeController(
     fun withdraw(
         @AuthenticationPrincipal uid: FirebaseUid,
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
-    ): PublisherAnnouncementView = service.withdraw(Requester.Publisher(uid), id)
+    ): PublisherAnnouncementView = service.withdraw(Requester.Publisher(uid), id, AnnouncementViews::forPublisher)
 
     @Operation(
         summary = "Issue a new withdrawal link",
@@ -234,7 +237,7 @@ class AdminAnnouncementController(
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
         @BodyDocumentation(content = [Content(schema = Schema(implementation = AnnouncementPatchDocument::class))])
         @RequestBody body: ObjectNode,
-    ): PublisherAnnouncementView = service.correct(Requester.Team(uid), id, AnnouncementPatch.parse(body))
+    ): AdminAnnouncementView = service.correct(Requester.Team(uid), id, AnnouncementPatch.parse(body), AnnouncementViews::forAdmin)
 
     @Operation(summary = ANONYMISATION_SUMMARY, description = "$ANONYMISATION_DESCRIPTION The organization is told.")
     @ApiResponse(
@@ -247,7 +250,7 @@ class AdminAnnouncementController(
     fun anonymise(
         @AuthenticationPrincipal uid: FirebaseUid,
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
-    ): PublisherAnnouncementView = service.anonymise(Requester.Team(uid), id)
+    ): AdminAnnouncementView = service.anonymise(Requester.Team(uid), id, AnnouncementViews::forAdmin)
 
     @Operation(summary = WITHDRAWAL_SUMMARY, description = "$WITHDRAWAL_DESCRIPTION The organization is told.")
     @ApiResponse(
@@ -260,5 +263,5 @@ class AdminAnnouncementController(
     fun withdraw(
         @AuthenticationPrincipal uid: FirebaseUid,
         @Parameter(description = ANNOUNCEMENT_ID) @PathVariable id: UUID,
-    ): PublisherAnnouncementView = service.withdraw(Requester.Team(uid), id)
+    ): AdminAnnouncementView = service.withdraw(Requester.Team(uid), id, AnnouncementViews::forAdmin)
 }

@@ -5,7 +5,9 @@ import be.mazipro.janaza.announcement.BurialKind
 import be.mazipro.janaza.announcement.Gender
 import be.mazipro.janaza.announcement.Prayer
 import be.mazipro.janaza.announcement.WithdrawnBy
+import be.mazipro.janaza.api.CursorPagination
 import be.mazipro.janaza.content.Location
+import be.mazipro.janaza.directory.CommuneRef
 import be.mazipro.janaza.publisher.PublisherOrganization
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
@@ -107,6 +109,124 @@ data class PublishedAnnouncement(
 ) {
     override fun toString(): String = "PublishedAnnouncement(announcement=$announcement, publicUrl=<redacted>, withdrawalUrl=<redacted>)"
 }
+
+/** Response of GET /api/v1/publisher/announcements: the private log of the organizations of the account (C5). */
+data class PublisherAnnouncementPage(
+    val data: List<PublisherAnnouncementView>,
+    val pagination: CursorPagination,
+)
+
+@Schema(description = "An announcement as the team sees it: the view of its publisher, and the publisher row that published it")
+data class AdminAnnouncementView(
+    val id: UUID,
+    @Schema(description = "The id of the short link of the public page (ADR 0005)", example = "AbCdEfGhIj")
+    val shortId: String,
+    val status: AnnouncementStatus,
+    @Schema(description = "The mosque or the funeral home that published it")
+    val organization: PublisherOrganization,
+    @Schema(description = "The publisher row that published it; null once that row is deleted, 12 months after its purge")
+    val publisherId: UUID?,
+    val mosque: AnnouncementMosque,
+    @Schema(description = "Date of the prayer in Brussels")
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    @Schema(description = ESTIMATED_TIME_DESCRIPTION, example = "13:30")
+    val estimatedTime: String?,
+    @Schema(description = "Chooses the anonymous formula; null once the announcement is purged")
+    val gender: Gender?,
+    val burial: BurialView,
+    @Schema(description = "ISO 639-1 code in lower case; null when not given or once purged", example = "ar")
+    val ceremonyLanguage: String?,
+    @Schema(description = "The consent box was ticked when it was published (C2)")
+    val consentName: Boolean,
+    @Schema(description = DECEASED_NAME_DESCRIPTION, example = "Fictif Exemple")
+    val deceasedName: String?,
+    @Schema(description = NAME_VISIBLE_UNTIL_DESCRIPTION)
+    val nameVisibleUntil: Instant,
+    @Schema(description = EXPIRES_AT_DESCRIPTION)
+    val expiresAt: Instant,
+    val createdAt: Instant,
+    val publishedAt: Instant?,
+    val correctedAt: Instant?,
+    @Schema(
+        description =
+            "When the team reviewed it after its publication (E1); null before, and again after a new spelling of the name",
+    )
+    val reviewedAt: Instant?,
+    val withdrawnAt: Instant?,
+    val withdrawnBy: WithdrawnBy?,
+) {
+    override fun toString(): String =
+        "AdminAnnouncementView(id=$id, status=$status, organization=${organization.id}, prayerDate=$prayerDate, " +
+            "deceasedName=${redacted(deceasedName)})"
+}
+
+/** Response of GET /api/v1/admin/announcements. */
+data class AdminAnnouncementPage(
+    val data: List<AdminAnnouncementView>,
+    val pagination: CursorPagination,
+)
+
+@Schema(
+    description =
+        "An announcement as a report or a notification names it (M2-21 spec, sections 7 and 8): never the name. Open the " +
+            "announcement for the rest.",
+)
+data class AnnouncementSummary(
+    val id: UUID,
+    @Schema(description = "The id of the short link of the public page (ADR 0005)", example = "AbCdEfGhIj")
+    val shortId: String,
+    val mosque: NotificationMosque,
+    @Schema(description = "Date of the prayer in Brussels")
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    val status: AnnouncementStatus,
+) {
+    override fun toString(): String = "AnnouncementSummary(id=$id, status=$status, prayerDate=$prayerDate)"
+}
+
+@Schema(
+    description =
+        "The mosque of the prayer in the public feed, an organization of the public directory: its id names the mosque, " +
+            "never the announcement",
+)
+data class PublicMosque(
+    val id: UUID,
+    @Schema(example = "Mosquée Fictif Exemple")
+    val name: String,
+    @Schema(example = "Rue Fictive 1, 1000 Bruxelles")
+    val address: String,
+    @Schema(description = "The commune of the mosque; null when the directory has none")
+    val commune: CommuneRef?,
+    val location: Location,
+)
+
+@Schema(
+    description =
+        "An announcement of the public feed (C3; ADR 0003, point 4): the formula of gender, the mosque, the date, the prayer " +
+            "and the estimated time, nothing else. Never the name, the short id, the publisher, an id of the announcement " +
+            "nor a time of creation or publication (privacy review of the sprint 3 specs, P1).",
+)
+data class PublicAnnouncementItem(
+    @Schema(description = "Chooses the anonymous formula, which the client writes in its language")
+    val gender: Gender,
+    val mosque: PublicMosque,
+    @Schema(description = "Date of the prayer in Brussels: today or later")
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    @Schema(description = ESTIMATED_TIME_DESCRIPTION, example = "13:30")
+    val estimatedTime: String?,
+    @Schema(description = EXPIRES_AT_DESCRIPTION)
+    val expiresAt: Instant,
+    @Schema(description = "Distance in metres from lat/lon to the mosque; null outside a search by position")
+    val distanceM: Double?,
+)
+
+/** Response of GET /api/v1/announcements. */
+data class PublicAnnouncementPage(
+    val data: List<PublicAnnouncementItem>,
+    val pagination: CursorPagination,
+)
 
 @Schema(description = "The mosque of the prayer, with its position")
 data class PageMosque(

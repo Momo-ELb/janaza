@@ -87,6 +87,21 @@ class OpenApiDocumentTests
                     "POST /api/v1/admin/announcements/{id}/withdrawal",
                     "POST /api/v1/internal/withdrawals/preview",
                     "POST /api/v1/internal/withdrawals",
+                    // M2-21
+                    "GET /api/v1/announcements",
+                    "GET /api/v1/internal/announcements/{shortId}",
+                    "GET /api/v1/publisher/announcements",
+                    "GET /api/v1/publisher/announcements/{id}",
+                    "GET /api/v1/admin/announcements",
+                    "GET /api/v1/admin/announcements/{id}",
+                    "POST /api/v1/admin/announcements/{id}/review",
+                    "GET /api/v1/admin/reports",
+                    "POST /api/v1/admin/reports/{id}/decision",
+                    "DELETE /api/v1/admin/reports/{id}/comment",
+                    "GET /api/v1/admin/notifications",
+                    "POST /api/v1/admin/notifications/{id}/read",
+                    "GET /api/v1/publisher/notifications",
+                    "POST /api/v1/publisher/notifications/{id}/read",
                 ),
                 mapped,
             )
@@ -123,7 +138,7 @@ class OpenApiDocumentTests
                 // Parameters and bodies can be refused, a named resource can be missing, an account operation needs a token.
                 val errors =
                     buildList {
-                        if (operation.has("parameters") || operation.has("requestBody")) add("400")
+                        if ((operation.has("parameters") || operation.has("requestBody")) && key !in NOT_FOUND_WHEN_MALFORMED) add("400")
                         if ("{" in key && !key.startsWith("DELETE ")) add("404")
                         if (needsToken(key)) addAll(listOf("401", "503"))
                         if (needsRole(key)) add("403")
@@ -246,12 +261,14 @@ class OpenApiDocumentTests
         @Test
         fun `M2-18 M2-19 documents the anonymisation, the withdrawals, the link and the internal routes`() {
             listOf("anonymisation", "withdrawal").forEach { action ->
-                listOf("publisher", "admin").forEach { side ->
+                // M2-21: the team gets its own view.
+                mapOf("publisher" to "PublisherAnnouncementView", "admin" to "AdminAnnouncementView").forEach { (side, view) ->
                     val operation = operation("POST /api/v1/$side/announcements/{id}/$action")
-                    assertEquals("PublisherAnnouncementView", successSchema(operation, "200"), "$side $action")
+                    assertEquals(view, successSchema(operation, "200"), "$side $action")
                     assertEquals("#/components/schemas/Problem", problemSchema(operation, "409"), "$side $action")
                 }
             }
+            assertEquals("AdminAnnouncementView", successSchema(operation("PATCH /api/v1/admin/announcements/{id}"), "200"))
             assertEquals("WithdrawalLink", successSchema(operation("POST /api/v1/publisher/announcements/{id}/withdrawal-link"), "200"))
             val preview = operation("POST /api/v1/internal/withdrawals/preview")
             assertEquals("WithdrawalPreview", successSchema(preview, "200"))
@@ -271,6 +288,116 @@ class OpenApiDocumentTests
             val token = document["components"]["schemas"]["WithdrawalTokenRequest"]
             assertEquals(listOf("token"), token["required"].values().map { it.asString() })
             assertEquals("string", typeOf(token["properties"]["token"]))
+        }
+
+        @Test
+        fun `C3 N5 P1 no schema reachable without an account holds a name, a short id, a publisher nor a time of creation`() {
+            val open = operations().filter { (_, operation) -> !operation.has("security") }
+            assertTrue(open.any { it.first == "GET /api/v1/announcements" })
+
+            val reachable = open.flatMap { (_, operation) -> references(operation) }.toSet().let(::closure)
+            val found =
+                reachable.flatMap { name ->
+                    document["components"]["schemas"][name].path("properties").propertyNames().map { "$name.$it" }
+                }
+            val leaks = found.filter { it.substringAfter('.') in PRIVATE_PROPERTIES } - ALLOWED_PRIVATE_PROPERTIES
+
+            assertTrue("PublicAnnouncementItem" in reachable, "$reachable")
+            assertEquals(emptyList(), leaks)
+        }
+
+        @Test
+        fun `C3 P1 documents the item of the public feed with exactly its formula, and an encrypted cursor`() {
+            val operation = operation("GET /api/v1/announcements")
+            assertEquals("PublicAnnouncementPage", successSchema(operation, "200"))
+            assertTrue(operation["responses"]["200"]["headers"].has("Cache-Control"))
+            assertEquals("#/components/schemas/Problem", problemSchema(operation, "400"))
+            assertEquals(
+                setOf("commune", "lat", "lon", "radiusKm", "organizationId", "limit", "cursor"),
+                operation["parameters"].values().map { it["name"].asString() }.toSet(),
+            )
+            assertTrue("restart" in operation["parameters"].values().single { it["name"].asString() == "cursor" }["description"].asString())
+            val schemas = document["components"]["schemas"]
+            assertEquals(
+                setOf("gender", "mosque", "prayerDate", "prayer", "estimatedTime", "expiresAt", "distanceM"),
+                schemas["PublicAnnouncementItem"]["properties"].propertyNames().toSet(),
+            )
+            assertEquals(
+                setOf("id", "name", "address", "commune", "location"),
+                schemas["PublicMosque"]["properties"].propertyNames().toSet(),
+            )
+        }
+
+        @Test
+        fun `M2-21 documents the page, the private log, the moderation, the reports and the notifications`() {
+            val page = operation("GET /api/v1/internal/announcements/{shortId}")
+            assertEquals("AnnouncementPageView", successSchema(page, "200"))
+            assertEquals(setOf("200", "404", "410"), page["responses"].propertyNames().toSet())
+            assertTrue("/problems/gone" in page["responses"]["410"]["description"].asString())
+            assertEquals("PublisherAnnouncementPage", successSchema(operation("GET /api/v1/publisher/announcements"), "200"))
+            assertEquals("PublisherAnnouncementView", successSchema(operation("GET /api/v1/publisher/announcements/{id}"), "200"))
+            assertEquals("AdminAnnouncementPage", successSchema(operation("GET /api/v1/admin/announcements"), "200"))
+            assertEquals("AdminAnnouncementView", successSchema(operation("GET /api/v1/admin/announcements/{id}"), "200"))
+            val review = operation("POST /api/v1/admin/announcements/{id}/review")
+            assertEquals("AdminAnnouncementView", successSchema(review, "200"))
+            assertEquals("#/components/schemas/Problem", problemSchema(review, "409"))
+            // Never a search by name (ADR 0003, pre-mortem 2).
+            val filters = operation("GET /api/v1/admin/announcements")["parameters"].values().map { it["name"].asString() }.toSet()
+            assertEquals(setOf("reviewed", "status", "shortId", "mosqueId", "prayerDate", "limit", "cursor"), filters)
+            val admin = document["components"]["schemas"]["AdminAnnouncementView"]["properties"].propertyNames().toSet()
+            val publisher = document["components"]["schemas"]["PublisherAnnouncementView"]["properties"].propertyNames().toSet()
+            assertEquals(publisher + "publisherId", admin)
+            assertFalse("withdrawalUrl" in publisher)
+
+            assertEquals("AdminReportPage", successSchema(operation("GET /api/v1/admin/reports"), "200"))
+            val decision = operation("POST /api/v1/admin/reports/{id}/decision")
+            assertEquals("AdminReportView", successSchema(decision, "200"))
+            listOf(
+                "400",
+                "404",
+                "409",
+                "413",
+                "415",
+            ).forEach { assertEquals("#/components/schemas/Problem", problemSchema(decision, it), it) }
+            val body = document["components"]["schemas"]["ReportDecisionRequest"]
+            assertFalse(body["additionalProperties"].asBoolean())
+            assertEquals(listOf("status"), body["required"].values().map { it.asString() })
+            assertEquals(listOf("ACCEPTED", "REJECTED"), enumOf(body["properties"]["status"]))
+            assertTrue(operation("DELETE /api/v1/admin/reports/{id}/comment")["responses"].has("204"))
+            assertEquals(
+                setOf("id", "shortId", "mosque", "prayerDate", "prayer", "status"),
+                document["components"]["schemas"]["AnnouncementSummary"]["properties"].propertyNames().toSet(),
+            )
+
+            assertEquals("TeamNotificationPage", successSchema(operation("GET /api/v1/admin/notifications"), "200"))
+            assertEquals("NotificationPage", successSchema(operation("GET /api/v1/publisher/notifications"), "200"))
+            listOf("admin", "publisher").forEach { side ->
+                assertTrue(operation("POST /api/v1/$side/notifications/{id}/read")["responses"].has("204"), side)
+            }
+            // Identifiers only: never a free text.
+            assertEquals(
+                setOf("id", "kind", "createdAt", "readAt", "announcement", "reportId"),
+                document["components"]["schemas"]["TeamNotificationView"]["properties"].propertyNames().toSet(),
+            )
+            assertEquals(
+                setOf("id", "kind", "createdAt", "readAt", "announcement"),
+                document["components"]["schemas"]["NotificationView"]["properties"].propertyNames().toSet(),
+            )
+        }
+
+        /** The names of the schemas an operation refers to directly, in its parameters, its body and its responses. */
+        private fun references(operation: JsonNode): Set<String> =
+            Regex("#/components/schemas/([A-Za-z0-9_]+)").findAll(operation.toString()).map { it.groupValues[1] }.toSet()
+
+        /** [names] and every schema they refer to, transitively. */
+        private fun closure(names: Set<String>): Set<String> {
+            val seen = names.toMutableSet()
+            var frontier = names
+            while (frontier.isNotEmpty()) {
+                frontier = frontier.flatMap { references(document["components"]["schemas"][it]) }.toSet() - seen
+                seen += frontier
+            }
+            return seen
         }
 
         private fun successSchema(
@@ -520,5 +647,23 @@ class OpenApiDocumentTests
         private companion object {
             /** The routes of the content, read only (ADR 0006, point 7). */
             val CONTENT_PATHS = listOf("/api/v1/checklists", "/api/v1/cemeteries", "/api/v1/organizations", "/api/v1/communes")
+
+            /**
+             * The operations whose malformed parameter gets the 404 of an unknown one, never a 400: the page of an announcement
+             * (ADR 0005, point 3; M2-21 spec, section 4), so that nothing tells a malformed short id from an unknown one.
+             */
+            val NOT_FOUND_WHEN_MALFORMED = setOf("GET /api/v1/internal/announcements/{shortId}")
+
+            /**
+             * The properties no schema reachable without an account may have (P1; S10; M2-21 spec, section 10): the name, the
+             * short id, the publisher, and a time of creation or publication of an announcement, which its UUID v7 holds too.
+             */
+            val PRIVATE_PROPERTIES = setOf("deceasedName", "shortId", "publisherId", "createdAt", "publishedAt")
+
+            /**
+             * Properties of [PRIVATE_PROPERTIES] that a schema reachable without an account may still have, with the reason:
+             * the answer to an anonymous report gives its sender the time of its own report (M2-14), never an announcement's.
+             */
+            val ALLOWED_PRIVATE_PROPERTIES = setOf("Report.createdAt")
         }
     }

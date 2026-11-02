@@ -52,6 +52,14 @@ class NotFoundException(
     message: String,
 ) : RuntimeException(message)
 
+/**
+ * The resource existed and was withdrawn on purpose (ADR 0005, point 3: the page of a withdrawn announcement, until its
+ * end). [message] is the detail of the problem: a fixed text, never a value received.
+ */
+class GoneException(
+    message: String,
+) : RuntimeException(message)
+
 /** The request body is larger than the endpoint accepts. */
 class ContentTooLargeException(
     val maxBytes: Int,
@@ -131,6 +139,9 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(NotFoundException::class)
     fun handleNotFound(exception: NotFoundException): ProblemDetail = notFound(exception.message.orEmpty())
+
+    @ExceptionHandler(GoneException::class)
+    fun handleGone(exception: GoneException): ProblemDetail = problem(HttpStatus.GONE, GONE_TYPE, "Gone", exception.message.orEmpty())
 
     @ExceptionHandler(ContentTooLargeException::class)
     fun handleContentTooLarge(exception: ContentTooLargeException): ProblemDetail =
@@ -434,6 +445,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     companion object {
         val INVALID_PARAMETER_TYPE: URI = URI.create("/problems/invalid-parameter")
         val NOT_FOUND_TYPE: URI = URI.create("/problems/not-found")
+        val GONE_TYPE: URI = URI.create("/problems/gone")
         val CONTENT_TOO_LARGE_TYPE: URI = URI.create("/problems/content-too-large")
         val TOO_MANY_REQUESTS_TYPE: URI = URI.create("/problems/too-many-requests")
         val UNAUTHENTICATED_TYPE: URI = URI.create("/problems/unauthenticated")

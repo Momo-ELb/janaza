@@ -8,7 +8,6 @@ import be.mazipro.janaza.announcement.lifecycle.AnnouncementTransitions
 import be.mazipro.janaza.announcement.rules.AnnouncementPatch
 import be.mazipro.janaza.announcement.rules.AnnouncementViews
 import be.mazipro.janaza.announcement.rules.PublicationRules
-import be.mazipro.janaza.announcement.view.PublisherAnnouncementView
 import be.mazipro.janaza.announcement.view.WithdrawalLink
 import be.mazipro.janaza.api.ForbiddenException
 import be.mazipro.janaza.api.NotFoundException
@@ -55,24 +54,29 @@ class AnnouncementChangeService(
     private val deployment: Deployment,
     private val clock: Clock,
 ) {
-    /** Corrects or postpones the announcement [id] (C5): only what changes is written. */
+    /**
+     * Corrects or postpones the announcement [id] (C5): only what changes is written. The answer is built by [view], a
+     * function of [AnnouncementViews]: the publisher's view, or the team's (M2-21).
+     */
     @Transactional
-    fun correct(
+    fun <V> correct(
         requester: Requester,
         id: UUID,
         patch: AnnouncementPatch,
-    ): PublisherAnnouncementView {
+        view: (AnnouncementRecord, Instant) -> V,
+    ): V {
         val now = clock.instant()
         val record = transitions.correct(id, patch, actor(requester, id, now))
-        return AnnouncementViews.forPublisher(record, now)
+        return view(record, now)
     }
 
     /** Makes the announcement [id] anonymous; done by the team, its organization is told (section 8.3). */
     @Transactional
-    fun anonymise(
+    fun <V> anonymise(
         requester: Requester,
         id: UUID,
-    ): PublisherAnnouncementView {
+        view: (AnnouncementRecord, Instant) -> V,
+    ): V {
         val now = clock.instant()
         val result = transitions.anonymise(id, actor(requester, id, now))
         if (result.changed && requester is Requester.Team) {
@@ -84,15 +88,16 @@ class AnnouncementChangeService(
                 now,
             )
         }
-        return AnnouncementViews.forPublisher(result.record, now)
+        return view(result.record, now)
     }
 
     /** Withdraws the announcement [id], purged at once; done by the team, its organization is told (section 8.3). */
     @Transactional
-    fun withdraw(
+    fun <V> withdraw(
         requester: Requester,
         id: UUID,
-    ): PublisherAnnouncementView {
+        view: (AnnouncementRecord, Instant) -> V,
+    ): V {
         val now = clock.instant()
         val actor = actor(requester, id, now)
         val record =
@@ -109,7 +114,7 @@ class AnnouncementChangeService(
             } else {
                 transitions.withdraw(id, WithdrawnBy.PUBLISHER, actor)
             }
-        return AnnouncementViews.forPublisher(record, now)
+        return view(record, now)
     }
 
     /** A new withdrawal link for the family (C6; R7), shown once: the previous one no longer works. */

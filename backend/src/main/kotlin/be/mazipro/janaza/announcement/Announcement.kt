@@ -1,6 +1,7 @@
 package be.mazipro.janaza.announcement
 
 import be.mazipro.janaza.content.Location
+import be.mazipro.janaza.directory.CommuneRef
 import be.mazipro.janaza.publisher.PublisherOrganization
 import java.time.Instant
 import java.time.LocalDate
@@ -70,11 +71,12 @@ data class AnnouncementDraft(
             (if (deceasedName == null) "null" else "<redacted>") + ")"
 }
 
-/** The mosque of an announcement as the publisher sees it. */
+/** The mosque of an announcement as the publisher sees it, with its position for the public page (M2-21 spec, section 4). */
 data class AnnouncementMosqueRecord(
     val id: UUID,
     val name: String,
     val address: String,
+    val location: Location,
 )
 
 /**
@@ -112,4 +114,46 @@ data class AnnouncementRecord(
     override fun toString(): String =
         "AnnouncementRecord(id=$id, status=$status, organization=${organization.id}, prayerDate=$prayerDate, deceasedDisplay=" +
             (if (deceasedDisplay == null) "null" else "<redacted>") + ")"
+}
+
+/** The mosque of a prayer as the public feed shows it: an organization of the public directory (M2-21 spec, section 3). */
+data class PublicMosqueRecord(
+    val id: UUID,
+    val name: String,
+    val address: String,
+    val commune: CommuneRef?,
+    val location: Location,
+)
+
+/**
+ * A row of the public feed (C3; M2-21 spec, section 3), read without the name, the short id, the publisher or any time of
+ * creation or publication (privacy review of the sprint 3 specs, P1). [id] only orders the keyset of the feed: it goes
+ * into the encrypted cursor, never into a response. [distanceMeters] in a search by position only.
+ */
+data class PublicAnnouncementRow(
+    val id: UUID,
+    val status: AnnouncementStatus,
+    val mosque: PublicMosqueRecord,
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    val estimatedTime: LocalTime?,
+    val gender: Gender?,
+    val expiresAt: Instant,
+    val distanceMeters: Double?,
+)
+
+/**
+ * What the team's report queue and the internal notifications say of an announcement (M2-21 spec, sections 7 and 8): never
+ * its name. [toString] never shows the short id, which opens the page (ADR 0005).
+ */
+data class AnnouncementSummaryRecord(
+    val id: UUID,
+    val shortId: String,
+    val mosqueId: UUID,
+    val mosqueName: String,
+    val prayerDate: LocalDate,
+    val prayer: Prayer,
+    val status: AnnouncementStatus,
+) {
+    override fun toString(): String = "AnnouncementSummaryRecord(id=$id, status=$status, prayerDate=$prayerDate)"
 }

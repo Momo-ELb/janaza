@@ -354,7 +354,13 @@ class AnnouncementPatchTest {
                 status = AnnouncementStatus.PUBLISHED,
                 organization = PublisherOrganization(UUID.randomUUID(), PublisherOrganizationType.MOSQUE, "Fictif Mosquée"),
                 publisherId = UUID.randomUUID(),
-                mosque = AnnouncementMosqueRecord(UUID.randomUUID(), "Fictif Mosquée", "Rue Fictive 1, 1000 Bruxelles"),
+                mosque =
+                    AnnouncementMosqueRecord(
+                        UUID.randomUUID(),
+                        "Fictif Mosquée",
+                        "Rue Fictive 1, 1000 Bruxelles",
+                        Location(50.85, 4.35),
+                    ),
                 prayerDate = LocalDate.of(2026, 11, 2),
                 prayer = Prayer.DHUHR,
                 estimatedTime = LocalTime.of(13, 30),

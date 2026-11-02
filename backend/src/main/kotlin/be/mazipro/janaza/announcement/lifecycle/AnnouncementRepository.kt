@@ -54,14 +54,30 @@ data class ReportableAnnouncement(
 )
 
 /**
- * The only access to the announcement table (V10), used by [AnnouncementTransitions] only, and to the directory rows an
- * announcement refers to. Every instant comes from the injected clock: no query uses the database's now().
+ * The only writer of the announcement table (V10), used by [AnnouncementTransitions] only, and the reads of one row and of
+ * the directory rows an announcement refers to. The lists and the pages of M2-21 read the table through
+ * AnnouncementReadRepository and AnnouncementFeedRepository, with the columns of [RECORD_SELECT]. Every instant comes from
+ * the injected clock: no query uses the database's now().
  */
 @Repository
 @Suppress("TooManyFunctions") // The single access layer of the table: one function per query.
 class AnnouncementRepository(
     private val jdbc: JdbcClient,
 ) {
+    // M2-21: the review of the team (E1).
+
+    /** Records the team's review of the announcement [id] at [now] (E1; M2-21 spec, section 6). */
+    fun review(
+        id: UUID,
+        now: Instant,
+    ) {
+        jdbc
+            .sql("UPDATE announcement SET reviewed_at = :now WHERE id = :id")
+            .param("id", id)
+            .param("now", now.atOffset(ZoneOffset.UTC))
+            .update()
+    }
+
     // M2-18 and M2-19: the reads and the writes of the corrections, the anonymisation, the withdrawals, the withdrawal
     // link and the reports on an announcement. The rows are locked FOR UPDATE by the transition that writes them.
 
@@ -70,7 +86,7 @@ class AnnouncementRepository(
         jdbc
             .sql("$RECORD_SELECT WHERE a.id = :id FOR UPDATE OF a")
             .param("id", id)
-            .query { rs, _ -> record(rs) }
+            .query { rs, _ -> announcementRecord(rs) }
             .optional()
             .orElse(null)
 
@@ -79,7 +95,7 @@ class AnnouncementRepository(
         jdbc
             .sql("$RECORD_SELECT WHERE a.id = :id")
             .param("id", id)
-            .query { rs, _ -> record(rs) }
+            .query { rs, _ -> announcementRecord(rs) }
             .single()
 
     /** The organization that published the announcement [id] (immutable), if it exists: the scope of a publisher (P6). */
@@ -100,7 +116,7 @@ class AnnouncementRepository(
             .sql("$RECORD_SELECT WHERE a.withdrawal_token_hash = :tokenHash AND a.status = 'PUBLISHED' AND :now < a.expires_at")
             .param("tokenHash", tokenHash)
             .param("now", now.atOffset(ZoneOffset.UTC))
-            .query { rs, _ -> record(rs) }
+            .query { rs, _ -> announcementRecord(rs) }
             .optional()
             .orElse(null)
 
@@ -336,69 +352,11 @@ class AnnouncementRepository(
     /** The announcement [id], with the names of its organization, its mosque and its cemetery. */
     fun find(id: UUID): AnnouncementRecord? =
         jdbc
-            .sql(
-                """
-                SELECT a.id, a.short_id, a.status, a.organization_id, a.organization_type, o.name AS organization_name,
-                       a.publisher_id, a.mosque_id, m.name AS mosque_name, m.address AS mosque_address, a.prayer_date, a.prayer,
-                       a.estimated_time, a.gender, a.burial_kind, a.burial_cemetery_key, c.name AS cemetery_name,
-                       a.repatriation_country, a.ceremony_language, a.consent_name, a.consent_text_version, a.deceased_display,
-                       a.created_at, a.published_at, a.corrected_at, a.reviewed_at, a.withdrawn_at, a.withdrawn_by,
-                       a.name_expires_at, a.expires_at, a.purged_at
-                FROM announcement a
-                JOIN organization o ON o.id = a.organization_id
-                JOIN organization m ON m.id = a.mosque_id
-                LEFT JOIN cemetery c ON c.key = a.burial_cemetery_key
-                WHERE a.id = :id
-                """,
-            ).param("id", id)
-            .query { rs, _ -> record(rs) }
+            .sql("$RECORD_SELECT WHERE a.id = :id")
+            .param("id", id)
+            .query { rs, _ -> announcementRecord(rs) }
             .optional()
             .orElse(null)
-
-    private fun record(rs: ResultSet): AnnouncementRecord =
-        AnnouncementRecord(
-            id = rs.getObject("id", UUID::class.java),
-            shortId = rs.getString("short_id"),
-            status = AnnouncementStatus.valueOf(rs.getString("status")),
-            organization =
-                PublisherOrganization(
-                    id = rs.getObject("organization_id", UUID::class.java),
-                    type = PublisherOrganizationType.valueOf(rs.getString("organization_type")),
-                    name = rs.getString("organization_name"),
-                ),
-            publisherId = rs.getObject("publisher_id", UUID::class.java),
-            mosque =
-                AnnouncementMosqueRecord(
-                    id = rs.getObject("mosque_id", UUID::class.java),
-                    name = rs.getString("mosque_name"),
-                    address = rs.getString("mosque_address"),
-                ),
-            prayerDate = rs.getObject("prayer_date", LocalDate::class.java),
-            prayer = Prayer.valueOf(rs.getString("prayer")),
-            estimatedTime = rs.getObject("estimated_time", LocalTime::class.java),
-            // NULL once purged (announcement_purged_row).
-            gender = rs.getString("gender")?.let(Gender::valueOf),
-            burialKind = BurialKind.valueOf(rs.getString("burial_kind")),
-            cemetery = rs.getString("burial_cemetery_key")?.let { CemeteryReference(it, rs.getString("cemetery_name")) },
-            repatriationCountry = rs.getString("repatriation_country"),
-            ceremonyLanguage = rs.getString("ceremony_language"),
-            consentName = rs.getBoolean("consent_name"),
-            consentTextVersion = rs.getString("consent_text_version"),
-            deceasedDisplay = rs.getString("deceased_display"),
-            createdAt = rs.instant("created_at"),
-            publishedAt = rs.nullableInstant("published_at"),
-            correctedAt = rs.nullableInstant("corrected_at"),
-            reviewedAt = rs.nullableInstant("reviewed_at"),
-            withdrawnAt = rs.nullableInstant("withdrawn_at"),
-            withdrawnBy = rs.getString("withdrawn_by")?.let(WithdrawnBy::valueOf),
-            nameExpiresAt = rs.instant("name_expires_at"),
-            expiresAt = rs.instant("expires_at"),
-            purgedAt = rs.nullableInstant("purged_at"),
-        )
-
-    private fun ResultSet.instant(column: String): Instant = getObject(column, OffsetDateTime::class.java).toInstant()
-
-    private fun ResultSet.nullableInstant(column: String): Instant? = getObject(column, OffsetDateTime::class.java)?.toInstant()
 
     // ---------------------------------------------------------------------------------------------------------------------
     // The hourly job (M2-20 spec, sections 3.1 to 3.3), through AnnouncementTransitions. Each write locks again those of the
@@ -506,10 +464,14 @@ class AnnouncementRepository(
 
 private val log = LoggerFactory.getLogger(AnnouncementRepository::class.java)
 
-/** The columns of an [AnnouncementRecord] (M2-18, M2-19), with the names of its organization, its mosque and its cemetery. */
-private const val RECORD_SELECT = """
+/**
+ * The columns of an [AnnouncementRecord] (M2-18 to M2-21), with the names of its organization, its mosque (and its
+ * position, for the public page) and its cemetery; read by [announcementRecord]. The reads of M2-21 add their own WHERE.
+ */
+internal const val RECORD_SELECT = """
     SELECT a.id, a.short_id, a.status, a.organization_id, a.organization_type, o.name AS organization_name,
-           a.publisher_id, a.mosque_id, m.name AS mosque_name, m.address AS mosque_address, a.prayer_date, a.prayer,
+           a.publisher_id, a.mosque_id, m.name AS mosque_name, m.address AS mosque_address,
+           ST_Y(m.location::geometry) AS mosque_lat, ST_X(m.location::geometry) AS mosque_lon, a.prayer_date, a.prayer,
            a.estimated_time, a.gender, a.burial_kind, a.burial_cemetery_key, c.name AS cemetery_name,
            a.repatriation_country, a.ceremony_language, a.consent_name, a.consent_text_version, a.deceased_display,
            a.created_at, a.published_at, a.corrected_at, a.reviewed_at, a.withdrawn_at, a.withdrawn_by,
@@ -519,6 +481,53 @@ private const val RECORD_SELECT = """
     JOIN organization m ON m.id = a.mosque_id
     LEFT JOIN cemetery c ON c.key = a.burial_cemetery_key
 """
+
+/** The [AnnouncementRecord] of a row of [RECORD_SELECT]. */
+internal fun announcementRecord(rs: ResultSet): AnnouncementRecord =
+    AnnouncementRecord(
+        id = rs.getObject("id", UUID::class.java),
+        shortId = rs.getString("short_id"),
+        status = AnnouncementStatus.valueOf(rs.getString("status")),
+        organization =
+            PublisherOrganization(
+                id = rs.getObject("organization_id", UUID::class.java),
+                type = PublisherOrganizationType.valueOf(rs.getString("organization_type")),
+                name = rs.getString("organization_name"),
+            ),
+        publisherId = rs.getObject("publisher_id", UUID::class.java),
+        mosque =
+            AnnouncementMosqueRecord(
+                id = rs.getObject("mosque_id", UUID::class.java),
+                name = rs.getString("mosque_name"),
+                address = rs.getString("mosque_address"),
+                location = Location(rs.getDouble("mosque_lat"), rs.getDouble("mosque_lon")),
+            ),
+        prayerDate = rs.getObject("prayer_date", LocalDate::class.java),
+        prayer = Prayer.valueOf(rs.getString("prayer")),
+        estimatedTime = rs.getObject("estimated_time", LocalTime::class.java),
+        // NULL once purged (announcement_purged_row).
+        gender = rs.getString("gender")?.let(Gender::valueOf),
+        burialKind = BurialKind.valueOf(rs.getString("burial_kind")),
+        cemetery = rs.getString("burial_cemetery_key")?.let { CemeteryReference(it, rs.getString("cemetery_name")) },
+        repatriationCountry = rs.getString("repatriation_country"),
+        ceremonyLanguage = rs.getString("ceremony_language"),
+        consentName = rs.getBoolean("consent_name"),
+        consentTextVersion = rs.getString("consent_text_version"),
+        deceasedDisplay = rs.getString("deceased_display"),
+        createdAt = rs.instant("created_at"),
+        publishedAt = rs.nullableInstant("published_at"),
+        correctedAt = rs.nullableInstant("corrected_at"),
+        reviewedAt = rs.nullableInstant("reviewed_at"),
+        withdrawnAt = rs.nullableInstant("withdrawn_at"),
+        withdrawnBy = rs.getString("withdrawn_by")?.let(WithdrawnBy::valueOf),
+        nameExpiresAt = rs.instant("name_expires_at"),
+        expiresAt = rs.instant("expires_at"),
+        purgedAt = rs.nullableInstant("purged_at"),
+    )
+
+private fun ResultSet.instant(column: String): Instant = getObject(column, OffsetDateTime::class.java).toInstant()
+
+private fun ResultSet.nullableInstant(column: String): Instant? = getObject(column, OffsetDateTime::class.java)?.toInstant()
 
 /**
  * The rules of V10 (and of the guard of db/nonprod) that a valid request could still break, by the field of the request
