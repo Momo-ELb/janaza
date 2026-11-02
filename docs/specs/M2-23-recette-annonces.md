@@ -14,7 +14,7 @@
 
 `infra/bootstrap.sh --e2e`, avec dans `infra/compose.e2e.yaml` (devops, M2-16 et M2-20) :
 - `JANAZA_ENVIRONMENT: e2e` (horloge pilotée et garde des noms fictifs) ;
-- `JANAZA_RETENTION_PASS_INTERVAL: PT2S` ;
+- `JANAZA_RETENTION_PASS_INTERVAL` laissé à `PT1H` : l'e2e déclenche les passages lui-même (section 2, décision du lead du 2026-11-02, revue tech-lead) ;
 - `JANAZA_PUBLIC_BASE_URL: http://localhost:4321` ;
 - `JANAZA_TEAM_CONTACT_EMAIL: equipe@janaza.invalid`.
 
@@ -31,7 +31,7 @@
   - `workers: 1`, `fullyParallel: false` ;
   - chaque fichier remet le décalage à 0 dans `afterAll` ;
   - le `globalSetup` le remet aussi à 0 au début de chaque exécution, au cas où un run a été interrompu.
-- **Attente du job** : après un déplacement, sonder l'état attendu (page, base) toutes les 500 ms, 10 secondes au plus : cinq passages à `PT2S`, pour une machine chargée (même marge que StageKamp).
+- **Passage du job** : `PUT /api/v1/internal/test-clock` pose le décalage puis lance un passage du job de façon synchrone, et renvoie ses compteurs. Le même `PUT` sans changer le décalage déclenche un passage sans déplacer le temps. Aucun sondage ni attente : un passage en arrière-plan ne peut pas purger des lignes pendant les autres projets (décision du lead du 2026-11-02, sur la recommandation de la revue tech-lead).
 - Les dates de prière sont calculées à partir de `drivenNow()` en heure de Bruxelles (`e2e/support/time.ts` de StageKamp, avec une date de départ).
 
 ## 3. Scénarios e2e (`e2e/tests/time/` et `e2e/tests/api/`)
