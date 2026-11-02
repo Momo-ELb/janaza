@@ -25,6 +25,7 @@ import org.springframework.security.web.firewall.RequestRejectedHandler
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter
+import org.springframework.security.web.header.writers.StaticHeadersWriter
 import org.springframework.security.web.savedrequest.NullRequestCache
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher
@@ -139,6 +140,9 @@ class SecurityConfiguration {
                 // ETag and no-cache (ContentCacheConfiguration).
                 cacheControl { disable() }
                 addHeaderWriter(DelegatingRequestMatcherHeaderWriter(NO_STORE_PATHS, CacheControlHeadersWriter()))
+                // ADR 0005, point 4: no answer of the API is indexed, the refusals of the firewall included
+                // (requestRejectedHandler runs this chain's header writers).
+                addHeaderWriter(StaticHeadersWriter(ROBOTS_HEADER, "noindex"))
             }
         }
         return http.build()
@@ -146,6 +150,9 @@ class SecurityConfiguration {
 
     companion object {
         private val paths = PathPatternRequestMatcher.withDefaults()
+
+        /** The header that keeps every answer of the API out of the search engines (ADR 0005, point 4; M2-21 spec, section 9). */
+        const val ROBOTS_HEADER = "X-Robots-Tag"
 
         /**
          * The internal routes (M2-18 to M2-21): public for Spring Security, guarded by [InternalRouteFilter], the filter of
@@ -189,7 +196,7 @@ class SecurityConfiguration {
 
         /**
          * The routes whose answers no cache may keep (`Cache-Control: no-store`): every route that is not public, and the
-         * public routes that carry announcements (M2-21 spec, section 6).
+         * public routes that carry announcements (M2-21 spec, section 9: the feed and the internal page).
          */
         val NO_STORE_PATHS: RequestMatcher = OrRequestMatcher(NegatedRequestMatcher(PUBLIC_PATHS), ANNOUNCEMENT_FEED, INTERNAL_PATHS)
     }

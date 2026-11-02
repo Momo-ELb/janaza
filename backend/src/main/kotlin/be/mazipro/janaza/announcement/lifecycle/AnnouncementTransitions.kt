@@ -36,6 +36,9 @@ const val ANNOUNCEMENT_NOT_FOUND = "No announcement has this id"
 /** The detail of the 409 of an announcement withdrawn, expired or past its end (M2-18 spec, section 3). */
 const val ANNOUNCEMENT_NOT_PUBLISHED = "the announcement is no longer published"
 
+/** The column the team's review writes (E1; M2-21 spec, section 6). */
+private val REVIEWED_FIELDS = setOf(AnnouncementField.REVIEWED_AT)
+
 /** The columns an anonymisation writes (ADR 0003, point 4). */
 private val ANONYMISED_FIELDS = setOf(AnnouncementField.DECEASED_DISPLAY, AnnouncementField.CONSENT_NAME)
 
@@ -195,6 +198,27 @@ class AnnouncementTransitions(
         announcementId: UUID,
         now: Instant,
     ): Int = repository.purgeReportComments(announcementId, now)
+
+    // M2-21: the review of the team.
+
+    /**
+     * Records the team's review of the announcement [id] after its publication (E1; ADR 0003, point 5; M2-21 spec, section
+     * 6): reviewed_at at now, audited ANNOUNCEMENT_REVIEWED by [actor]; 404 if unknown, 409 unless published and live.
+     * Already reviewed: nothing is written. No event: nothing changes for the readers. A new spelling of the name re-opens
+     * the review ([correct]).
+     */
+    @Transactional
+    fun review(
+        id: UUID,
+        actor: AuditActor,
+    ): TransitionResult {
+        val now = clock.instant()
+        val record = live(id, now)
+        if (record.reviewedAt != null) return TransitionResult(record, changed = false)
+        repository.review(id, now)
+        audit.record(actor, AuditAction.ANNOUNCEMENT_REVIEWED, AuditTarget.announcement(id), REVIEWED_FIELDS, now)
+        return TransitionResult(repository.get(id), changed = true)
+    }
 
     /** The announcement [id], locked: 404 if unknown, 409 unless published and live at [now]. */
     private fun live(

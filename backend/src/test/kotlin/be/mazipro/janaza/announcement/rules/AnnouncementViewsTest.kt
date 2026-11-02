@@ -153,7 +153,7 @@ class AnnouncementViewsTest {
                 status = AnnouncementStatus.PUBLISHED,
                 organization = ORGANIZATION,
                 publisherId = UUID.randomUUID(),
-                mosque = AnnouncementMosqueRecord(MOSQUE.id, MOSQUE.name, MOSQUE.address),
+                mosque = AnnouncementMosqueRecord(MOSQUE.id, MOSQUE.name, MOSQUE.address, MOSQUE.location),
                 prayerDate = PRAYER_DATE,
                 prayer = Prayer.DHUHR,
                 estimatedTime = LocalTime.of(9, 5),

@@ -138,23 +138,30 @@ async function confirmedPublisher(context: Context): Promise<Record<string, stri
 /** An announcement published by a new confirmed publisher of the test's mosque: its id, its publisher and its link's token. */
 async function publishedAnnouncement(
   context: Context,
-): Promise<{ id: string; user: Record<string, string>; token: string }> {
+): Promise<{ id: string; shortId: string; user: Record<string, string>; token: string }> {
   const user = await confirmedPublisher(context);
   const response = await context.request.post(PUBLISHER_ANNOUNCEMENTS, {
     headers: user,
     data: announcementBody(context.mosque.id),
   });
   expect(response.status(), await response.text()).toBe(201);
-  const body = (await response.json()) as { announcement: { id: string }; withdrawalUrl: string };
-  return { id: body.announcement.id, user, token: body.withdrawalUrl.split('/').pop() ?? '' };
+  const body = (await response.json()) as { announcement: { id: string; shortId: string }; withdrawalUrl: string };
+  return {
+    id: body.announcement.id,
+    shortId: body.announcement.shortId,
+    user,
+    token: body.withdrawalUrl.split('/').pop() ?? '',
+  };
 }
 
 /** An announcement published, then withdrawn by its publisher: every change answers 409. */
-async function withdrawnAnnouncement(context: Context): Promise<{ id: string; user: Record<string, string> }> {
-  const { id, user } = await publishedAnnouncement(context);
+async function withdrawnAnnouncement(
+  context: Context,
+): Promise<{ id: string; shortId: string; user: Record<string, string> }> {
+  const { id, shortId, user } = await publishedAnnouncement(context);
   const response = await context.request.post(`${PUBLISHER_ANNOUNCEMENTS}/${id}/withdrawal`, { headers: user });
   expect(response.status(), await response.text()).toBe(200);
-  return { id, user };
+  return { id, shortId, user };
 }
 
 const ADMIN_ANNOUNCEMENTS = '/api/v1/admin/announcements';
@@ -173,6 +180,49 @@ function oversizedInternal(body: object): { data: string; headers: Record<string
     data: JSON.stringify(body).padEnd(1_100, ' '),
     headers: { 'content-type': 'application/json', ...internal() },
   };
+}
+
+const FEED = '/api/v1/announcements';
+const INTERNAL_ANNOUNCEMENTS = '/api/v1/internal/announcements';
+const ADMIN_REPORTS = '/api/v1/admin/reports';
+const ADMIN_NOTIFICATIONS = '/api/v1/admin/notifications';
+const PUBLISHER_NOTIFICATIONS = '/api/v1/publisher/notifications';
+
+/**
+ * A pending report on a new announcement of the test's mosque, written in SQL (M2-21): the route of the reports spends the
+ * global limit of the whole run (support/report-budget.ts). Its comment holds the marker of the cleanup.
+ */
+async function pendingReport(context: Context): Promise<string> {
+  const { id } = await publishedAnnouncement(context);
+  const { rows } = await context.db.query<{ id: string }>(
+    `insert into report (announcement_id, type, comment, created_at, expires_at)
+     select id, 'WITHDRAWAL_REQUEST', $2, created_at, expires_at from announcement where id = $1
+     returning id`,
+    [id, `Fictif Testeur (${E2E_COMMENT_MARKER}contract)`],
+  );
+  const [row] = rows;
+  if (!row) throw new Error('the report was not inserted');
+  return row.id;
+}
+
+/**
+ * An announcement withdrawn through its family's link (M2-19), which tells the team and the publishing organization: the
+ * user of a publisher of that organization, and the ids of both notifications.
+ */
+async function notifiedWithdrawal(
+  context: Context,
+): Promise<{ user: Record<string, string>; team: string; organization: string }> {
+  const { id, user, token } = await publishedAnnouncement(context);
+  const response = await context.request.post(INTERNAL_WITHDRAWALS, { headers: internal(), data: { token } });
+  expect(response.status(), await response.text()).toBe(204);
+  const { rows } = await context.db.query<{ id: string; audience: string }>(
+    'select id, audience from internal_notification where announcement_id = $1',
+    [id],
+  );
+  const team = rows.find((row) => row.audience === 'TEAM')?.id;
+  const organization = rows.find((row) => row.audience === 'ORGANIZATION')?.id;
+  if (team === undefined || organization === undefined) throw new Error('both notifications were not written');
+  return { user, team, organization };
 }
 
 /** The answer to the invitation code of a user that already tried 5 codes in 15 minutes. */
@@ -565,6 +615,208 @@ const recipes: Record<string, Recipe> = {
     413: ({ request }) => request.post(INTERNAL_WITHDRAWALS, oversizedInternal({ token: 'UUUUUUUUUUUUUUUUUUUUUU' })),
     415: ({ request }) =>
       request.post(INTERNAL_WITHDRAWALS, { data: 'token=x', headers: { 'content-type': 'text/plain', ...internal() } }),
+  },
+  // The public feed and the page of an announcement (M2-21): without an account, the internal token for the page.
+  'GET /api/v1/announcements': {
+    200: async (context) => {
+      await publishedAnnouncement(context);
+      return context.request.get(FEED, { params: { organizationId: context.mosque.id } });
+    },
+    400: ({ request }) => request.get(FEED),
+  },
+  'GET /api/v1/internal/announcements/{shortId}': {
+    200: async (context) =>
+      context.request.get(`${INTERNAL_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).shortId}`, {
+        headers: internal(),
+      }),
+    404: ({ request }) => request.get(`${INTERNAL_ANNOUNCEMENTS}/UUUUUUUUUU`, { headers: internal() }),
+    410: async (context) =>
+      context.request.get(`${INTERNAL_ANNOUNCEMENTS}/${(await withdrawnAnnouncement(context)).shortId}`, {
+        headers: internal(),
+      }),
+  },
+  // The private log of a publisher (M2-21): 404 out of its organizations.
+  'GET /api/v1/publisher/announcements': {
+    200: async (context) =>
+      context.request.get(PUBLISHER_ANNOUNCEMENTS, { headers: (await publishedAnnouncement(context)).user }),
+    400: async (context) =>
+      context.request.get(PUBLISHER_ANNOUNCEMENTS, {
+        headers: (await linkedPublisher(context)).user,
+        params: { limit: 0 },
+      }),
+    401: ({ request }) => request.get(PUBLISHER_ANNOUNCEMENTS),
+    403: async (context) => context.request.get(PUBLISHER_ANNOUNCEMENTS, { headers: await nobody(context) }),
+  },
+  'GET /api/v1/publisher/announcements/{id}': {
+    200: async (context) => {
+      const { id, user } = await publishedAnnouncement(context);
+      return context.request.get(`${PUBLISHER_ANNOUNCEMENTS}/${id}`, { headers: user });
+    },
+    400: async (context) =>
+      context.request.get(`${PUBLISHER_ANNOUNCEMENTS}/not-a-uuid`, { headers: (await linkedPublisher(context)).user }),
+    401: ({ request }) => request.get(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`),
+    403: async (context) =>
+      context.request.get(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, { headers: await nobody(context) }),
+    404: async (context) =>
+      context.request.get(`${PUBLISHER_ANNOUNCEMENTS}/${randomUUID()}`, {
+        headers: (await linkedPublisher(context)).user,
+      }),
+  },
+  // The moderation of the team (M2-21).
+  'GET /api/v1/admin/announcements': {
+    200: async (context) => {
+      await publishedAnnouncement(context);
+      return context.request.get(ADMIN_ANNOUNCEMENTS, {
+        headers: context.admin,
+        params: { mosqueId: context.mosque.id, reviewed: 'false' },
+      });
+    },
+    400: ({ request, admin }) => request.get(ADMIN_ANNOUNCEMENTS, { headers: admin, params: { limit: 0 } }),
+    401: ({ request }) => request.get(ADMIN_ANNOUNCEMENTS),
+    403: async (context) => context.request.get(ADMIN_ANNOUNCEMENTS, { headers: await nobody(context) }),
+  },
+  'GET /api/v1/admin/announcements/{id}': {
+    200: async (context) =>
+      context.request.get(`${ADMIN_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).id}`, {
+        headers: context.admin,
+      }),
+    400: ({ request, admin }) => request.get(`${ADMIN_ANNOUNCEMENTS}/not-a-uuid`, { headers: admin }),
+    401: ({ request }) => request.get(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`),
+    403: async (context) =>
+      context.request.get(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.get(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}`, { headers: admin }),
+  },
+  'POST /api/v1/admin/announcements/{id}/review': {
+    200: async (context) =>
+      context.request.post(`${ADMIN_ANNOUNCEMENTS}/${(await publishedAnnouncement(context)).id}/review`, {
+        headers: context.admin,
+      }),
+    400: ({ request, admin }) => request.post(`${ADMIN_ANNOUNCEMENTS}/not-a-uuid/review`, { headers: admin }),
+    401: ({ request }) => request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/review`),
+    403: async (context) =>
+      context.request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/review`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.post(`${ADMIN_ANNOUNCEMENTS}/${randomUUID()}/review`, { headers: admin }),
+    409: async (context) =>
+      context.request.post(`${ADMIN_ANNOUNCEMENTS}/${(await withdrawnAnnouncement(context)).id}/review`, {
+        headers: context.admin,
+      }),
+  },
+  // The reports, as the team decides them (M2-21): the reports are written in SQL, outside the global limit.
+  'GET /api/v1/admin/reports': {
+    200: async (context) => {
+      await pendingReport(context);
+      return context.request.get(ADMIN_REPORTS, { headers: context.admin, params: { status: 'PENDING' } });
+    },
+    400: ({ request, admin }) => request.get(ADMIN_REPORTS, { headers: admin, params: { limit: 0 } }),
+    401: ({ request }) => request.get(ADMIN_REPORTS),
+    403: async (context) => context.request.get(ADMIN_REPORTS, { headers: await nobody(context) }),
+  },
+  'POST /api/v1/admin/reports/{id}/decision': {
+    200: async (context) =>
+      context.request.post(`${ADMIN_REPORTS}/${await pendingReport(context)}/decision`, {
+        headers: context.admin,
+        data: { status: 'ACCEPTED' },
+      }),
+    400: async (context) =>
+      context.request.post(`${ADMIN_REPORTS}/${await pendingReport(context)}/decision`, {
+        headers: context.admin,
+        data: { status: 'PENDING' },
+      }),
+    401: ({ request }) => request.post(`${ADMIN_REPORTS}/${randomUUID()}/decision`, { data: { status: 'ACCEPTED' } }),
+    403: async (context) =>
+      context.request.post(`${ADMIN_REPORTS}/${randomUUID()}/decision`, {
+        headers: await nobody(context),
+        data: { status: 'ACCEPTED' },
+      }),
+    404: ({ request, admin }) =>
+      request.post(`${ADMIN_REPORTS}/${randomUUID()}/decision`, { headers: admin, data: { status: 'REJECTED' } }),
+    409: async (context) => {
+      const report = await pendingReport(context);
+      const first = await context.request.post(`${ADMIN_REPORTS}/${report}/decision`, {
+        headers: context.admin,
+        data: { status: 'REJECTED' },
+      });
+      expect(first.status(), await first.text()).toBe(200);
+      return context.request.post(`${ADMIN_REPORTS}/${report}/decision`, {
+        headers: context.admin,
+        data: { status: 'ACCEPTED' },
+      });
+    },
+    413: ({ request, admin }) => {
+      const body = oversized({ status: 'ACCEPTED' });
+      return request.post(`${ADMIN_REPORTS}/${randomUUID()}/decision`, {
+        ...body,
+        headers: { ...body.headers, ...admin },
+      });
+    },
+    415: ({ request, admin }) =>
+      request.post(`${ADMIN_REPORTS}/${randomUUID()}/decision`, {
+        data: 'status=ACCEPTED',
+        headers: { 'content-type': 'text/plain', ...admin },
+      }),
+  },
+  'DELETE /api/v1/admin/reports/{id}/comment': {
+    204: async (context) =>
+      context.request.delete(`${ADMIN_REPORTS}/${await pendingReport(context)}/comment`, { headers: context.admin }),
+    400: ({ request, admin }) => request.delete(`${ADMIN_REPORTS}/not-a-uuid/comment`, { headers: admin }),
+    401: ({ request }) => request.delete(`${ADMIN_REPORTS}/${randomUUID()}/comment`),
+    403: async (context) =>
+      context.request.delete(`${ADMIN_REPORTS}/${randomUUID()}/comment`, { headers: await nobody(context) }),
+    404: ({ request, admin }) => request.delete(`${ADMIN_REPORTS}/${randomUUID()}/comment`, { headers: admin }),
+  },
+  // The internal notifications (M2-21): the team's, and those of the organizations of a publisher.
+  'GET /api/v1/admin/notifications': {
+    200: async (context) => {
+      await notifiedWithdrawal(context);
+      return context.request.get(ADMIN_NOTIFICATIONS, { headers: context.admin, params: { unread: 'true' } });
+    },
+    400: ({ request, admin }) => request.get(ADMIN_NOTIFICATIONS, { headers: admin, params: { limit: 0 } }),
+    401: ({ request }) => request.get(ADMIN_NOTIFICATIONS),
+    403: async (context) => context.request.get(ADMIN_NOTIFICATIONS, { headers: await nobody(context) }),
+  },
+  'POST /api/v1/admin/notifications/{id}/read': {
+    204: async (context) =>
+      context.request.post(`${ADMIN_NOTIFICATIONS}/${(await notifiedWithdrawal(context)).team}/read`, {
+        headers: context.admin,
+      }),
+    400: ({ request, admin }) => request.post(`${ADMIN_NOTIFICATIONS}/not-a-uuid/read`, { headers: admin }),
+    401: ({ request }) => request.post(`${ADMIN_NOTIFICATIONS}/${randomUUID()}/read`),
+    403: async (context) =>
+      context.request.post(`${ADMIN_NOTIFICATIONS}/${randomUUID()}/read`, { headers: await nobody(context) }),
+    // A notification of an organization is not the team's.
+    404: async (context) =>
+      context.request.post(`${ADMIN_NOTIFICATIONS}/${(await notifiedWithdrawal(context)).organization}/read`, {
+        headers: context.admin,
+      }),
+  },
+  'GET /api/v1/publisher/notifications': {
+    200: async (context) =>
+      context.request.get(PUBLISHER_NOTIFICATIONS, { headers: (await notifiedWithdrawal(context)).user }),
+    400: async (context) =>
+      context.request.get(PUBLISHER_NOTIFICATIONS, {
+        headers: (await linkedPublisher(context)).user,
+        params: { unread: 'maybe' },
+      }),
+    401: ({ request }) => request.get(PUBLISHER_NOTIFICATIONS),
+    403: async (context) => context.request.get(PUBLISHER_NOTIFICATIONS, { headers: await nobody(context) }),
+  },
+  'POST /api/v1/publisher/notifications/{id}/read': {
+    204: async (context) => {
+      const { user, organization } = await notifiedWithdrawal(context);
+      return context.request.post(`${PUBLISHER_NOTIFICATIONS}/${organization}/read`, { headers: user });
+    },
+    400: async (context) =>
+      context.request.post(`${PUBLISHER_NOTIFICATIONS}/not-a-uuid/read`, {
+        headers: (await linkedPublisher(context)).user,
+      }),
+    401: ({ request }) => request.post(`${PUBLISHER_NOTIFICATIONS}/${randomUUID()}/read`),
+    403: async (context) =>
+      context.request.post(`${PUBLISHER_NOTIFICATIONS}/${randomUUID()}/read`, { headers: await nobody(context) }),
+    // A notification of the team is not an organization's.
+    404: async (context) => {
+      const { user, team } = await notifiedWithdrawal(context);
+      return context.request.post(`${PUBLISHER_NOTIFICATIONS}/${team}/read`, { headers: user });
+    },
   },
 };
 

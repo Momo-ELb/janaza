@@ -5,6 +5,9 @@ import be.mazipro.janaza.PostgisIntegrationTest
 import be.mazipro.janaza.TestIdToken
 import be.mazipro.janaza.TestcontainersConfiguration
 import be.mazipro.janaza.insertAccount
+import be.mazipro.janaza.insertOrganization
+import be.mazipro.janaza.insertPublisher
+import be.mazipro.janaza.security.InternalToken
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Pattern
@@ -53,7 +56,8 @@ import kotlin.test.assertTrue
  * OpenApiDocumentTests, never sees it).
  *
  * Since M2-15 (deny by default), the probe and the account, publisher and admin routes need a token, and the admin routes
- * an admin: the requests are signed in as an admin of this test, whom the public routes ignore.
+ * an admin: the requests are signed in as an admin of this test, whom the public routes ignore. Since M2-21, that admin is
+ * also an active publisher, and the requests carry the internal token, for the GET routes of the portal and the page.
  */
 @Import(TestcontainersConfiguration::class, FixedClockConfiguration::class, DefaultProblemsTests.ProbeConfiguration::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -87,11 +91,15 @@ class DefaultProblemsTests
 
         @BeforeAll
         fun givenAnAdmin() {
-            jdbc.insertAccount(ADMIN_UID, admin = true)
+            // Also an active publisher: the publisher routes have GET operations since M2-21.
+            val account = jdbc.insertAccount(ADMIN_UID, admin = true)
+            jdbc.insertPublisher(jdbc.insertOrganization(ORGANIZATION), accountId = account)
         }
 
         @AfterAll
         fun deleteTheAdmin() {
+            jdbc.update("DELETE FROM publisher WHERE organization_id IN (SELECT id FROM organization WHERE name = ?)", ORGANIZATION)
+            jdbc.update("DELETE FROM organization WHERE name = ?", ORGANIZATION)
             jdbc.update("DELETE FROM account WHERE firebase_uid = ?", ADMIN_UID)
         }
 
@@ -261,6 +269,8 @@ class DefaultProblemsTests
 
         private fun MockHttpServletRequestDsl.signedIn() {
             header(HttpHeaders.AUTHORIZATION, ADMIN)
+            // The internal routes need theirs (M2-19, M2-21); every other route ignores it.
+            header(InternalToken.HEADER, INTERNAL_TOKEN)
         }
 
         private fun MockMvcResultMatchersDsl.problem(
@@ -320,6 +330,10 @@ class DefaultProblemsTests
             const val PROBE = "/api/v1/default-problems-probe"
             const val REPORTS = "/api/v1/reports"
             private const val ADMIN_UID = "test-uid-default-problems"
+            private const val ORGANIZATION = "Fictif Mosquée des problèmes par défaut"
+
+            /** The internal token of the tests (build.gradle.kts). */
+            private const val INTERNAL_TOKEN = "test-only-internal-token-0123456789abcdef"
             private val ADMIN = TestIdToken(uid = ADMIN_UID).bearer()
             private val PATH_VARIABLE = Regex("""\{[^}]+}""")
         }
