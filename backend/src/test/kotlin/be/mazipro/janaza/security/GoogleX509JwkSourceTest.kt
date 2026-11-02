@@ -108,6 +108,21 @@ class GoogleX509JwkSourceTest {
     }
 
     @Test
+    fun `downloads the list again for an unknown key at once when the clock went back, without waiting for it to catch up`() {
+        responses += keyList("k1")
+        responses += keyList("k1", "k2")
+        clock.now = TEST_NOW.plus(Duration.ofHours(1))
+        keyIdsFor("k1")
+
+        clock.now = TEST_NOW
+        assertEquals(listOf("k2"), keyIdsFor("k2"))
+        clock.now = TEST_NOW.plusSeconds(59)
+        assertEquals(emptyList(), keyIdsFor("forged"), "once a minute again, from the earlier time on")
+
+        assertEquals(2, downloads.get())
+    }
+
+    @Test
     fun `matches only a token that names its key`() {
         responses += keyList("k1")
 

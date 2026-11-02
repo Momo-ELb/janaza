@@ -128,7 +128,7 @@ class AnnouncementViewsTest {
         assertNull(page.ceremonyLanguage)
         assertEquals(NAME_END, page.nameVisibleUntil)
         assertEquals(END, page.expiresAt)
-        assertNull(page.correctedAt)
+        assertFalse(page.corrected)
         assertEquals(NotificationPreview(NotificationMosque(MOSQUE.id, MOSQUE.name), Prayer.DHUHR, PRAYER_DATE), preview.notification)
         listOf(preview.toString(), page.toString(), preview.notification.toString(), DRAFT.toString()).forEach {
             assertFalse(NAME in it, it)

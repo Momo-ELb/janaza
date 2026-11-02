@@ -77,7 +77,8 @@ janaza:
     # true for that deployment only (M2-12 amendment of 2026-10-29, point 3).
     allow-withdraw-all-checklists: ${JANAZA_CONTENT_ALLOW_WITHDRAW_ALL_CHECKLISTS:false}
   # The hourly expiry and purge job (M2-20 spec, section 2): a first pass at startup, then one every interval, from the
-  # end of a pass to the start of the next. PT2S in the e2e stack. Off in the backend tests, which run the passes.
+  # end of a pass to the start of the next. PT1H in the e2e stack too, which runs its own passes through the route of the
+  # driven clock (M2-23 spec, section 2). Off in the backend tests, which run the passes.
   retention:
     pass-interval: ${JANAZA_RETENTION_PASS_INTERVAL:PT1H}
     scheduling-enabled: ${JANAZA_RETENTION_SCHEDULING_ENABLED:true}
@@ -87,8 +88,10 @@ logging:
     # Never more than INFO, even when the root level is raised (LOGGING_LEVEL_ROOT=TRACE on a night of incident): at
     # DEBUG and TRACE these loggers print request bodies, handler arguments, resolved exceptions, SQL parameters or raw
     # request bytes, so a report comment, a name, a short id or a token (ADR 0003, point 1; N16; M2-14 amendment of
-    # 2026-10-29, point 3). ReportLogsTests checks it at root TRACE.
+    # 2026-10-29, point 3). ReportLogsTests checks it at root TRACE. At TRACE, the transaction interceptor prints every
+    # exception that rolls a transaction back, with its message and the statement (privacy review of M2-23, M4).
     org.springframework.security: INFO
+    org.springframework.transaction: INFO
     org.springframework.web: INFO
     org.springframework.http: INFO
     org.springframework.jdbc: INFO

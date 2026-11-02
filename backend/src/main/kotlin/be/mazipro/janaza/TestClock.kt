@@ -1,6 +1,7 @@
 package be.mazipro.janaza
 
 import be.mazipro.janaza.api.InvalidParameterException
+import be.mazipro.janaza.retention.RetentionPass
 import io.swagger.v3.oas.annotations.Hidden
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -53,6 +54,16 @@ data class TestClockView(
     val offsetSeconds: Long,
 )
 
+/**
+ * The driven clock once set, and what the pass of the hourly job run at [now] did (M2-23 spec, section 2): every counter
+ * of the line `retention.pass` by its label, then `skipped` and `failedSteps`. Numbers only.
+ */
+data class TestClockMove(
+    val now: Instant,
+    val offsetSeconds: Long,
+    val pass: Map<String, Int>,
+)
+
 /** A new offset of the driven clock, in seconds. */
 data class TestClockRequest(
     val offsetSeconds: Long? = null,
@@ -68,21 +79,31 @@ data class TestClockRequest(
 @ConditionalOnProperty(name = ["janaza.environment"], havingValue = "e2e")
 class TestClockController(
     private val clock: OffsetClock,
+    private val retention: RetentionPass,
 ) {
     @GetMapping
     fun read(): TestClockView = TestClockView(clock.instant(), clock.offset.seconds)
 
-    /** Sets the offset, from 0 to 400 days in seconds; 400 outside these bounds. */
+    /**
+     * Sets the offset, from 0 to 400 days in seconds (400 outside these bounds), then runs one pass of the hourly job at the
+     * new time, synchronously, and returns its counters (M2-23 spec, section 2; lead's decision of 2026-11-02): the e2e
+     * neither polls nor waits, and no pass in the background purges rows during the other projects. The same offset again
+     * runs a pass without moving time. The pass is the scheduled one's, with its advisory lock, one pass at a time.
+     */
     @PutMapping
     fun move(
         @RequestBody request: TestClockRequest,
-    ): TestClockView {
+    ): TestClockMove {
         val seconds = request.offsetSeconds
         if (seconds == null || seconds !in 0..OffsetClock.MAX_OFFSET.seconds) {
             throw InvalidParameterException("offsetSeconds", "must be between 0 and ${OffsetClock.MAX_OFFSET.seconds}")
         }
         clock.offset = Duration.ofSeconds(seconds)
         LoggerFactory.getLogger(TestClockController::class.java).info("test clock offset set to {} s", seconds)
-        return read()
+        val now = clock.instant()
+        val pass = retention.runPass(now)
+        val counters =
+            pass.counts.mapKeys { (counter, _) -> counter.label } + mapOf("skipped" to pass.skipped, "failedSteps" to pass.failedSteps)
+        return TestClockMove(now, seconds, counters)
     }
 }

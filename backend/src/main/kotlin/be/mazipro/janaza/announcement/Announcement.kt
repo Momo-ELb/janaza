@@ -126,12 +126,13 @@ data class PublicMosqueRecord(
 )
 
 /**
- * A row of the public feed (C3; M2-21 spec, section 3), read without the name, the short id, the publisher or any time of
- * creation or publication (privacy review of the sprint 3 specs, P1). [id] only orders the keyset of the feed: it goes
- * into the encrypted cursor, never into a response. [distanceMeters] in a search by position only.
+ * A row of the public feed (C3; M2-21 spec, section 3), read without the name, the publisher, the id or any time of
+ * creation or publication (privacy review of the sprint 3 specs, P1). [shortId] only breaks the ties of the keyset of the
+ * feed, in place of the UUID v7 whose order is the order of creation (privacy review of M2-23, M2): it goes into the
+ * encrypted cursor, never into a response nor a log. [distanceMeters] in a search by position only.
  */
 data class PublicAnnouncementRow(
-    val id: UUID,
+    val shortId: String,
     val status: AnnouncementStatus,
     val mosque: PublicMosqueRecord,
     val prayerDate: LocalDate,
@@ -140,7 +141,10 @@ data class PublicAnnouncementRow(
     val gender: Gender?,
     val expiresAt: Instant,
     val distanceMeters: Double?,
-)
+) {
+    // The short id opens the page of the announcement (ADR 0005).
+    override fun toString(): String = "PublicAnnouncementRow(status=$status, prayerDate=$prayerDate, prayer=$prayer)"
+}
 
 /**
  * What the team's report queue and the internal notifications say of an announcement (M2-21 spec, sections 7 and 8): never

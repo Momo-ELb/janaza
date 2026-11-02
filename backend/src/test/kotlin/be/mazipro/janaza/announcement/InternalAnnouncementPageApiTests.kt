@@ -120,10 +120,12 @@ class InternalAnnouncementPageApiTests
                     "ceremonyLanguage",
                     "nameVisibleUntil",
                     "expiresAt",
-                    "correctedAt",
+                    "corrected",
                 ),
                 page.propertyNames().toSet(),
             )
+            // M3: whether it was corrected, never when.
+            assertFalse(page["corrected"].asBoolean())
             assertEquals(NAME, page["deceasedName"].asString())
             assertEquals("MALE", page["gender"].asString())
             assertEquals(setOf("id", "name", "address", "location"), page["mosque"].propertyNames().toSet())

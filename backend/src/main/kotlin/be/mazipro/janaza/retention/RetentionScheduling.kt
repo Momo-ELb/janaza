@@ -13,7 +13,10 @@ import java.time.Duration
 /** Settings of the hourly expiry and purge job (M2-20 spec, section 2). */
 @ConfigurationProperties("janaza.retention")
 data class RetentionProperties(
-    /** JANAZA_RETENTION_PASS_INTERVAL: from the end of a pass to the start of the next. PT2S in the e2e stack. */
+    /**
+     * JANAZA_RETENTION_PASS_INTERVAL: from the end of a pass to the start of the next. PT1H in the e2e stack too, which runs
+     * its own passes through the route of the driven clock (M2-23 spec, section 2).
+     */
     val passInterval: Duration = Duration.ofHours(1),
     /** JANAZA_RETENTION_SCHEDULING_ENABLED: false in the backend tests, which run the passes themselves. */
     val schedulingEnabled: Boolean = true,

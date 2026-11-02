@@ -19,6 +19,10 @@ data class PassResult(
  * The hourly expiry and purge pass (M2-20 spec, sections 1 and 2; ADR 0003, points 6 to 8): every [RetentionStep] in
  * order. Idempotent, so a missed pass is caught up by the next. A step that fails is logged without its message and does
  * not stop the next ones. One INFO line per pass, with numbers only (section 4).
+ *
+ * One pass at a time in an instance: the scheduled pass and the one of the e2e's driven clock (M2-23) wait for each other,
+ * so that a pass never finds the advisory lock of the job taken by the other and leaves its rows to the next one. Across
+ * instances, the advisory lock of each batch (RetentionBatches).
  */
 @Component
 class RetentionPass(
@@ -26,6 +30,7 @@ class RetentionPass(
 ) {
     private val steps = steps.sortedBy { it.order }
 
+    @Synchronized
     @Suppress("TooGenericExceptionCaught") // Any failure, a bug included, must be logged without its message.
     fun runPass(now: Instant): PassResult {
         val started = System.nanoTime()

@@ -436,6 +436,19 @@ class OpenApiDocumentTests
         }
 
         @Test
+        fun `M2-18 the PATCH bodies, read as a JSON tree, keep the schema of the correction document`() {
+            // The tree itself (ObjectNode) is never introspected (OpenApiConfiguration.jsonTreeAsObject): its documented
+            // schema is the one of the annotation.
+            listOf("PATCH /api/v1/publisher/announcements/{id}", "PATCH /api/v1/admin/announcements/{id}").forEach { key ->
+                val body = operation(key)["requestBody"]["content"]["application/json"]["schema"]["\$ref"].asString()
+                assertEquals("#/components/schemas/AnnouncementPatch", body, key)
+            }
+            val schema = document["components"]["schemas"]["AnnouncementPatch"]
+            assertTrue(schema["properties"].has("prayerDate"))
+            assertFalse(document["components"]["schemas"].has("ObjectNode"))
+        }
+
+        @Test
         fun `M2-15 documents the code of an invitation as a required string, the same 400 for every unusable code`() {
             val operation = operation("POST /api/v1/me/invitation")
             listOf("400", "409", "413", "429").forEach { status ->

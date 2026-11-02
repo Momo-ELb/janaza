@@ -242,10 +242,53 @@ class AnnouncementFeedApiTests
         }
 
         @Test
+        fun `P1 two announcements of the same date and prayer are listed in the order of their short ids, not of their creation`() {
+            val other = jdbc.insertOrganization("Fictif Mosquée des égalités", commune = "21001")
+            // Created first, so with the smaller UUID v7, but with the greater short id; told apart by their time.
+            val first =
+                jdbc.insertAnnouncement(
+                    other,
+                    null,
+                    "ZzEgalite1",
+                    prayerDate = TOMORROW,
+                    prayer = "ASR",
+                    estimatedTime = FIRST,
+                    token = token(8),
+                )
+            val second =
+                jdbc.insertAnnouncement(
+                    other,
+                    null,
+                    "AaEgalite2",
+                    prayerDate = TOMORROW,
+                    prayer = "ASR",
+                    estimatedTime = SECOND,
+                    token = token(9),
+                )
+            assertTrue("$first" < "$second", "the UUID v7 follow the order of creation")
+
+            val both = page(mapOf("organizationId" to "$other"))
+            val firstPage = page(mapOf("organizationId" to "$other", "limit" to "1"))
+            val nextPage =
+                page(
+                    mapOf(
+                        "organizationId" to "$other",
+                        "limit" to "1",
+                        "cursor" to firstPage["pagination"]["nextCursor"].asString(),
+                    ),
+                )
+
+            assertEquals(listOf("15:20", "15:10"), both["data"].values().map { it["estimatedTime"].asString() })
+            assertEquals(listOf("15:20"), firstPage["data"].values().map { it["estimatedTime"].asString() })
+            assertEquals(listOf("15:10"), nextPage["data"].values().map { it["estimatedTime"].asString() })
+            assertFalse(nextPage["pagination"]["hasMore"].asBoolean())
+        }
+
+        @Test
         fun `P1 a cursor changed by one character, or taken before a restart of the API, is unknown or corrupted`() {
             val cursor = page(mapOf("commune" to COMMUNE, "limit" to "1"))["pagination"]["nextCursor"].asString()
             val changed = cursor.substring(0, 20) + (if (cursor[20] == 'A') 'B' else 'A') + cursor.substring(21)
-            val beforeRestart = FeedCursors().encode(FeedCursor(FeedCriterion.Commune(COMMUNE).search, TOMORROW, 1, fajr))
+            val beforeRestart = FeedCursors().encode(FeedCursor(FeedCriterion.Commune(COMMUNE).search, TOMORROW, 1, "FluxFajr01"))
             val corrupted = ParameterError("cursor", "unknown or corrupted cursor")
 
             assertErrors(mapOf("commune" to COMMUNE, "cursor" to changed), listOf(corrupted))
@@ -378,6 +421,8 @@ class AnnouncementFeedApiTests
             const val NO_STORE = "no-cache, no-store, max-age=0, must-revalidate"
             val TODAY: LocalDate = LocalDate.of(2026, 11, 2)
             val TOMORROW: LocalDate = LocalDate.of(2026, 11, 3)
+            val FIRST: LocalTime = LocalTime.of(15, 10)
+            val SECOND: LocalTime = LocalTime.of(15, 20)
 
             /** A creation time that the feed must never show (P1): the UUID v7 of the row holds it too. */
             val CREATED: Instant = Instant.parse("2026-11-02T04:42:37Z")

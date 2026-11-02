@@ -256,8 +256,12 @@ data class AnnouncementPageView(
     val nameVisibleUntil: Instant,
     @Schema(description = EXPIRES_AT_DESCRIPTION)
     val expiresAt: Instant,
-    @Schema(description = "When the publisher last corrected it; null before")
-    val correctedAt: Instant?,
+    @Schema(
+        description =
+            "True once the publisher has corrected it: the page says that the information was updated. Never the time of " +
+                "the correction, which a push would date (privacy review of M2-23, M3)",
+    )
+    val corrected: Boolean,
 ) {
     override fun toString(): String = "AnnouncementPageView(prayerDate=$prayerDate, prayer=$prayer, deceasedName=${redacted(deceasedName)})"
 }

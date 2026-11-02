@@ -3,10 +3,8 @@ package be.mazipro.janaza.announcement.feed
 import be.mazipro.janaza.api.InvalidParameterException
 import be.mazipro.janaza.api.ParameterError
 import org.junit.jupiter.api.Test
-import java.nio.ByteBuffer
 import java.time.LocalDate
 import java.util.Base64
-import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -14,22 +12,30 @@ import kotlin.test.assertNotEquals
 
 /**
  * The encrypted cursor of the public feed (privacy review of the sprint 3 specs, P1; M2-21 spec, section 3): only the
- * instance that encrypted it reads it back; nobody reads the id of the announcement in it, nor forges one.
+ * instance that encrypted it reads it back; nobody reads the short id of the announcement in it, nor forges one. The short
+ * id breaks the ties, never the UUID v7 (privacy review of M2-23, M2).
  */
 class FeedCursorsTest {
     private val cursors = FeedCursors()
 
     @Test
-    fun `P1 a cursor goes back to its search and keys, and never holds the id of the announcement`() {
+    fun `P1 M2 a cursor goes back to its search and keys, and never shows the short id of the announcement`() {
         val encoded = cursors.encode(CURSOR)
 
         assertEquals(CURSOR, cursors.decode(encoded))
         val bytes = Base64.getUrlDecoder().decode(encoded)
-        assertFalse(ID.toString() in String(bytes, Charsets.ISO_8859_1))
-        assertFalse(ID.toString().replace("-", "") in String(bytes, Charsets.ISO_8859_1))
-        assertFalse(contains(bytes, uuidBytes(ID)), "the 16 bytes of the id")
+        assertFalse(SHORT_ID in String(bytes, Charsets.ISO_8859_1))
+        assertFalse(SHORT_ID in encoded)
+        assertFalse(SHORT_ID in CURSOR.toString(), "nor in a log")
         // A new nonce each time: two cursors of one position do not even compare.
         assertNotEquals(encoded, cursors.encode(CURSOR))
+    }
+
+    @Test
+    fun `M2 a cursor whose short id is not one, even encrypted by this instance, is unknown or corrupted`() {
+        listOf("Short", "AbCdEfGhI!", "AbCdEf|hIj", "AbCdEfGhIjK").forEach { shortId ->
+            assertInvalid(cursors.encode(CURSOR.copy(shortId = shortId)))
+        }
     }
 
     @Test
@@ -55,7 +61,7 @@ class FeedCursorsTest {
             "",
             "A".repeat(600),
             // A readable cursor of OpaqueCursor's kind is refused too.
-            encoder.encodeToString("c:21004|2026-12-03|2|$ID".toByteArray()),
+            encoder.encodeToString("c:21004|2026-12-03|2|$SHORT_ID".toByteArray()),
         ).forEach(::assertInvalid)
     }
 
@@ -64,21 +70,8 @@ class FeedCursorsTest {
         assertEquals(listOf(ParameterError("cursor", "unknown or corrupted cursor")), refused.errors)
     }
 
-    private fun uuidBytes(id: UUID): ByteArray =
-        ByteBuffer
-            .allocate(UUID_BYTES)
-            .putLong(id.mostSignificantBits)
-            .putLong(id.leastSignificantBits)
-            .array()
-
-    private fun contains(
-        haystack: ByteArray,
-        needle: ByteArray,
-    ): Boolean = (0..haystack.size - needle.size).any { start -> needle.indices.all { haystack[start + it] == needle[it] } }
-
     private companion object {
-        const val UUID_BYTES = 16
-        val ID: UUID = UUID.fromString("0192f0c4-0000-7000-8000-000000000001")
-        val CURSOR = FeedCursor("c:21004", LocalDate.of(2026, 12, 3), 2, ID)
+        const val SHORT_ID = "AbCdEfGhIj"
+        val CURSOR = FeedCursor("c:21004", LocalDate.of(2026, 12, 3), 2, SHORT_ID)
     }
 }

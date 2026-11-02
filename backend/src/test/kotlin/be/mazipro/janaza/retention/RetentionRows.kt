@@ -132,22 +132,28 @@ class RetentionRows(
             .single()
     }
 
-    /** Inserts a report on [announcement], until its expires_at; returns its id. */
+    /**
+     * Inserts a report on [announcement], until its expires_at, created an hour after the announcement or at [createdAt]
+     * (before its expires_at: a report never outlives its announcement, report_announcement_deadline). Returns its id.
+     */
     fun announcementReport(
         announcement: UUID,
         comment: String? = COMMENT_MARKER,
         type: String = "WRONG_INFO",
+        createdAt: Instant? = null,
     ): UUID =
         client
             .sql(
                 """
                 INSERT INTO report (announcement_id, type, comment, created_at, expires_at)
-                SELECT id, :type, :comment, created_at + interval '1 hour', expires_at FROM announcement WHERE id = :announcement
+                SELECT id, :type, :comment, coalesce(CAST(:createdAt AS timestamptz), created_at + interval '1 hour'), expires_at
+                FROM announcement WHERE id = :announcement
                 RETURNING id
                 """,
             ).param("announcement", announcement)
             .param("type", type)
             .param("comment", comment)
+            .param("createdAt", createdAt?.atOffset(ZoneOffset.UTC))
             .query { rs, _ -> rs.getObject("id", UUID::class.java) }
             .single()
 

@@ -248,6 +248,33 @@ class AnnouncementTableTests
         }
 
         @Test
+        fun `N5 M2-17 section 5_3 the API accepts exactly the Arabic nonspacing marks that the database accepts`() {
+            // Every nonspacing mark of U+0600 to U+06FF, after a letter (tech-lead review of M2-23): glibc's [[:alpha:]] of
+            // the image is the reference, so that every name the API accepts is accepted by the database.
+            val marks = (0x0600..0x06FF).filter { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
+            val refusedByTheApi = mutableListOf<Int>()
+            rolledBack(dataSource) {
+                givenDirectory()
+                marks.forEach { mark ->
+                    // Fictif, then ba and the mark.
+                    val name = "Fictif \u0628" + String(Character.toChars(mark))
+                    val case = "U+%04X".format(mark)
+                    assertEquals(name, DeceasedNames.normalize(name), case)
+                    val row = NAMED + ("deceased_display" to name)
+                    if (DeceasedNames.isValid(name)) {
+                        withSavepoint { insert("announcement", COLUMNS, row) }
+                    } else {
+                        refusedByTheApi += mark
+                        assertEquals("announcement_name_format", refused { insert("announcement", COLUMNS, row) }.constraint(), case)
+                    }
+                }
+            }
+
+            assertEquals(listOf(0x0658, 0x06DF, 0x06E0, 0x06EA, 0x06EB, 0x06EC), refusedByTheApi)
+            assertTrue(marks.size > refusedByTheApi.size + 40, "the harakat and the Quranic marks stay accepted")
+        }
+
+        @Test
         fun `M2-16 the locale probe holds on the image, and fails where non-ASCII letters are not letters`() {
             rolledBack(dataSource) {
                 val probe = "U&'Fictif \\0627\\0628\\062A \\0130\\00D6\\00C7'"

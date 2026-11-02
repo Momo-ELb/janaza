@@ -148,13 +148,15 @@ class AnnouncementStepsTests
             val prayerDate = LocalDate.of(2026, 12, 1)
             val expired = rows.purgedAnnouncement(prayerDate)
             val withdrawn = rows.purgedAnnouncement(prayerDate, status = "WITHDRAWN")
-            val report = rows.announcementReport(expired, comment = null)
-            // Created a minute before the end of the private log: step 7 would keep them, only the cascade deletes them.
-            val notificationTime = Instant.parse("2027-11-30T22:59:00Z")
+            // A report of the prayer day (a report never outlives its announcement): step 4b keeps it 12 months after its
+            // creation, past the end of the private log. Notifications of its last minute: step 7 would keep them. Only the
+            // cascade deletes them.
+            val report = rows.announcementReport(expired, comment = null, createdAt = Instant.parse("2026-12-01T12:00:00Z"))
+            val lastMinute = Instant.parse("2027-11-30T22:59:00Z")
             val notifications =
                 listOf(
-                    rows.notification(withdrawn, notificationTime),
-                    rows.notification(withdrawn, notificationTime, organization = rows.mosque),
+                    rows.notification(withdrawn, lastMinute),
+                    rows.notification(withdrawn, lastMinute, organization = rows.mosque),
                 )
             // The eve of 2027-12-01 in Brussels, then its first second.
             val eve = Instant.parse("2027-11-30T22:59:59Z")
@@ -162,6 +164,7 @@ class AnnouncementStepsTests
 
             assertEquals(0, pass.runPass(eve).counts.getValue(RetentionCounter.PRIVATE_LOG_DELETED))
             assertTrue(rows.exists("announcement", expired))
+            assertTrue(rows.exists("report", report), "step 4b keeps a report of the prayer day")
             notifications.forEach { assertTrue(rows.exists("internal_notification", it)) }
 
             val result = pass.runPass(day)
@@ -169,6 +172,7 @@ class AnnouncementStepsTests
             assertEquals(2, result.counts.getValue(RetentionCounter.PRIVATE_LOG_DELETED))
             listOf(expired, withdrawn).forEach { assertFalse(rows.exists("announcement", it)) }
             assertFalse(rows.exists("report", report), "its reports go in cascade")
+            assertEquals(0, result.counts.getValue(RetentionCounter.REPORTS_DELETED), "not by step 4b")
             notifications.forEach { assertFalse(rows.exists("internal_notification", it), "its notifications go in cascade") }
             assertEquals(0, result.counts.getValue(RetentionCounter.NOTIFICATIONS_DELETED), "not by step 7")
             val deletions = rows.audit(expired, withdrawn).filter { it.action == "ANNOUNCEMENT_DELETED" && it.fields.isEmpty() }

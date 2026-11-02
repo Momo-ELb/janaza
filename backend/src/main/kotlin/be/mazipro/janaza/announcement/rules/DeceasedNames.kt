@@ -20,10 +20,12 @@ object DeceasedNames {
 
     /**
      * A letter of any script first; then letters, spaces, the apostrophes ' and ’, hyphens, periods, and the Arabic
-     * diacritics (the nonspacing marks of U+0600 to U+06FF, harakat). No digit of any script (\p{N}), no control or
-     * format character (RLM, LRM, ZWJ), no other mark: refused, never removed silently.
+     * diacritics (harakat): the nonspacing marks of U+0600 to U+06FF that are Alphabetic, as glibc's [[:alpha:]] of the
+     * database classifies them (U+0658, U+06DF, U+06E0 and U+06EA to U+06EC are not; tech-lead review of M2-23, exhaustive
+     * parity test in AnnouncementTableTests). No digit of any script (\p{N}), no control or format character (RLM, LRM,
+     * ZWJ), no other mark: refused, never removed silently.
      */
-    private val FORMAT = Regex("^\\p{L}(?:[\\p{L} '’.\\-]|[\\p{Mn}&&[\\x{0600}-\\x{06FF}]])*$")
+    private val FORMAT = Regex("^\\p{L}(?:[\\p{L} '’.\\-]|[\\p{Mn}&&[\\x{0600}-\\x{06FF}]&&\\p{IsAlphabetic}])*$")
 
     /**
      * [raw] as stored: in Unicode NFC (a decomposed "é" becomes the composed letter, which the database accepts), every

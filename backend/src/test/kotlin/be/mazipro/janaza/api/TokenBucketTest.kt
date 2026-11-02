@@ -38,8 +38,23 @@ class TokenBucketTest {
     fun `does not refill when the clock goes back`() {
         val bucket = TokenBucket(1, Duration.ofMinutes(1), start)
         bucket.tryTake(start)
+        val anHourEarlier = start.minus(Duration.ofHours(1))
 
-        assertNotNull(bucket.tryTake(start.minus(Duration.ofHours(1))))
-        assertFalse(bucket.isFull(start))
+        assertEquals(Duration.ofMinutes(1), bucket.tryTake(anHourEarlier))
+        assertFalse(bucket.isFull(anHourEarlier.plusSeconds(59)))
+    }
+
+    @Test
+    fun `refills one period after the clock went back, without waiting for the clock to catch up`() {
+        val bucket = TokenBucket(3, Duration.ofMinutes(1), start)
+        val anHourLater = start.plus(Duration.ofHours(1))
+        repeat(3) { assertNull(bucket.tryTake(anHourLater)) }
+
+        // Back to the start, as the e2e resets its driven clock: still empty.
+        assertEquals(Duration.ofSeconds(20), bucket.tryTake(start))
+
+        val aPeriodLater = start.plus(Duration.ofMinutes(1))
+        assertTrue(bucket.isFull(aPeriodLater))
+        repeat(3) { assertNull(bucket.tryTake(aPeriodLater)) }
     }
 }

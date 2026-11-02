@@ -38,8 +38,9 @@ import kotlin.test.assertNull
 /**
  * Reports on an announcement (C6, N9; ADR 0003, point 4 and amendment of 2026-10-29; M2-19 spec, sections 8.3 and 10):
  * by its short id, the same 400 for any announcement that is not published and live (S10); NAME_WITHOUT_CONSENT masks a
- * name shown in the report's transaction (R2); two global buckets, the announcement one for live short ids only, and the
- * team's address on every 429 (S4, P9). The clock is fixed on 2026-11-02T08:00:00Z; every test is rolled back.
+ * name shown in the report's transaction (R2); three global buckets, the masking one for valid NAME_WITHOUT_CONSENT on a
+ * shown name, the announcement one for live short ids only, 20 times an hour per short id, and the team's address on
+ * every 429 (S4, P9; privacy review of M2-23, M1). The clock is fixed on 2026-11-02T08:00:00Z; every test is rolled back.
  */
 @Transactional
 @RecordApplicationEvents
@@ -206,18 +207,109 @@ class AnnouncementReportApiTests
         @Test
         fun `S4 the 61st announcement report in a minute gets 429 with teamContact and Retry-After, a directory report still passes`() {
             val organization = jdbc.insertOrganization("Fictif Mosquée signalée à côté")
-            // Invalid requests on a live announcement count in its bucket, and against no entry.
-            repeat(ReportRateLimiter.GLOBAL_LIMIT) {
-                report("""{"announcementShortId": "$NAMED", "type": "CLOSED"}""").andExpect { status { isBadRequest() } }
+            (1..2).forEach { jdbc.insertAnnouncementOf(mosque, "AnnRep%04d".format(it), it) }
+            // Invalid requests on live announcements count in their bucket, and against no entry: 20 per short id at most.
+            listOf(NAMED, ANONYMOUS, "AnnRep0001").forEach { shortId ->
+                repeat(ReportRateLimiter.TARGET_LIMIT) {
+                    report("""{"announcementShortId": "$shortId", "type": "CLOSED"}""").andExpect { status { isBadRequest() } }
+                }
             }
 
-            report("""{"announcementShortId": "$ANONYMOUS", "type": "WITHDRAWAL_REQUEST"}""").andExpect {
+            report("""{"announcementShortId": "AnnRep0002", "type": "WITHDRAWAL_REQUEST"}""").andExpect {
                 status { isTooManyRequests() }
                 header { string(HttpHeaders.RETRY_AFTER, "1") }
                 jsonPath("$.type") { value("/problems/too-many-requests") }
                 jsonPath("$.teamContact.email") { value("equipe@janaza.invalid") }
             }
             report("""{"organizationId": "$organization", "type": "OTHER"}""").andExpect { status { isCreated() } }
+        }
+
+        @Test
+        fun `C6 R2 S4 sixty invalid requests on one live short id never block the masking of another named announcement`() {
+            val other = jdbc.insertAnnouncementOf(mosque, "NamedRep01", 1, deceasedDisplay = NAME)
+            val withdrawal = jdbc.insertAnnouncementOf(mosque, "AnnRep0003", 2)
+            repeat(ReportRateLimiter.GLOBAL_LIMIT) {
+                report("""{"announcementShortId": "$NAMED", "type": "CLOSED"}""").andExpect { status { isBadRequest() } }
+            }
+
+            report("""{"announcementShortId": "NamedRep01", "type": "NAME_WITHOUT_CONSENT"}""").andExpect { status { isCreated() } }
+            report("""{"announcementShortId": "AnnRep0003", "type": "WITHDRAWAL_REQUEST"}""").andExpect { status { isCreated() } }
+
+            assertNull(jdbc.queryForObject("SELECT deceased_display FROM announcement WHERE id = ?", String::class.java, other))
+            assertEquals(1, jdbc.notifications(withdrawal).size)
+        }
+
+        @Test
+        fun `C6 R2 S4 twenty reports in an hour on a named announcement never block its NAME_WITHOUT_CONSENT`() {
+            repeat(ReportRateLimiter.TARGET_LIMIT) {
+                report("""{"announcementShortId": "$NAMED", "type": "WRONG_INFO"}""").andExpect { status { isCreated() } }
+            }
+            report("""{"announcementShortId": "$NAMED", "type": "WRONG_INFO"}""").andExpect { status { isTooManyRequests() } }
+
+            report("""{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT"}""").andExpect { status { isCreated() } }
+
+            assertNull(jdbc.queryForObject("SELECT deceased_display FROM announcement WHERE id = ?", String::class.java, named))
+            assertEquals(2, jdbc.notifications(named).count { "NAME_MASKED" in it })
+        }
+
+        @Test
+        fun `S4 once the name is masked, NAME_WITHOUT_CONSENT counts like any other report`() {
+            report("""{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT"}""").andExpect { status { isCreated() } }
+            // The name masked, the next ones are ordinary reports: the 21st valid one on the announcement gets 429.
+            repeat(ReportRateLimiter.TARGET_LIMIT) {
+                report("""{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT"}""").andExpect { status { isCreated() } }
+            }
+
+            report("""{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT"}""").andExpect {
+                status { isTooManyRequests() }
+                jsonPath("$.teamContact.email") { value("equipe@janaza.invalid") }
+            }
+            assertEquals(ReportRateLimiter.TARGET_LIMIT, jdbc.notifications(named).count { "ANNOUNCEMENT_REPORTED" in it })
+        }
+
+        @Test
+        fun `C6 R2 S4 the masking bucket takes only valid NAME_WITHOUT_CONSENT on a shown name, and has its own limit`() {
+            // Invalid on a named announcement (a comment, a second target): never in the masking bucket, which stays full.
+            val invalid =
+                listOf(
+                    """{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT", "comment": "x"}""",
+                    """{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT", "cemeteryKey": "x"}""",
+                    """{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT", "x": 1}""",
+                )
+            repeat(
+                ReportRateLimiter.GLOBAL_LIMIT,
+            ) { index -> report(invalid[index % invalid.size]).andExpect { status { isBadRequest() } } }
+            report("""{"announcementShortId": "$NAMED", "type": "NAME_WITHOUT_CONSENT"}""").andExpect { status { isCreated() } }
+            assertNull(jdbc.queryForObject("SELECT deceased_display FROM announcement WHERE id = ?", String::class.java, named))
+
+            // Its own limit: 60 a minute, then 429 with the team's address, the other buckets untouched.
+            repeat(ReportRateLimiter.GLOBAL_LIMIT - 1) { rateLimiter.acquireGlobal(ReportBucket.MASKING) }
+            val last = jdbc.insertAnnouncementOf(mosque, "NamedRep02", 3, deceasedDisplay = NAME)
+            report("""{"announcementShortId": "NamedRep02", "type": "NAME_WITHOUT_CONSENT"}""").andExpect {
+                status { isTooManyRequests() }
+                jsonPath("$.teamContact.email") { value("equipe@janaza.invalid") }
+            }
+            assertEquals(NAME, jdbc.queryForObject("SELECT deceased_display FROM announcement WHERE id = ?", String::class.java, last))
+            report("""{"announcementShortId": "$ANONYMOUS", "type": "WITHDRAWAL_REQUEST"}""").andExpect { status { isCreated() } }
+        }
+
+        @Test
+        fun `P9 one short id counts at most 20 times an hour in the announcement bucket`() {
+            // The other bucket emptied by invented short ids.
+            repeat(ReportRateLimiter.GLOBAL_LIMIT) { index ->
+                report("""{"announcementShortId": "Invent${"%04d".format(index)}", "type": "WITHDRAWAL_REQUEST"}""")
+                    .andExpect { status { isBadRequest() } }
+            }
+            repeat(ReportRateLimiter.TARGET_LIMIT) {
+                report("""{"announcementShortId": "$ANONYMOUS", "type": "CLOSED"}""").andExpect { status { isBadRequest() } }
+            }
+
+            // The 21st request on that short id counts in the other bucket, empty; another short id still in the announcement one.
+            report("""{"announcementShortId": "$ANONYMOUS", "type": "CLOSED"}""").andExpect {
+                status { isTooManyRequests() }
+                jsonPath("$.teamContact.email") { value("equipe@janaza.invalid") }
+            }
+            report("""{"announcementShortId": "$NAMED", "type": "WITHDRAWAL_REQUEST"}""").andExpect { status { isCreated() } }
         }
 
         @Test
@@ -275,6 +367,14 @@ class AnnouncementReportApiTests
                 jdbc.queryForObject("SELECT comment FROM report WHERE announcement_id = ?", String::class.java, named),
             )
         }
+
+        /** A published announcement of [organization], live, with a withdrawal token of its own ([index]). */
+        private fun JdbcTemplate.insertAnnouncementOf(
+            organization: UUID,
+            shortId: String,
+            index: Int,
+            deceasedDisplay: String? = null,
+        ): UUID = insertAnnouncement(organization, null, shortId, deceasedDisplay = deceasedDisplay, token = "Fictif0Token0Retrait2$index")
 
         private fun report(json: String): ResultActionsDsl =
             mockMvc.post(ReportWebConfiguration.REPORTS_PATH) {

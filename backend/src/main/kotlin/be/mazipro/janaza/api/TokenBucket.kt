@@ -38,11 +38,15 @@ class TokenBucket(
     }
 
     private fun refill(now: Instant) {
-        // A clock that goes back (NTP adjustment) does not refill.
-        if (now.isAfter(updatedAt)) {
-            tokens = min(capacity.toDouble(), tokens + Duration.between(updatedAt, now).toNanos() / nanosPerToken())
+        // A clock that goes back (an NTP step, the e2e resetting its driven clock) does not refill, but the bucket counts
+        // from that earlier time on: kept in the future, it would not refill until the clock caught up (tech-lead review of
+        // M2-23). A step back of d gives at most d worth of tokens once, never above the capacity.
+        if (now.isBefore(updatedAt)) {
             updatedAt = now
+            return
         }
+        tokens = min(capacity.toDouble(), tokens + Duration.between(updatedAt, now).toNanos() / nanosPerToken())
+        updatedAt = now
     }
 
     private fun nanosPerToken(): Double = period.toNanos().toDouble() / capacity

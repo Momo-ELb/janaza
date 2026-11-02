@@ -2,17 +2,20 @@ package be.mazipro.janaza.report
 
 import be.mazipro.janaza.announcement.lifecycle.AnnouncementRepository
 import be.mazipro.janaza.api.TooManyRequestsException
+import be.mazipro.janaza.api.describeSafely
 import jakarta.servlet.FilterChain
 import jakarta.servlet.ReadListener
 import jakarta.servlet.ServletInputStream
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletRequestWrapper
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.servlet.HandlerExceptionResolver
 import tools.jackson.core.JacksonException
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
@@ -24,11 +27,27 @@ import java.nio.charset.StandardCharsets
 import java.time.Clock
 
 /**
+ * The global bucket of a report request ([ReportBuckets]), and the short id of the live announcement it names when that
+ * bucket is [ReportBucket.ANNOUNCEMENT]: [ReportRateLimiter] counts each short id there at most 20 times an hour. Never
+ * logged: the short id opens the page of an announcement (ADR 0005).
+ */
+class ReportClassification(
+    val bucket: ReportBucket,
+    val announcementShortId: String? = null,
+) {
+    companion object {
+        val OTHER = ReportClassification(ReportBucket.OTHER)
+    }
+}
+
+/**
  * Chooses the global bucket of a report request from the first bytes of its body (S4, P9; M2-18 and M2-19 spec, section
- * 10.3): [ReportBucket.ANNOUNCEMENT] only for a JSON object whose announcementShortId, at its first level, names a
- * published, live announcement, found by the unique index of the short ids. Anything else, an unknown or invented short
- * id included, goes to [ReportBucket.OTHER]: a script that sends well-formed ids does not empty the bucket of the
- * families. Nothing is logged, and the body is never kept.
+ * 10.3; privacy review of M2-23, M1), for a JSON object whose announcementShortId, at its first level, names a published,
+ * live announcement, found by the unique index of the short ids: [ReportBucket.MASKING] for a valid NAME_WITHOUT_CONSENT
+ * (bound and checked as the controller does) on an announcement whose name is still shown, [ReportBucket.ANNOUNCEMENT]
+ * otherwise. Anything else, an unknown or invented short id included, goes to [ReportBucket.OTHER]: a script that sends
+ * well-formed ids does not empty the buckets of the families. Nothing is logged but the safe description of an
+ * unexpected failure, which classifies the request as [ReportBucket.OTHER] (M4); the body is never kept.
  */
 @Component
 class ReportBuckets(
@@ -36,31 +55,67 @@ class ReportBuckets(
     private val announcements: AnnouncementRepository,
     private val clock: Clock,
 ) {
+    @Suppress("TooGenericExceptionCaught") // A failure, of the database or a bug, must not escape the filter (M4).
     fun classify(
         contentType: String?,
         body: ByteArray,
-    ): ReportBucket {
-        val shortId = shortId(contentType, body) ?: return ReportBucket.OTHER
-        return if (announcements.isLive(shortId, clock.instant())) ReportBucket.ANNOUNCEMENT else ReportBucket.OTHER
-    }
+    ): ReportClassification =
+        try {
+            classifyJson(contentType, body)
+        } catch (exception: RuntimeException) {
+            // Outside the DispatcherServlet: the API's handler would not see it, Tomcat would log its message. The service
+            // meets the same failure, which then goes through the handler (500 without detail).
+            log.error("report.classify failed, counted in the other bucket: {}", describeSafely(exception))
+            ReportClassification.OTHER
+        }
 
-    /** The well-formed announcementShortId of a JSON object body, or null. */
-    private fun shortId(
+    private fun classifyJson(
         contentType: String?,
         body: ByteArray,
-    ): String? {
-        val node =
+    ): ReportClassification {
+        val node = jsonObject(contentType, body)
+        val shortId =
+            node
+                ?.get("announcementShortId")
+                ?.takeIf { it.isString }
+                ?.asString()
+                ?.takeIf { SHORT_ID.matches(it) }
+        return if (node == null || shortId == null) ReportClassification.OTHER else classifyLive(node, shortId)
+    }
+
+    /** A request on [shortId], by the state of that announcement: not live, its name shown, or anonymous. */
+    private fun classifyLive(
+        node: JsonNode,
+        shortId: String,
+    ): ReportClassification {
+        val nameShown = announcements.nameShownIfLive(shortId, clock.instant())
+        return when {
+            nameShown == null -> ReportClassification.OTHER
+            nameShown && masks(node) -> ReportClassification(ReportBucket.MASKING)
+            else -> ReportClassification(ReportBucket.ANNOUNCEMENT, shortId)
+        }
+    }
+
+    /** The JSON object of a JSON body, or null. */
+    private fun jsonObject(
+        contentType: String?,
+        body: ByteArray,
+    ): JsonNode? =
+        try {
+            body.takeIf { isJson(contentType) }?.let(jsonMapper::readTree)?.takeIf { it.isObject }
+        } catch (_: JacksonException) {
+            null
+        }
+
+    /** True when [node], bound as the controller binds it, is a NAME_WITHOUT_CONSENT without any format error. */
+    private fun masks(node: JsonNode): Boolean {
+        val request =
             try {
-                body.takeIf { isJson(contentType) }?.let(jsonMapper::readTree)
+                jsonMapper.treeToValue(node, ReportRequest::class.java)
             } catch (_: JacksonException) {
-                null
+                return false
             }
-        return node
-            ?.takeIf { it.isObject }
-            ?.get("announcementShortId")
-            ?.takeIf { it.isString }
-            ?.asString()
-            ?.takeIf { SHORT_ID.matches(it) }
+        return request.knownType() == ReportType.NAME_WITHOUT_CONSENT && request.formatErrors().isEmpty()
     }
 
     /** True for the media types that Spring MVC reads as JSON: application/json and application/\*+json. */
@@ -97,9 +152,10 @@ class ReportGlobalLimitFilter(
         val limit = ReportWebConfiguration.MAX_BODY_BYTES
         val declaredTooLarge = request.contentLengthLong > limit
         val prefix = if (declaredTooLarge) ByteArray(0) else request.inputStream.readNBytes(limit + 1)
-        val bucket = if (declaredTooLarge || prefix.size > limit) ReportBucket.OTHER else buckets.classify(request.contentType, prefix)
+        val classification =
+            if (declaredTooLarge || prefix.size > limit) ReportClassification.OTHER else buckets.classify(request.contentType, prefix)
         try {
-            rateLimiter.acquireGlobal(bucket)
+            rateLimiter.acquireGlobal(classification.bucket, classification.announcementShortId)
         } catch (exception: TooManyRequestsException) {
             exceptionResolver.resolveException(request, response, null, exception)
             return
@@ -146,3 +202,5 @@ class ReportGlobalLimitFilter(
         override fun setReadListener(listener: ReadListener) = throw UnsupportedOperationException("blocking reads only")
     }
 }
+
+private val log = LoggerFactory.getLogger(ReportBuckets::class.java)

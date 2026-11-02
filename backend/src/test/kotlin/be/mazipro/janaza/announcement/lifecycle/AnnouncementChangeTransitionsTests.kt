@@ -327,13 +327,16 @@ class AnnouncementChangeTransitionsTests
             assertEquals(false, repository.lockReportable(SHORT_ID, repository.get(named).nameExpiresAt)?.named)
             assertNull(repository.lockReportable(SHORT_ID, expiresAt))
             assertNull(repository.lockReportable("Unknown000", TEST_NOW))
-            assertTrue(repository.isLive(SHORT_ID, TEST_NOW))
-            assertFalse(repository.isLive(SHORT_ID, expiresAt))
+            assertEquals(true, repository.nameShownIfLive(SHORT_ID, TEST_NOW))
+            assertEquals(false, repository.nameShownIfLive(SHORT_ID, repository.get(named).nameExpiresAt))
+            assertEquals(false, repository.nameShownIfLive("Anonymous0", TEST_NOW))
+            assertNull(repository.nameShownIfLive(SHORT_ID, expiresAt))
+            assertNull(repository.nameShownIfLive("Unknown000", TEST_NOW))
             assertEquals(mosque, repository.organizationOf(anonymous))
             assertNull(repository.organizationOf(UUID.randomUUID()))
             jdbc.insertAnnouncementReport(named, expiresAt)
-            assertEquals(1, transitions.purgeReportComments(named, TEST_NOW))
-            assertEquals(0, transitions.purgeReportComments(named, TEST_NOW))
+            assertEquals(1, repository.purgeReportComments(named, TEST_NOW))
+            assertEquals(0, repository.purgeReportComments(named, TEST_NOW))
         }
 
         private fun announcement(

@@ -1,6 +1,10 @@
 package be.mazipro.janaza
 
 import be.mazipro.janaza.api.ApiExceptionHandler
+import be.mazipro.janaza.retention.RetentionCounter
+import be.mazipro.janaza.retention.RetentionPass
+import be.mazipro.janaza.retention.RetentionStep
+import be.mazipro.janaza.retention.StepResult
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
@@ -29,7 +33,8 @@ import kotlin.test.assertTrue
 
 /**
  * The driven clock of the e2e (M2-20 spec, section 8; privacy review P4): an offset from 0 to 400 days over the system
- * clock, created with its hidden route in the e2e environment only, never under test, local, staging or production.
+ * clock, created with its hidden route in the e2e environment only, never under test, local, staging or production. Each
+ * PUT runs one pass of the hourly job at the new time (M2-23 spec, section 2).
  */
 @ExtendWith(OutputCaptureExtension::class)
 class TestClockTests
@@ -44,10 +49,13 @@ class TestClockTests
         private val base = Clock.fixed(BASE, ZoneOffset.UTC)
         private val clock = OffsetClock(base)
 
+        /** A step of the hourly job that records the instants of its passes and counts one name ended each time. */
+        private val step = RecordingStep()
+
         /** The route as the e2e stack serves it, with the application's errors and JSON settings. */
         private val e2e: MockMvc =
             MockMvcBuilders
-                .standaloneSetup(TestClockController(clock))
+                .standaloneSetup(TestClockController(clock, RetentionPass(listOf(step))))
                 .setControllerAdvice(handler)
                 .setMessageConverters(*adapter.messageConverters.toTypedArray())
                 .build()
@@ -70,6 +78,47 @@ class TestClockTests
             assertEquals(OffsetClock.MAX_OFFSET, clock.offset)
             clock.offset = Duration.ZERO
             assertEquals(BASE, clock.instant())
+        }
+
+        @Test
+        fun `M2-23 each PUT runs one pass of the hourly job at the new time and returns its counters, the same offset too`() {
+            e2e
+                .put(PATH) {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"offsetSeconds": 691200}"""
+                }.andExpect {
+                    status { isOk() }
+                    jsonPath("$.now") { value("2027-04-10T22:00:00Z") }
+                    jsonPath("$.offsetSeconds") { value(691200) }
+                    jsonPath("$.pass.namesEnded") { value(1) }
+                    jsonPath("$.pass.expired") { value(0) }
+                    jsonPath("$.pass.notificationsDeleted") { value(0) }
+                    jsonPath("$.pass.skipped") { value(0) }
+                    jsonPath("$.pass.failedSteps") { value(0) }
+                    jsonPath("$.pass.length()") { value(RetentionCounter.entries.size + 2) }
+                }
+            assertEquals(listOf(BASE.plus(Duration.ofDays(8))), step.passes)
+
+            // The same offset: a pass without moving time.
+            e2e
+                .put(PATH) {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"offsetSeconds": 691200}"""
+                }.andExpect {
+                    status { isOk() }
+                    jsonPath("$.now") { value("2027-04-10T22:00:00Z") }
+                    jsonPath("$.pass.namesEnded") { value(1) }
+                }
+            assertEquals(listOf(BASE.plus(Duration.ofDays(8)), BASE.plus(Duration.ofDays(8))), step.passes)
+
+            // A refused offset runs no pass; reading the clock neither.
+            e2e
+                .put(PATH) {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"offsetSeconds": -1}"""
+                }.andExpect { status { isBadRequest() } }
+            e2e.get(PATH).andExpect { jsonPath("$.pass") { doesNotExist() } }
+            assertEquals(2, step.passes.size)
         }
 
         @Test
@@ -164,7 +213,9 @@ class TestClockTests
         }
 
         private val runner =
-            ApplicationContextRunner().withUserConfiguration(TimeConfiguration::class.java, TestClockController::class.java)
+            ApplicationContextRunner()
+                .withUserConfiguration(TimeConfiguration::class.java, TestClockController::class.java)
+                .withBean(RetentionPass::class.java, Supplier { RetentionPass(emptyList()) })
 
         private val e2eDeployment = Deployment.check(JanazaEnvironment.E2E, TestFirebase.PROJECT_ID, LOCAL_URL)
 
@@ -174,3 +225,15 @@ class TestClockTests
             val BASE: Instant = Instant.parse("2027-04-02T22:00:00Z")
         }
     }
+
+/** A step of the hourly job that records the instant of each pass, and ends one name each time. */
+private class RecordingStep : RetentionStep {
+    val passes = mutableListOf<Instant>()
+    override val name = "recording"
+    override val order = 1
+
+    override fun run(now: Instant): StepResult {
+        passes += now
+        return StepResult(mapOf(RetentionCounter.NAMES_ENDED to 1), skipped = 0)
+    }
+}

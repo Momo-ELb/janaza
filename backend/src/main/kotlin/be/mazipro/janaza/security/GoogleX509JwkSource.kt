@@ -94,8 +94,8 @@ class GoogleX509JwkSource(
 
     /**
      * Downloads the list when [needed] still holds once the lock is taken (another thread may just have done it) and the
-     * last attempt is at least [MIN_FETCH_INTERVAL] old. Without [wait], gives up at once if another thread holds the lock.
-     * Returns the keys in use afterwards.
+     * last attempt is at least [MIN_FETCH_INTERVAL] old, or later than [now]. Without [wait], gives up at once if another
+     * thread holds the lock. Returns the keys in use afterwards.
      */
     private fun refresh(
         now: Instant,
@@ -111,8 +111,7 @@ class GoogleX509JwkSource(
             }
         if (!locked) return current
         try {
-            val last = lastFetchAt
-            if (needed(current) && (last == null || !now.isBefore(last + MIN_FETCH_INTERVAL))) {
+            if (needed(current) && mayDownload(lastFetchAt, now)) {
                 lastFetchAt = now
                 replaceKeys(now)
             }
@@ -121,6 +120,16 @@ class GoogleX509JwkSource(
         }
         return current
     }
+
+    /**
+     * True when the last attempt, at [last], is at least [MIN_FETCH_INTERVAL] old at [now], or there was none. A clock that
+     * went back (an NTP step, the e2e resetting its driven clock) does not wait for the earlier instant to come back: the
+     * next download counts from now on.
+     */
+    private fun mayDownload(
+        last: Instant?,
+        now: Instant,
+    ): Boolean = last == null || now.isBefore(last) || !now.isBefore(last + MIN_FETCH_INTERVAL)
 
     /** Replaces the keys in use by a new download, or keeps them and remembers that the download failed. */
     private fun replaceKeys(now: Instant) {

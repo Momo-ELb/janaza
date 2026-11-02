@@ -69,7 +69,7 @@ class AnnouncementReadViewsTest {
             setOf("gender", "mosque", "prayerDate", "prayer", "estimatedTime", "expiresAt", "distanceM"),
             PublicAnnouncementItem::class.memberProperties.map { it.name }.toSet(),
         )
-        assertFalse(ROW.id.toString() in item.toString())
+        assertFalse(ROW.shortId in item.toString())
     }
 
     @Test
@@ -95,11 +95,13 @@ class AnnouncementReadViewsTest {
         assertEquals("tr", before.ceremonyLanguage)
         assertEquals(NAME_END, before.nameVisibleUntil)
         assertEquals(END, before.expiresAt)
-        assertEquals(CORRECTED, before.correctedAt)
+        assertTrue(before.corrected, "M3: whether it was corrected, never when")
         val at = assertIs<AnnouncementViews.Page.Published>(AnnouncementViews.page(RECORD, NAME_END)).view
         assertNull(at.deceasedName)
         val last = assertIs<AnnouncementViews.Page.Published>(AnnouncementViews.page(RECORD, END.minusSeconds(1))).view
         assertNull(last.deceasedName)
+        val uncorrected = assertIs<AnnouncementViews.Page.Published>(AnnouncementViews.page(RECORD.copy(correctedAt = null), CREATED)).view
+        assertFalse(uncorrected.corrected)
         assertFalse(NAME in before.toString())
     }
 
@@ -206,7 +208,7 @@ class AnnouncementReadViewsTest {
 
         val ROW =
             PublicAnnouncementRow(
-                id = UUID.randomUUID(),
+                shortId = "FluxRow001",
                 status = AnnouncementStatus.PUBLISHED,
                 mosque = PublicMosqueRecord(MOSQUE_ID, "Fictif Mosquée", "Rue Fictive 1, 1000 Bruxelles", COMMUNE, LOCATION),
                 prayerDate = PRAYER_DATE,

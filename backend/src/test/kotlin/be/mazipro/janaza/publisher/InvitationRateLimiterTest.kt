@@ -46,13 +46,29 @@ class InvitationRateLimiterTest {
     }
 
     @Test
+    fun `D2 a new account gets its bucket only once the global bucket lets it through, so the table grows at its rate`() {
+        repeat(InvitationRateLimiter.GLOBAL_LIMIT) { limiter.acquire(UUID.randomUUID()) }
+
+        // An attack with as many accounts as it likes: every attempt refused, no bucket created.
+        repeat(1_000) { assertFailsWith<TooManyRequestsException> { limiter.acquire(UUID.randomUUID()) } }
+
+        assertEquals(InvitationRateLimiter.GLOBAL_LIMIT, limiter.trackedAccounts())
+        clock.now = TEST_NOW.plusSeconds(2)
+        limiter.acquire(UUID.randomUUID())
+        assertEquals(InvitationRateLimiter.GLOBAL_LIMIT + 1, limiter.trackedAccounts())
+    }
+
+    @Test
     fun `D2 keeps the table of the accounts bounded, forgetting the buckets that have refilled, after 10 001 accounts`() {
-        // The global bucket refuses most of these attempts, but each one has its account's bucket, as an attack would.
-        repeat(InvitationRateLimiter.MAX_TRACKED_ACCOUNTS) { runCatching { limiter.acquire(UUID.randomUUID()) } }
+        // One new account every 2 seconds, the rate of the global bucket: each one gets its bucket.
+        repeat(InvitationRateLimiter.MAX_TRACKED_ACCOUNTS) { attempt ->
+            clock.now = TEST_NOW.plusSeconds(2L * attempt)
+            limiter.acquire(UUID.randomUUID())
+        }
         assertEquals(InvitationRateLimiter.MAX_TRACKED_ACCOUNTS, limiter.trackedAccounts())
 
         // One token back every 3 minutes: every bucket is full again.
-        clock.now = TEST_NOW.plus(Duration.ofMinutes(3))
+        clock.now = clock.now.plus(Duration.ofMinutes(3))
         limiter.acquire(UUID.randomUUID())
 
         assertEquals(1, limiter.trackedAccounts())

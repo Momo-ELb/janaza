@@ -32,7 +32,8 @@ class ReportService(
      * Records an anonymous report on a directory entry (B6) or on a published, live announcement by its short id (C6;
      * M2-19 spec, section 10). Every format and reference error is reported together, and none quotes a value received
      * (ADR 0003, point 1). Every request has already counted against the global limit of its bucket
-     * ([ReportGlobalLimitFilter]); only valid reports count against their entry's limit.
+     * ([ReportGlobalLimitFilter]); only valid reports count against their entry's limit, but a NAME_WITHOUT_CONSENT that
+     * masks a name.
      *
      * On an announcement whose name is shown, NAME_WITHOUT_CONSENT masks the name in this transaction (ADR 0003, point 4);
      * the team and the publishing organization are told. Any other report on an announcement tells the team (N9). The
@@ -56,7 +57,11 @@ class ReportService(
                     typeError(request, type),
                 )
         if (errors.isNotEmpty() || target == null || type == null) throw InvalidParameterException(errors.distinct())
-        rateLimiter.acquireForTarget(target.limitKey)
+        // A NAME_WITHOUT_CONSENT on a name still shown masks it (R2): no limit per announcement may keep a family from it.
+        // The lock of the announcement serializes such requests: the first masks, the next ones find no name and count
+        // like any other report (privacy review of M2-23, M1).
+        val masks = type == ReportType.NAME_WITHOUT_CONSENT && (target as? ReportTarget.Announcement)?.announcement?.named == true
+        if (!masks) rateLimiter.acquireForTarget(target.limitKey)
         val report = repository.insert(target, type, request.normalizedComment(), now, target.expiresAt(now))
         if (target is ReportTarget.Announcement) reported(target.announcement, type, report.id, now)
         return report

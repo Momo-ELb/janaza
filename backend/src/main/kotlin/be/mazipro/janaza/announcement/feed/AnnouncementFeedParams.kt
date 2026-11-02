@@ -56,7 +56,8 @@ fun prayerRank(prayer: Prayer): Int = prayer.ordinal + 1
 val PRAYER_ORDER: String = Prayer.entries.joinToString(",", "{", "}")
 
 /** The cursor after [this] row in a search by [criterion]. */
-fun PublicAnnouncementRow.cursor(criterion: FeedCriterion): FeedCursor = FeedCursor(criterion.search, prayerDate, prayerRank(prayer), id)
+fun PublicAnnouncementRow.cursor(criterion: FeedCriterion): FeedCursor =
+    FeedCursor(criterion.search, prayerDate, prayerRank(prayer), shortId)
 
 data class AnnouncementFeedParams(
     @Parameter(description = "NIS code of the commune of the mosque, e.g. 21004 for Bruxelles. Exactly one criterion of place.")

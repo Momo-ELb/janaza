@@ -30,8 +30,11 @@ class ReportController(
                 "and unknown properties are rejected. An announcement is named by the id of its short link. On an " +
                 "announcement whose name is shown, NAME_WITHOUT_CONSENT masks the name at once; the answer does not say so. " +
                 "Rate limits: per IP address at the reverse proxy, then ${ReportRateLimiter.GLOBAL_LIMIT} requests per " +
-                "minute in each of two buckets, invalid ones included: the reports that name a published announcement, and " +
-                "all the others; and ${ReportRateLimiter.TARGET_LIMIT} reports per hour on the same entry. Beyond them the " +
+                "minute in each of three buckets, invalid ones included: a valid NAME_WITHOUT_CONSENT on an announcement " +
+                "whose name is shown; the other reports that name a published announcement, each one at most " +
+                "${ReportRateLimiter.TARGET_LIMIT} times an hour; and all the others. Then " +
+                "${ReportRateLimiter.TARGET_LIMIT} reports per hour on the same entry, but a NAME_WITHOUT_CONSENT that " +
+                "masks a name. Beyond them the " +
                 "API answers 429 with a Retry-After header and the e-mail address of the team (teamContact). The report " +
                 "waits for moderation in the back office and never changes a directory entry by itself.",
     )

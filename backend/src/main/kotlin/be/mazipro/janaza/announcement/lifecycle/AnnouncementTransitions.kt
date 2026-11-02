@@ -142,7 +142,7 @@ class AnnouncementTransitions(
         val record = live(id, now)
         if (record.deceasedDisplay == null) return TransitionResult(record, changed = false)
         repository.anonymise(id)
-        purgeReportComments(id, now)
+        repository.purgeReportComments(id, now)
         audit.record(actor, AuditAction.ANNOUNCEMENT_ANONYMISED, AuditTarget.announcement(id), ANONYMISED_FIELDS, now)
         events.publishEvent(AnnouncementEvent.Anonymised(id))
         return TransitionResult(repository.get(id), changed = true)
@@ -161,7 +161,7 @@ class AnnouncementTransitions(
         val now = clock.instant()
         live(id, now)
         repository.withdraw(id, by, now)
-        purgeReportComments(id, now)
+        repository.purgeReportComments(id, now)
         audit.record(actor, AuditAction.ANNOUNCEMENT_WITHDRAWN, AuditTarget.announcement(id), WITHDRAWN_FIELDS, now)
         events.publishEvent(AnnouncementEvent.Withdrawn(id))
         return repository.get(id)
@@ -189,15 +189,6 @@ class AnnouncementTransitions(
         )
         return token
     }
-
-    /**
-     * Erases the comments of the reports on the announcement [announcementId] (S1; M2-18 and M2-19 spec, section 9), in the
-     * transaction of the caller: each withdrawal, each anonymisation and the purge of the announcement (M2-20).
-     */
-    fun purgeReportComments(
-        announcementId: UUID,
-        now: Instant,
-    ): Int = repository.purgeReportComments(announcementId, now)
 
     // M2-21: the review of the team.
 

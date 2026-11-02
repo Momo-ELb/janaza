@@ -751,7 +751,7 @@ test.describe('POST /api/v1/publisher/announcements/test (M2-17, E1)', () => {
         ceremonyLanguage: 'fr',
         nameVisibleUntil: brusselsMidnight(addDays(prayerDate, 2)),
         expiresAt: brusselsMidnight(addDays(prayerDate, 7)),
-        correctedAt: null,
+        corrected: false,
       },
       notification: { mosque: { id: mosque.id, name: mosque.name }, prayer: 'DHUHR', prayerDate },
     });

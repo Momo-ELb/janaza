@@ -1,14 +1,24 @@
 package be.mazipro.janaza.api
 
 import be.mazipro.janaza.security.InternalToken
+import io.swagger.v3.core.converter.AnnotatedType
+import io.swagger.v3.core.converter.ModelConverter
+import io.swagger.v3.core.converter.ModelConverterContext
+import io.swagger.v3.core.converter.ModelConverters
+import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Info
+import io.swagger.v3.oas.models.media.ObjectSchema
 import io.swagger.v3.oas.models.security.SecurityScheme
 import org.springdoc.core.customizers.OpenApiCustomizer
+import org.springdoc.core.properties.SpringDocConfigProperties
+import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import tools.jackson.databind.node.ObjectNode
+import io.swagger.v3.oas.models.media.Schema as SchemaModel
 
 /**
  * OpenAPI 3.1 document generated from the code by springdoc, on /v3/api-docs.
@@ -60,6 +70,24 @@ class OpenApiConfiguration {
                     ),
             )
 
+    /**
+     * The PATCH bodies are read as a JSON tree (ObjectNode) and documented with their own schema (@RequestBody of swagger).
+     * The tree itself resolves to a plain object, before springdoc's polymorphic converter introspects it: a Jackson 3
+     * class whose two setAll methods Jackson 2, which springdoc uses, reads as conflicting setters ("Conflicting setter
+     * definitions for property all", a WARN at each generation of the document). SpringDocUtils.replaceWithSchema acts
+     * after that converter, too late; so does a ModelConverter bean, which springdoc puts behind its own. Added once every
+     * singleton exists, so after springdoc's converters, at the head of the chain.
+     */
+    @Bean
+    fun jsonTreeAsObject(properties: SpringDocConfigProperties): SmartInitializingSingleton =
+        SmartInitializingSingleton {
+            ModelConverters.getInstance(properties.isOpenapi31).apply {
+                // Once per JVM, whatever the number of application contexts (the tests start several).
+                removeConverter(JsonTreeAsObject)
+                addConverter(JsonTreeAsObject)
+            }
+        }
+
     /** Required properties from the Kotlin constructors (see [KotlinRequiredPropertiesConverter]). */
     @Bean
     fun kotlinRequiredProperties(): KotlinRequiredPropertiesConverter = KotlinRequiredPropertiesConverter()
@@ -73,6 +101,20 @@ class OpenApiConfiguration {
         OpenApiCustomizer { openApi ->
             converter.removeNullability(openApi)
             allowNullInNullableEnums(openApi)
+        }
+}
+
+/** ObjectNode, the JSON tree of the PATCH bodies, as a plain object: never introspected ([OpenApiConfiguration.jsonTreeAsObject]). */
+private object JsonTreeAsObject : ModelConverter {
+    override fun resolve(
+        type: AnnotatedType,
+        context: ModelConverterContext,
+        chain: Iterator<ModelConverter>,
+    ): SchemaModel<*>? =
+        when {
+            Json.mapper().constructType(type.type).rawClass == ObjectNode::class.java -> ObjectSchema()
+            chain.hasNext() -> chain.next().resolve(type, context, chain)
+            else -> null
         }
 }
 

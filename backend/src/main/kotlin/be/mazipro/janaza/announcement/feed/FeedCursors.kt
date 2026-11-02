@@ -9,7 +9,6 @@ import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.Base64
-import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -18,20 +17,23 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * The position of the last item of a page of the public feed (M2-21 spec, section 3): the [search] it belongs to (its kind
  * and its criterion, [FeedCriterion.search]), then the sort keys, the prayer date, the rank of the prayer in the day and
- * the id of the announcement, which only breaks ties.
+ * the short id of the announcement, which only breaks ties (privacy review of M2-23, M2).
  */
 data class FeedCursor(
     val search: String,
     val prayerDate: LocalDate,
     val prayerRank: Int,
-    val id: UUID,
-)
+    val shortId: String,
+) {
+    // The short id opens the page of the announcement (ADR 0005).
+    override fun toString(): String = "FeedCursor(search=$search, prayerDate=$prayerDate, prayerRank=$prayerRank)"
+}
 
 /**
- * The cursors of the public feed, encrypted (privacy review of the sprint 3 specs, P1): the id of an announcement is the
- * one Google receives in every push (ADR 0004, point 4), and its UUID v7 holds its time of creation to the millisecond, so
- * that a readable cursor would join the feed to the pushes. AES-GCM with a 256-bit key drawn from a [SecureRandom] when
- * the application starts and kept in memory only, a new 96-bit nonce per cursor, then base64url. Nobody can read a cursor
+ * The cursors of the public feed, encrypted (privacy review of the sprint 3 specs, P1): a readable cursor would give the
+ * short id of an announcement, the bearer link of its page (ADR 0005), to anyone who reads the feed. AES-GCM with a
+ * 256-bit key drawn from a [SecureRandom] when the application starts and kept in memory only, a new 96-bit nonce per
+ * cursor, then base64url. Nobody can read a cursor
  * nor forge one; after a restart, or from another instance during a deployment, a cursor no longer decrypts and gets the
  * 400 of any invalid cursor, so that the client starts again from the first page.
  *
@@ -44,7 +46,7 @@ class FeedCursors {
     /** [cursor], encrypted then encoded in base64url without padding. */
     fun encode(cursor: FeedCursor): String {
         val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
-        val plain = listOf(cursor.search, cursor.prayerDate, cursor.prayerRank, cursor.id).joinToString(SEPARATOR)
+        val plain = listOf(cursor.search, cursor.prayerDate, cursor.prayerRank, cursor.shortId).joinToString(SEPARATOR)
         val sealed = cipher(Cipher.ENCRYPT_MODE, nonce).doFinal(plain.toByteArray(StandardCharsets.UTF_8))
         return ENCODER.encodeToString(
             ByteBuffer
@@ -63,8 +65,8 @@ class FeedCursors {
             if (bytes.size < NONCE_BYTES + TAG_BYTES) OpaqueCursor.invalid()
             val plain = cipher(Cipher.DECRYPT_MODE, bytes.copyOfRange(0, NONCE_BYTES)).doFinal(bytes, NONCE_BYTES, bytes.size - NONCE_BYTES)
             val parts = String(plain, StandardCharsets.UTF_8).split(SEPARATOR)
-            if (parts.size != PARTS) OpaqueCursor.invalid()
-            FeedCursor(parts[0], LocalDate.parse(parts[1]), parts[2].toInt(), UUID.fromString(parts.last()))
+            if (parts.size != PARTS || !SHORT_ID.matches(parts.last())) OpaqueCursor.invalid()
+            FeedCursor(parts[0], LocalDate.parse(parts[1]), parts[2].toInt(), parts.last())
         } catch (_: GeneralSecurityException) {
             OpaqueCursor.invalid()
         } catch (_: IllegalArgumentException) {
@@ -92,6 +94,7 @@ private const val NONCE_BYTES = 12
 private const val TAG_BYTES = 16
 private const val SEPARATOR = "|"
 private const val PARTS = 4
+private val SHORT_ID = Regex("^[0-9A-Za-z]{10}$")
 
 /** Far more than a cursor needs (about 120 characters): anything longer is refused before it is decoded. */
 private const val MAX_LENGTH = 512

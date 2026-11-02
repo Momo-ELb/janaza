@@ -72,6 +72,36 @@ class ReportLogsTests
             assertFalse(SECRET in output.toString())
         }
 
+        @Test
+        fun `M4 at root TRACE, a database failure while choosing the bucket is a 500 problem, and no log has its message`(
+            output: CapturedOutput,
+        ) {
+            rateLimiter.reset()
+            loggingSystem.setLogLevel(LoggingSystem.ROOT_LOGGER_NAME, LogLevel.TRACE)
+            // The table out of reach for one request: the filter's lookup fails, then the service's.
+            jdbc.execute("ALTER TABLE announcement RENAME TO announcement_out_of_reach")
+            val response =
+                try {
+                    post("""{"announcementShortId": "$SHORT_ID", "type": "WITHDRAWAL_REQUEST", "comment": "$SECRET"}""")
+                } finally {
+                    jdbc.execute("ALTER TABLE announcement_out_of_reach RENAME TO announcement")
+                }
+
+            assertEquals(500, response.statusCode(), response.body())
+            assertEquals("application/problem+json", response.headers().firstValue("Content-Type").orElse(null))
+            assertTrue("/problems/internal-error" in response.body(), response.body())
+            val logged = output.toString()
+            assertTrue(logged.lines().any { "report.classify failed, counted in the other bucket" in it }, logged)
+            // Neither the message of the database ("relation ... does not exist"), the statement, the comment nor the short id.
+            listOf(
+                "does not exist",
+                "announcement_out_of_reach",
+                "bad SQL grammar",
+                SECRET,
+                SHORT_ID,
+            ).forEach { assertFalse(it in logged, it) }
+        }
+
         private fun post(body: String): HttpResponse<String> {
             val port = environment.getRequiredProperty("local.server.port")
             val request =

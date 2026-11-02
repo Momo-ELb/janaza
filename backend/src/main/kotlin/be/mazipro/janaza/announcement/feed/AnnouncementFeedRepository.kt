@@ -19,9 +19,11 @@ import java.util.UUID
 
 /**
  * The public feed in SQL (C3; M2-21 spec, section 3): published and live announcements whose prayer is today or later in
- * Brussels, on every page whatever the cursor, by prayer date, rank of the prayer in the day, then id. Only the columns of
- * the formula are read: never the name, the short id, the publisher nor a time of creation or publication (P1). Every value
- * is a bound parameter; the criterion of place picks one of three fixed conditions.
+ * Brussels, on every page whatever the cursor, by prayer date, rank of the prayer in the day, then short id, drawn at
+ * random: never the id, a UUID v7 whose order is the order of creation (privacy review of M2-23, M2). The short ids compare
+ * byte by byte (COLLATE "C"), whatever the locale of the database. Only the columns of the formula are read, and the short
+ * id for the encrypted cursor: never the name, the publisher nor a time of creation or publication (P1). Every value is a
+ * bound parameter; the criterion of place picks one of three fixed conditions.
  */
 @Repository
 class AnnouncementFeedRepository(
@@ -63,12 +65,12 @@ class AnnouncementFeedRepository(
             query.cursor?.let {
                 params["cursorDate"] = it.prayerDate
                 params["cursorRank"] = it.prayerRank
-                params["cursorId"] = it.id
-                "(a.prayer_date, $PRAYER_RANK, a.id) > (:cursorDate, :cursorRank, :cursorId)"
+                params["cursorShortId"] = it.shortId
+                "(a.prayer_date, $PRAYER_RANK, $SHORT_ID_ORDER) > (:cursorDate, :cursorRank, CAST(:cursorShortId AS text) COLLATE \"C\")"
             } ?: "true"
         val sql =
             """
-            SELECT a.id, a.status, a.prayer_date, a.prayer, a.estimated_time, a.gender, a.expires_at,
+            SELECT a.short_id, a.status, a.prayer_date, a.prayer, a.estimated_time, a.gender, a.expires_at,
                    m.id AS mosque_id, m.name AS mosque_name, m.address AS mosque_address, m.commune_nis,
                    cm.name_fr AS commune_name_fr, cm.name_nl AS commune_name_nl,
                    ST_Y(m.location::geometry) AS lat, ST_X(m.location::geometry) AS lon, $distance AS distance_m
@@ -76,7 +78,7 @@ class AnnouncementFeedRepository(
             JOIN organization m ON m.id = a.mosque_id
             LEFT JOIN commune cm ON cm.nis_code = m.commune_nis
             WHERE a.status = 'PUBLISHED' AND :now < a.expires_at AND a.prayer_date >= :today AND $condition AND $keyset
-            ORDER BY a.prayer_date, $PRAYER_RANK, a.id
+            ORDER BY a.prayer_date, $PRAYER_RANK, $SHORT_ID_ORDER
             LIMIT :limit
             """
         return jdbc
@@ -88,7 +90,7 @@ class AnnouncementFeedRepository(
 
     private fun row(rs: ResultSet): PublicAnnouncementRow =
         PublicAnnouncementRow(
-            id = rs.getObject("id", UUID::class.java),
+            shortId = rs.getString("short_id"),
             status = AnnouncementStatus.valueOf(rs.getString("status")),
             mosque =
                 PublicMosqueRecord(
@@ -112,6 +114,9 @@ class AnnouncementFeedRepository(
 
 /** The rank of the prayer in the day, from 1 ([prayerRank]). */
 private const val PRAYER_RANK = "array_position(CAST(:prayers AS text[]), a.prayer)"
+
+/** The short id as the tie-breaker of the feed: byte order, the same whatever the locale of the database. */
+private const val SHORT_ID_ORDER = "a.short_id COLLATE \"C\""
 
 /** The origin of a search by position, as a geography point; the parameters :lat and :lon. */
 private const val ORIGIN = "CAST(ST_SetSRID(ST_MakePoint(:lon, :lat), 4326) AS geography)"

@@ -163,17 +163,25 @@ class AnnouncementRepository(
             }.optional()
             .orElse(null)
 
-    /** True when [shortId] names a published announcement live at [now], by the unique index (P9). */
-    fun isLive(
+    /**
+     * By the unique index of the short ids (P9; privacy review of M2-23, M1): null when [shortId] names no published
+     * announcement live at [now]; otherwise whether its name is still shown, as [lockReportable] reads it. Without lock.
+     */
+    fun nameShownIfLive(
         shortId: String,
         now: Instant,
-    ): Boolean =
+    ): Boolean? =
         jdbc
-            .sql("SELECT EXISTS (SELECT 1 FROM announcement WHERE short_id = :shortId AND status = 'PUBLISHED' AND :now < expires_at)")
-            .param("shortId", shortId)
+            .sql(
+                """
+                SELECT (deceased_display IS NOT NULL AND :now < name_expires_at) AS named FROM announcement
+                WHERE short_id = :shortId AND status = 'PUBLISHED' AND :now < expires_at
+                """,
+            ).param("shortId", shortId)
             .param("now", now.atOffset(ZoneOffset.UTC))
-            .query { rs, _ -> rs.getBoolean(1) }
-            .single()
+            .query { rs, _ -> rs.getBoolean("named") }
+            .optional()
+            .orElse(null)
 
     /**
      * Writes the [columns] of a correction, and corrected_at at [now] (M2-18 spec, section 3). The column names come from
@@ -243,18 +251,20 @@ class AnnouncementRepository(
     }
 
     /**
-     * Erases the comments of the reports on the announcement [announcementId] at [now] (S1; M2-18 and M2-19 spec, section
-     * 9); returns how many reports it purged.
+     * Erases the comments of the reports on the announcement [announcementId] at [now], for a withdrawal or an
+     * anonymisation (S1; M2-18 and M2-19 spec, section 9), with [purgeReportCommentsSql]; returns how many reports it
+     * purged.
      */
     fun purgeReportComments(
         announcementId: UUID,
         now: Instant,
     ): Int =
         jdbc
-            .sql("UPDATE report SET comment = NULL, purged_at = :now WHERE announcement_id = :announcementId AND purged_at IS NULL")
+            .sql("WITH comments AS (${purgeReportCommentsSql(":announcementId")}) SELECT count(*) FROM comments")
             .param("announcementId", announcementId)
             .param("now", now.atOffset(ZoneOffset.UTC))
-            .update()
+            .query(Int::class.java)
+            .single()
 
     /** The exception of a refused correction: the 400 of the field a rule of the database names, or [exception] itself. */
     private fun refusal(exception: DataIntegrityViolationException): RuntimeException {
@@ -379,10 +389,7 @@ class AnnouncementRepository(
                 FOR UPDATE SKIP LOCKED
             ), written AS (
                 UPDATE announcement a SET deceased_display = NULL FROM due WHERE a.id = due.id RETURNING a.id
-            ), comments AS (
-                UPDATE report r SET comment = NULL, purged_at = :now
-                FROM written WHERE r.announcement_id = written.id AND r.purged_at IS NULL RETURNING r.id
-            )
+            ), comments AS (${purgeReportCommentsSql("SELECT id FROM written")})
             SELECT ARRAY(SELECT id FROM written) AS ids, (SELECT count(*) FROM comments) AS report_comments
             """,
             ids,
@@ -411,10 +418,7 @@ class AnnouncementRepository(
                     purged_at = :now
                 FROM due WHERE a.id = due.id AND a.status IN ('DRAFT', 'PUBLISHED')
                 RETURNING a.id
-            ), comments AS (
-                UPDATE report r SET comment = NULL, purged_at = :now
-                FROM written WHERE r.announcement_id = written.id AND r.purged_at IS NULL RETURNING r.id
-            )
+            ), comments AS (${purgeReportCommentsSql("SELECT id FROM written")})
             SELECT ARRAY(SELECT id FROM written) AS ids, (SELECT count(*) FROM comments) AS report_comments
             """,
             ids,
@@ -463,6 +467,20 @@ class AnnouncementRepository(
 }
 
 private val log = LoggerFactory.getLogger(AnnouncementRepository::class.java)
+
+/**
+ * S1 (M2-18 and M2-19 spec, section 9; ADR 0003): the one statement that erases the comments of the reports on
+ * announcements, at the bound :now, for the three paths of an announcement (a withdrawal or an anonymisation, the end of
+ * its name, its expiry). [announcementIds] is an SQL expression of the ids of those announcements, a bound parameter or a
+ * subquery, never a value. Returns the ids of the reports purged. A report whose comment is already purged keeps its
+ * purged_at. The hourly job's step 4a and the team's decision on a report write their own (M2-20, M2-21).
+ */
+private fun purgeReportCommentsSql(announcementIds: String): String =
+    """
+    UPDATE report r SET comment = NULL, purged_at = :now
+    WHERE r.announcement_id IN ($announcementIds) AND r.purged_at IS NULL
+    RETURNING r.id
+    """
 
 /**
  * The columns of an [AnnouncementRecord] (M2-18 to M2-21), with the names of its organization, its mosque (and its

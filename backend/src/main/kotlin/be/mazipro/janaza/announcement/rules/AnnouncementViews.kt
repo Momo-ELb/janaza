@@ -171,7 +171,7 @@ object AnnouncementViews {
             ceremonyLanguage = record.ceremonyLanguage,
             nameVisibleUntil = record.nameExpiresAt,
             expiresAt = record.expiresAt,
-            correctedAt = record.correctedAt,
+            corrected = record.correctedAt != null,
         )
     }
 
@@ -236,7 +236,7 @@ object AnnouncementViews {
                     ceremonyLanguage = draft.ceremonyLanguage,
                     nameVisibleUntil = nameExpiresAt,
                     expiresAt = Deadlines.expiresAt(draft.prayerDate),
-                    correctedAt = null,
+                    corrected = false,
                 ),
             notification = NotificationPreview(NotificationMosque(mosque.id, mosque.name), draft.prayer, draft.prayerDate),
         )

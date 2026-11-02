@@ -12,14 +12,19 @@ import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.webmvc.autoconfigure.error.BasicErrorController
+import org.springframework.context.ApplicationContext
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.request
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping
 import java.net.URI
+import kotlin.test.assertEquals
 
 /**
  * Deny by default (M2-15 spec, section 4.1; tech-lead review of sprint 1): every route needs a valid Firebase ID token but
@@ -33,6 +38,7 @@ class DenyByDefaultTests
     constructor(
         private val mockMvc: MockMvc,
         private val reportRateLimiter: ReportRateLimiter,
+        private val context: ApplicationContext,
     ) : PostgisIntegrationTest() {
         @BeforeEach
         fun refillTheReportLimit() {
@@ -121,6 +127,33 @@ class DenyByDefaultTests
             }
         }
 
+        @Test
+        fun `M2-15 S4 no public route writes but the anonymous report, internal routes aside`() {
+            // Every route of the application at the time of the test, so that a public write route added later fails here
+            // (tech-lead review of M2-23). A mapping without a method condition answers every method. Spring Boot's error
+            // page aside: it renders the error of a request forwarded to /error, and writes nothing.
+            val publicWrites =
+                context
+                    .getBeansOfType(RequestMappingInfoHandlerMapping::class.java)
+                    .values
+                    .flatMap { it.handlerMethods.entries }
+                    .filterNot { (_, method) -> method.beanType == BasicErrorController::class.java }
+                    .map { (info, _) -> info }
+                    .flatMap { info ->
+                        val methods =
+                            info.methodsCondition.methods
+                                .map { it.name }
+                                .ifEmpty { WRITE_METHODS }
+                        info.patternValues.flatMap { pattern -> methods.filter { it in WRITE_METHODS }.map { it to pattern } }
+                    }.filter { (method, pattern) ->
+                        val request = MockHttpServletRequest(method, pattern.replace(PATH_VARIABLE, "x"))
+                        SecurityConfiguration.PUBLIC_PATHS.matches(request) && !SecurityConfiguration.INTERNAL_PATHS.matches(request)
+                    }.map { (method, pattern) -> "$method $pattern" }
+                    .toSet()
+
+            assertEquals(setOf("POST /api/v1/reports"), publicWrites)
+        }
+
         @ParameterizedTest
         @ValueSource(
             strings = [
@@ -150,6 +183,8 @@ class DenyByDefaultTests
 
         companion object {
             private const val NO_STORE = "no-cache, no-store, max-age=0, must-revalidate"
+            private val WRITE_METHODS = listOf("POST", "PUT", "PATCH", "DELETE")
+            private val PATH_VARIABLE = Regex("\\{[^}]*}")
 
             @JvmStatic
             fun protectedRoutes(): List<Arguments> =

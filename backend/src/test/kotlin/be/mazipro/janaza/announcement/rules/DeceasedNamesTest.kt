@@ -48,6 +48,11 @@ class DeceasedNamesTest {
             "Fictif \u200FExemple",
             "Fictif \u200DExemple",
             "Fictif E\u0301",
+            // Arabic marks that glibc's [[:alpha:]] refuses: noon ghunna, small high rounded zero, and a rounded high stop
+            // with filled centre after a small low meem (accepted).
+            "Fictif \u0628\u0658",
+            "Fictif \u0628\u06df",
+            "Fictif \u0628\u06ed\u06ec",
             "-Fictif",
             " Fictif",
             "Fictif\u0000",
