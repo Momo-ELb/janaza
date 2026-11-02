@@ -5,7 +5,7 @@ import { baseURL } from './support/env';
 // End-to-end tests against the full stack, never against mocks. Start it with infra/bootstrap.sh --e2e: the e2e
 // variant also serves the test-only Firebase keys (e2e/firebase/) that the tests sign their ID tokens with, and runs
 // the fake FCM (e2e/fcm/).
-//   npm test               all projects
+//   npm test               all projects, the time project included
 //   npm run test:api       API only (no browser)
 //   npm run test:browser   Chromium
 // Each of them ends with the last project (tests/last/), the teardown of setup.
@@ -36,8 +36,19 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'] },
     },
-    // Runs once the projects that depend on setup are done, whatever their results: the tests that spend a resource the
-    // whole run shares, such as the rate limits of the report route and of the invitation route
+    // The scenarios that drive the backend's clock (support/clock.ts; M2-23 spec, section 2). The clock is global to the
+    // stack: they run once every other project is done, one test at a time, and each file sets the clock back to the
+    // real time. Playwright forbids a dependency on a teardown project, so last runs after them: its checks then cover
+    // the time project too, and its rate limits are spent at the real time.
+    {
+      name: 'time',
+      testDir: './tests/time',
+      dependencies: ['api', 'browser'],
+      workers: 1,
+      fullyParallel: false,
+    },
+    // Runs once the projects that depend on setup are done (time included), whatever their results: the tests that spend
+    // a resource the whole run shares, such as the rate limits of the report route and of the invitation route
     // (support/report-budget.ts, support/invitation-budget.ts), and the checks that look back on the whole run.
     { name: 'last', testDir: './tests/last' },
   ],

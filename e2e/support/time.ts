@@ -4,9 +4,14 @@
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
-/** Today in Brussels ("yyyy-mm-dd"). */
+/** The date of an instant in Brussels ("yyyy-mm-dd"). */
+export function dateInBrussels(instant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(instant);
+}
+
+/** Today in Brussels ("yyyy-mm-dd"), at the real time. The tests of the driven clock use dateInBrussels(drivenNow()). */
 export function todayInBrussels(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date());
+  return dateInBrussels(new Date());
 }
 
 /** The ISO date `days` after `date` (both "yyyy-mm-dd"). */
@@ -14,6 +19,18 @@ export function addDays(date: string, days: number): string {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + days);
   return result.toISOString().slice(0, 10);
+}
+
+/**
+ * The ISO date `months` after `date`, as java.time's LocalDate.plusMonths: the same day of the month, or the last day of
+ * a shorter month (the backend's 12 months of the private log, M2-20 spec, section 2).
+ */
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
 }
 
 /** An instant `days` from now (negative: in the past), on a whole minute like a published prayer time. */

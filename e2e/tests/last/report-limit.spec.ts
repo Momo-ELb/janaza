@@ -11,9 +11,10 @@ import { REPORTS } from '../../support/report-budget';
 // minute in total, whatever they hold. A flood of broken requests (malformed JSON, an unknown type, a body too large or
 // not JSON, another method) stops at the limit too, before it costs anything else.
 //
-// The limit is a token bucket in the backend's memory, on its real clock, shared by the whole run: this test spends what
-// is left of it. It runs in the last project, once every other test of the run is done (playwright.config.ts), and the
-// next run waits for the bucket to refill (support/report-budget.ts). It never waits itself.
+// The limit is a token bucket in the backend's memory, on its injected clock, shared by the whole run: this test spends
+// what is left of it. It runs in the last project, once every other test of the run is done, the time project included,
+// which has set the clock back to the real time (playwright.config.ts). The next run waits for the bucket to refill
+// (support/run-lock.ts). It never waits itself.
 
 /** The bucket holds 60 tokens and gets one back each second: the drain ends long before this many requests. */
 const MAX_REQUESTS = 200;

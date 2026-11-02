@@ -4,6 +4,7 @@ import { type APIRequestContext, type APIResponse, expect } from '@playwright/te
 import type { Pool } from 'pg';
 
 import { bearer, ME } from './auth';
+import { drivenNow } from './clock';
 import { DECEASED_NAME_MARKER, E2E_UID_PREFIX, makeAdmin } from './db';
 import type { Directory, SeededOrganization } from './directory';
 import { signIdToken } from './firebase';
@@ -260,10 +261,10 @@ export class Portal {
     private readonly directory: Directory,
   ) {}
 
-  /** A new user without any role. */
+  /** A new user without any role, signed in at the driven time (support/clock.ts): the real time outside the time project. */
   async user(): Promise<SignedIn> {
     const uid = this.users.uid();
-    return { uid, headers: bearer(await signIdToken(uid)) };
+    return { uid, headers: bearer(await signIdToken(uid, { now: drivenNow() })) };
   }
 
   /** A new admin of the team: is_admin set in SQL (support/db.ts, makeAdmin), the only way the tests can. */

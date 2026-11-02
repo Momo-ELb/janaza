@@ -2,14 +2,13 @@ import { test as base, expect } from '@playwright/test';
 import pg from 'pg';
 
 import { Checklists } from './checklists';
+import { drivenNow } from './clock';
 import { contractChecked } from './contract';
 import { deleteUsers } from './db';
 import { createSandbox, Directory, dropSandbox, type Sandbox, sandboxFor } from './directory';
 import { databaseConfig } from './env';
 import { signIdToken, testUid, type TokenOptions } from './firebase';
-import { recordingInvitations } from './invitation-budget';
 import { Portal } from './publishers';
-import { recordingReports } from './report-budget';
 import { nearBrusselsMidnight } from './time';
 
 // Fixtures shared by the tests. Each fixture that writes test data deletes it after the test, whatever its outcome,
@@ -32,9 +31,12 @@ export class Users {
     return uid;
   }
 
-  /** A valid ID token of a new user, unless the options make it otherwise. */
+  /**
+   * A valid ID token of a new user, unless the options make it otherwise, issued at the driven time of the backend's
+   * clock (support/clock.ts): the real time outside the time project.
+   */
   token(options?: TokenOptions): Promise<string> {
-    return signIdToken(this.uid(), options);
+    return signIdToken(this.uid(), { now: drivenNow(), ...options });
   }
 }
 
@@ -61,10 +63,9 @@ interface TestFixtures {
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Every answer of a documented operation is checked against /v3/api-docs before the test reads it, and no problem
-  // may be cached (support/contract.ts). Each request to the report route and to the invitation route is recorded, so
-  // that the next run waits for their rate limits to refill (support/report-budget.ts, support/invitation-budget.ts).
+  // may be cached (support/contract.ts).
   request: async ({ request }, use) => {
-    await use(recordingInvitations(recordingReports(contractChecked(request))));
+    await use(contractChecked(request));
   },
   db: [
     // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring to read the fixture's dependencies.

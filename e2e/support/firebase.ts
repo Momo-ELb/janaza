@@ -82,6 +82,11 @@ export function idTokenClaims(uid: string, now = nowInSeconds()): Record<string,
 }
 
 export interface TokenOptions {
+  /**
+   * The time the token is issued at (iat, auth_time and exp follow): now by default. The tests of the driven clock pass
+   * drivenNow() (support/clock.ts), or the backend, whose clock has moved, would refuse the token as expired.
+   */
+  now?: Date;
   /** Claims added or replaced; `undefined` removes one. */
   claims?: Record<string, unknown>;
   /** Header parameters added or replaced (alg, kid...); `undefined` removes one. */
@@ -98,7 +103,8 @@ function withoutUndefined(object: Record<string, unknown>): Record<string, unkno
 export function signIdToken(uid: string, options: TokenOptions = {}): Promise<string> {
   const key = testKey(0);
   const header = withoutUndefined({ alg: 'RS256', kid: key.kid, typ: 'JWT', ...options.header });
-  const claims = withoutUndefined({ ...idTokenClaims(uid), ...options.claims });
+  const issuedAt = options.now === undefined ? nowInSeconds() : Math.floor(options.now.getTime() / 1000);
+  const claims = withoutUndefined({ ...idTokenClaims(uid, issuedAt), ...options.claims });
   return new SignJWT(claims)
     .setProtectedHeader(header as unknown as JWTHeaderParameters)
     .sign(options.key ?? key.privateKey);

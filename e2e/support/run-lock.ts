@@ -1,11 +1,13 @@
-import { hostname } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import pg from 'pg';
 
-import { databaseConfig } from './env';
-import { waitForInvitationLimit } from './invitation-budget';
-import { waitForReportLimit } from './report-budget';
+import { resetBackendClock } from './clock';
+import { baseURL, databaseConfig } from './env';
+import { INVITATION_LIMIT_REFILL_MS } from './invitation-budget';
+import { REPORT_LIMIT_REFILL_MS } from './report-budget';
 
 // One e2e run at a time per database. Runs from two worktrees, or a local run during another one, would otherwise
 // delete each other's data when purging leftovers: the rows of the test conventions, such as the accounts of the e2e-
@@ -16,6 +18,37 @@ import { waitForReportLimit } from './report-budget';
 /** Advisory lock key (two int4): "JNZ" and "E2E" in hex. */
 const LOCK = [0x4a4e5a, 0xe2e] as const;
 const WAIT_MINUTES = 10;
+
+// The rate limits of the report and invitation routes (support/report-budget.ts, support/invitation-budget.ts) are spent
+// at the end of a run by the last project. Global teardown records when the run ended, one file per backend under test
+// (host port), and the next run's global setup waits until the buckets have refilled. A run killed before its teardown
+// records nothing: wait a minute before the next one.
+const RUN_END_FILE = path.join(
+  tmpdir(),
+  `janaza-e2e-run-end-${new URL(baseURL).host.replace(/[^A-Za-z0-9]/g, '-')}.json`,
+);
+const REFILL_MS = Math.max(REPORT_LIMIT_REFILL_MS, INVITATION_LIMIT_REFILL_MS);
+
+function recordRunEnd(): void {
+  writeFileSync(RUN_END_FILE, JSON.stringify({ endedAt: Date.now() }));
+}
+
+/** Waits until the rate limits spent by the last run on this backend have refilled, if one ended less than a minute ago. */
+async function waitForRateLimits(): Promise<void> {
+  let endedAt: number;
+  try {
+    endedAt = (JSON.parse(readFileSync(RUN_END_FILE, 'utf8')) as { endedAt: number }).endedAt;
+  } catch {
+    return;
+  }
+  const wait = Math.min(REFILL_MS, endedAt + REFILL_MS - Date.now());
+  if (wait <= 0) return;
+  console.log(
+    `Waiting ${Math.ceil(wait / 1_000)} s for the rate limits of the report and invitation routes to refill: the last` +
+      ' run, less than a minute ago, spent them.',
+  );
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
 
 async function holder(client: pg.Client): Promise<string> {
   const { rows } = await client.query<{ name: string; since: Date }>(
@@ -53,10 +86,18 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       throw new Error(message, { cause: error });
     });
   }
-  // Both buckets refill within a minute of the last run's requests: the second wait is what is left after the first.
-  await waitForReportLimit();
-  await waitForInvitationLimit();
+  await waitForRateLimits();
+  // The time project sets the driven clock back to the real time after each of its files; a run interrupted in the middle
+  // of one may have left it ahead (support/clock.ts). Only once the lock is held: never under another run.
+  await resetBackendClock().catch((error: unknown) => {
+    throw new Error(
+      'Cannot set the driven clock of the backend back to the real time (PUT /api/v1/internal/test-clock): start the' +
+        ' stack with infra/bootstrap.sh --e2e, whose backend runs in the e2e environment.',
+      { cause: error },
+    );
+  });
   return async () => {
+    recordRunEnd();
     await client.query('select pg_advisory_unlock($1, $2)', [...LOCK]);
     await client.end();
   };

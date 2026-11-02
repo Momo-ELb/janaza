@@ -15,9 +15,10 @@ import {
 // sends them, on top of the 5 per account in 15 minutes (whose 429 contract.spec.ts checks). It stops a search of the
 // codes spread over many accounts.
 //
-// The limit is a token bucket in the backend's memory, on its clock, shared by the whole run: this test spends what is
-// left of it. It runs in the last project, once every other test of the run is done (playwright.config.ts), and the next
-// run waits for the bucket to refill (support/invitation-budget.ts). It never waits itself.
+// The limit is a token bucket in the backend's memory, on its injected clock, shared by the whole run: this test spends
+// what is left of it. It runs in the last project, once every other test of the run is done, the time project included,
+// which has set the clock back to the real time (playwright.config.ts). The next run waits for the bucket to refill
+// (support/run-lock.ts). It never waits itself.
 
 /** Each account stays below its own limit of 5, so that the 429 can only be the global one. */
 const ATTEMPTS_PER_ACCOUNT = 4;

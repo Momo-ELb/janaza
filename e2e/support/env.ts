@@ -46,3 +46,8 @@ export function internalToken(): string {
   }
   return token;
 }
+
+/** The header of the internal routes, which the public pages (Astro) send: the internal token. Never logged. */
+export function internalHeaders(): Record<string, string> {
+  return { 'x-janaza-internal-token': internalToken() };
+}
