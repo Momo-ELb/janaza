@@ -40,6 +40,7 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - Les routes inconnues renvoient le problème `/problems/not-found` de l'API sans détail interne de Spring, et les requêtes rejetées par le pare-feu portent les en-têtes de sécurité (D1, D2).
 - Schémas du contenu compatibles avec le mode strict d'ajv (`strictRequired`), résultats de validation inchangés ; `fr_hash` toujours entre guillemets (M2-11b).
 - Un champ de type JSON erroné ne masque plus les autres erreurs à la publication ni à la création d'un publisher (D-S3-2) ; une personne révoquée peut être vérifiée de nouveau avec le même compte.
+- Revues tech-lead et privacy du code du sprint 3 : limites de débit qui ne se figent plus quand l'horloge recule ; masquage du nom par une famille qui ne peut plus être bloqué par la limite des signalements ; flux public trié sans révéler l'ordre de création ; page publique sans heure de correction ; aucune trace des exceptions annulant une transaction au niveau `TRACE` (M2-23).
 - Revue du sprint 2 : les tests du backend ne lisent plus `infra/.env` ; aucune erreur ne porte d'en-tête de cache ; les erreurs par défaut de Spring et ses 5xx ont un type de l'API ; contraintes de tableaux durcies ; un `type` de signalement invalide ne masque plus les autres erreurs (D4) ; PostgreSQL journalise en mode `terse`.
 
 ### Supprimé
