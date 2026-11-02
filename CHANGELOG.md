@@ -33,6 +33,7 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 - Job horaire de fin d'affichage du nom, d'expiration et de purge (annonces, journal privé de 12 mois, commentaires de signalement, personnes de référence, audit), par lots avec reprise ligne par ligne ; horloge pilotée de l'environnement e2e ; horloge de l'application à la microseconde (M2-20, D-S3-1).
 - Flux public `GET /announcements` sans nom, sans identifiant court ni UUID, avec un curseur chiffré (AES-GCM) ; page interne par identifiant court pour Astro (200, 410 retirée, 404 unique) ; journal privé du publisher ; file de relecture a posteriori, file et décisions des signalements, boîtes de notifications de l'équipe et du publisher ; `X-Robots-Tag: noindex` sur toute l'API (M2-21).
 - e2e des comptes, des codes d'invitation, des rôles lus en base, de la publication, du mode essai et de la diffusion coupée (M2-15 à M2-17).
+- Recette e2e des annonces avec horloge pilotée (fin d'affichage du nom, expiration, report, journal privé, audit) et test canari d'un nom fictif unique dans toutes les réponses, tables et journaux ; e2e de lecture et de modération (M2-23).
 - Commande `exportChecklistReview` : une page HTML autonome par checklist pour la relecture des partenaires, avec l'empreinte du fichier et le cadre d'accord (M1-05).
 
 ### Corrigé

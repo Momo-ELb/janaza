@@ -77,13 +77,13 @@ jobs:
       # instead of passing unchecked.
       # Personal data is checked in the logs of every container, the fake Firebase key server and the fake FCM included
       # (sprint 3 privacy review, P2, and the canary test of ADR 0003): a deceased or reference person's name ("Fictif",
-      # the canary "Zorbec"), a test phone number (+3200..., impossible in Belgium) or a report comment. Tokens, UIDs and
+      # the canary "Zorbec" and its misspelling "Zorbek"), a test phone number (+3200..., impossible in Belgium) or a report comment. Tokens, UIDs and
       # e-mails are checked in the backend and PostgreSQL logs only: the fake servers receive test tokens by design.
       - name: No token, UID, e-mail, name, phone number or report comment in the logs
         if: ${{ !cancelled() }}
         working-directory: infra
         run: |
-          personal='Fictif|Zorbec|\+3200[0-9]|E2E-COMMENT-'
+          personal='Fictif|Zorbec|Zorbek|\+3200[0-9]|E2E-COMMENT-'
           credentials='eyJ[A-Za-z0-9_-]{8,}\.|(^|[^A-Za-z0-9-])e2e-[A-Za-z0-9]|@example\.invalid'
           leaked=0
           for service in $(docker compose -f compose.yaml -f compose.e2e.yaml config --services); do

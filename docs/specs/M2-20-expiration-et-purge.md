@@ -35,7 +35,7 @@ Le retrait, lui, purge tout de suite, dans sa propre transaction (M2-18, M2-19).
 ## 2. Structure
 
 - `retention/RetentionScheduling.kt` : patron de StageKamp.
-  - `janaza.retention.pass-interval` (`JANAZA_RETENTION_PASS_INTERVAL`) : `PT1H` par défaut, `PT2S` dans `infra/compose.e2e.yaml` ;
+  - `janaza.retention.pass-interval` (`JANAZA_RETENTION_PASS_INTERVAL`) : `PT1H` partout, e2e compris : l'e2e déclenche les passages par `PUT /api/v1/internal/test-clock`, qui lance un passage synchrone (décision du lead du 2026-11-02, spec M2-23 section 2) ;
   - `janaza.retention.scheduling-enabled` : faux dans les tests du backend ;
   - premier passage au démarrage, à l'enregistrement de la tâche.
 - `retention/RetentionPass.kt` : `runPass(now: Instant)`. Il exécute dans l'ordre une liste de beans `RetentionStep` (`name`, `order`, `run(now): StepResult`). L'échec d'une étape est journalisé et n'empêche pas les suivantes.
@@ -273,7 +273,7 @@ StageKamp ne pilote pas l'horloge en e2e : ses tests calculent des dates relativ
 - Horloge pilotée : `OffsetClock` (décalage, bornes, retour à 0) ; route absente hors `e2e`.
 - Kover : la vérification `koverVerifyRules` passe à 100 % sur les trois paquets.
 
-**e2e** : les scénarios avec l'horloge pilotée sont dans la spec M2-23 (section 3). devops ajoute à `infra/compose.e2e.yaml` : `JANAZA_ENVIRONMENT: e2e`, `JANAZA_RETENTION_PASS_INTERVAL: PT2S`.
+**e2e** : les scénarios avec l'horloge pilotée sont dans la spec M2-23 (section 3). devops ajoute à `infra/compose.e2e.yaml` : `JANAZA_ENVIRONMENT: e2e`.
 
 ## 11. Hors périmètre
 

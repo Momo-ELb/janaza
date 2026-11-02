@@ -16,7 +16,7 @@
 - `JANAZA_ENVIRONMENT: e2e` (horloge pilotée et garde des noms fictifs) ;
 - `JANAZA_RETENTION_PASS_INTERVAL` laissé à `PT1H` : l'e2e déclenche les passages lui-même (section 2, décision du lead du 2026-11-02, revue tech-lead) ;
 - `JANAZA_PUBLIC_BASE_URL: http://localhost:4321` ;
-- `JANAZA_TEAM_CONTACT_EMAIL: equipe@janaza.invalid`.
+- `JANAZA_TEAM_CONTACT_EMAIL`, lu dans `infra/.env` (valeur fictive `equipe@janaza.invalid`, ajoutée par `bootstrap.sh`).
 
 `JANAZA_INTERNAL_TOKEN` est généré dans `infra/.env` par `bootstrap.sh`. L'e2e le lit dans ce fichier.
 
