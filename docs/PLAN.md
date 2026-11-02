@@ -517,3 +517,8 @@ Questions ouvertes :
 ### Choix par défaut du 2026-11-02 (e2e de M2-15 à M2-17)
 
 - Une personne dont la ligne publisher a été révoquée peut être vérifiée de nouveau avec le même compte : l'unicité compte × organisation ne vaut que pour les lignes non révoquées. La nouvelle ligne repart sans annonce d'essai ni confirmation ; elle demande une nouvelle annonce d'essai faite après son propre rattachement, puis `trusted_at` (E1).
+
+### Choix par défaut du 2026-11-02 (relecture privacy du code du sprint 3, `docs/legal/m2-23-annonces.md`)
+
+- Le masquage immédiat du nom ne doit pas pouvoir être bloqué par la limite de débit : seau dédié aux signalements « nom publié sans accord » tant que le nom est affiché, corrigé dans M2-23, avant toute exposition à Internet (M1).
+- La page publique dit « Informations mises à jour » sans l'heure de la correction (M3).
