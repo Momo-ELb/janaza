@@ -1,0 +1,534 @@
+{
+  "formatVersion": 1,
+  "verifiedOn": "2026-12-24",
+  "contacts": [
+    {
+      "id": "emergency",
+      "category": "EMERGENCY",
+      "name": {
+        "fr": "Urgences",
+        "nl": "Noodgevallen",
+        "en": "Emergency services"
+      },
+      "city": "",
+      "phones": [
+        {
+          "number": "112"
+        }
+      ],
+      "website": "https://112.be",
+      "note": {
+        "fr": "Un doute sur l’état de la personne ? Appelez tout de suite.",
+        "nl": "Twijfelt u over de toestand van de persoon? Bel meteen.",
+        "en": "Any doubt about the person’s condition? Call right away."
+      },
+      "confirmed": true,
+      "sources": [
+        "number-112"
+      ]
+    },
+    {
+      "id": "doctor-on-duty",
+      "category": "EMERGENCY",
+      "name": {
+        "fr": "Médecin de garde",
+        "nl": "Huisarts van wacht",
+        "en": "Doctor on duty"
+      },
+      "city": "",
+      "phones": [
+        {
+          "number": "1733"
+        }
+      ],
+      "website": "https://www.1733.be",
+      "note": {
+        "fr": "La nuit, le week-end et les jours fériés.",
+        "nl": "’s Nachts, in het weekend en op feestdagen.",
+        "en": "At night, at weekends and on public holidays."
+      },
+      "confirmed": true,
+      "sources": [
+        "number-1733"
+      ]
+    },
+    {
+      "id": "tele-accueil",
+      "category": "SUPPORT",
+      "name": {
+        "fr": "Télé-Accueil, écoute en français",
+        "nl": "Tele-Accueil, luisterlijn in het Frans",
+        "en": "Télé-Accueil, helpline in French"
+      },
+      "city": "",
+      "phones": [
+        {
+          "number": "107"
+        }
+      ],
+      "website": "https://www.tele-accueil.be",
+      "note": {
+        "fr": "Gratuit et anonyme, jour et nuit.",
+        "nl": "Gratis en anoniem, dag en nacht.",
+        "en": "Free and anonymous, day and night."
+      },
+      "confirmed": true,
+      "sources": [
+        "number-107"
+      ]
+    },
+    {
+      "id": "tele-onthaal",
+      "category": "SUPPORT",
+      "name": {
+        "fr": "Tele-Onthaal, écoute en néerlandais",
+        "nl": "Tele-Onthaal, luisterlijn in het Nederlands",
+        "en": "Tele-Onthaal, helpline in Dutch"
+      },
+      "city": "",
+      "phones": [
+        {
+          "number": "106"
+        }
+      ],
+      "website": "https://www.tele-onthaal.be",
+      "note": {
+        "fr": "Gratuit et anonyme, jour et nuit.",
+        "nl": "Gratis en anoniem, dag en nacht.",
+        "en": "Free and anonymous, day and night."
+      },
+      "confirmed": true,
+      "sources": [
+        "number-106"
+      ]
+    },
+    {
+      "id": "consulate-morocco-brussels",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Consulat général du Maroc, Bruxelles",
+        "nl": "Consulaat-generaal van Marokko, Brussel",
+        "en": "Consulate General of Morocco, Brussels"
+      },
+      "city": "Anderlecht",
+      "regions": [
+        "BRUSSELS"
+      ],
+      "country": "MA",
+      "address": "Rue des Vétérinaires 55, 1070 Anderlecht",
+      "phones": [
+        {
+          "number": "+3222109040"
+        }
+      ],
+      "note": {
+        "fr": "Numéro central des consulats, à confirmer. S’il ne répond pas, appelez l’ambassade.",
+        "nl": "Centraal nummer van de consulaten, nog te bevestigen. Geen antwoord? Bel de ambassade.",
+        "en": "Central number of the consulates, to be confirmed. If there is no answer, call the embassy."
+      },
+      "confirmed": false,
+      "sources": [
+        "belgian-consular-list",
+        "morocco-central-number"
+      ]
+    },
+    {
+      "id": "consulate-morocco-antwerp",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Consulat général du Maroc, Anvers",
+        "nl": "Consulaat-generaal van Marokko, Antwerpen",
+        "en": "Consulate General of Morocco, Antwerp"
+      },
+      "city": "Hoboken",
+      "regions": [
+        "FLANDERS"
+      ],
+      "country": "MA",
+      "address": "Antwerpsesteenweg 68, 2660 Hoboken",
+      "phones": [
+        {
+          "number": "+3238305751"
+        }
+      ],
+      "confirmed": false,
+      "sources": [
+        "morocco-directory",
+        "belgian-consular-list"
+      ]
+    },
+    {
+      "id": "consulate-morocco-liege",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Consulat général du Maroc, Liège",
+        "nl": "Consulaat-generaal van Marokko, Luik",
+        "en": "Consulate General of Morocco, Liège"
+      },
+      "city": "Liège",
+      "regions": [
+        "WALLONIA"
+      ],
+      "country": "MA",
+      "address": "Boulevard de la Sauvenière 42, 4000 Liège",
+      "phones": [
+        {
+          "number": "+3242599830"
+        }
+      ],
+      "confirmed": false,
+      "sources": [
+        "morocco-directory"
+      ]
+    },
+    {
+      "id": "embassy-morocco",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Ambassade du Maroc",
+        "nl": "Ambassade van Marokko",
+        "en": "Embassy of Morocco"
+      },
+      "city": "Bruxelles",
+      "country": "MA",
+      "address": "Boulevard Saint-Michel 29, 1040 Bruxelles",
+      "phones": [
+        {
+          "number": "+3227361100"
+        }
+      ],
+      "confirmed": false,
+      "sources": [
+        "morocco-directory"
+      ]
+    },
+    {
+      "id": "consulate-turkey-brussels",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Consulat général de Turquie, Bruxelles",
+        "nl": "Consulaat-generaal van Turkije, Brussel",
+        "en": "Consulate General of Turkey, Brussels"
+      },
+      "city": "Bruxelles",
+      "regions": [
+        "BRUSSELS",
+        "WALLONIA"
+      ],
+      "country": "TR",
+      "address": "Rue Montoyer 4, 1000 Bruxelles",
+      "phones": [
+        {
+          "number": "+3225489340"
+        },
+        {
+          "number": "+32486480090",
+          "label": {
+            "fr": "Ligne d’urgence du consulat",
+            "nl": "Noodlijn van het consulaat",
+            "en": "Consulate emergency line"
+          }
+        }
+      ],
+      "email": "consulat.bruxelles@mfa.gov.tr",
+      "website": "https://www.konsolosluk.gov.tr",
+      "note": {
+        "fr": "Pour Bruxelles, la Wallonie et le Brabant flamand.",
+        "nl": "Voor Brussel, Wallonië en Vlaams-Brabant.",
+        "en": "For Brussels, Wallonia and Flemish Brabant."
+      },
+      "confirmed": true,
+      "sources": [
+        "turkey-ministry"
+      ]
+    },
+    {
+      "id": "consulate-turkey-antwerp",
+      "category": "CONSULATE",
+      "name": {
+        "fr": "Consulat général de Turquie, Anvers",
+        "nl": "Consulaat-generaal van Turkije, Antwerpen",
+        "en": "Consulate General of Turkey, Antwerp"
+      },
+      "city": "Wilrijk",
+      "regions": [
+        "FLANDERS"
+      ],
+      "country": "TR",
+      "address": "Sorbenlaan 16, 2610 Wilrijk",
+      "phones": [
+        {
+          "number": "+3238207100"
+        },
+        {
+          "number": "+32487825966",
+          "label": {
+            "fr": "Ligne d’urgence du consulat",
+            "nl": "Noodlijn van het consulaat",
+            "en": "Consulate emergency line"
+          }
+        }
+      ],
+      "email": "consulate.antwerp@mfa.gov.tr",
+      "website": "https://www.konsolosluk.gov.tr",
+      "note": {
+        "fr": "Pour la Flandre, sauf le Brabant flamand.",
+        "nl": "Voor Vlaanderen, behalve Vlaams-Brabant.",
+        "en": "For Flanders, except Flemish Brabant."
+      },
+      "confirmed": true,
+      "sources": [
+        "turkey-ministry",
+        "turkey-diaspora"
+      ]
+    },
+    {
+      "id": "cemetery-evere",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière multiconfessionnel",
+        "nl": "Multiconfessionele begraafplaats",
+        "en": "Multi-faith cemetery"
+      },
+      "city": "Evere",
+      "regions": [
+        "BRUSSELS"
+      ],
+      "address": "Rue d'Evere 4, 1140 Evere",
+      "phones": [
+        {
+          "number": "+3227263343"
+        }
+      ],
+      "email": "info@cmb.brussels",
+      "website": "https://www.cmb.brussels/",
+      "note": {
+        "fr": "Géré par douze communes. Demandez les conditions pour les habitants des autres communes.",
+        "nl": "Beheerd door twaalf gemeenten. Vraag de voorwaarden voor inwoners van andere gemeenten.",
+        "en": "Run by twelve municipalities. Ask about the conditions for residents of other municipalities."
+      },
+      "confirmed": true,
+      "sources": [
+        "evere-cemetery"
+      ]
+    },
+    {
+      "id": "cemetery-anderlecht",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière du Vogelenzang",
+        "nl": "Begraafplaats Vogelenzang",
+        "en": "Vogelenzang cemetery"
+      },
+      "city": "Anderlecht",
+      "regions": [
+        "BRUSSELS"
+      ],
+      "address": "Avenue du Soldat Britannique, 1070 Anderlecht",
+      "phones": [],
+      "website": "https://www.anderlecht.be",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list",
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-jette",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière de Jette",
+        "nl": "Begraafplaats van Jette",
+        "en": "Jette cemetery"
+      },
+      "city": "Jette",
+      "regions": [
+        "BRUSSELS"
+      ],
+      "address": "Avenue Secretin 2, 1090 Jette",
+      "phones": [],
+      "email": "etatcivil@jette.brussels",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list"
+      ]
+    },
+    {
+      "id": "cemetery-antwerp",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Schoonselhof",
+        "nl": "Schoonselhof",
+        "en": "Schoonselhof"
+      },
+      "city": "Wilrijk, Antwerpen",
+      "regions": [
+        "FLANDERS"
+      ],
+      "address": "Sint-Bernardsesteenweg, 2610 Wilrijk",
+      "phones": [],
+      "website": "https://www.antwerpen.be",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list",
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-ghent",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière Scheldeakker",
+        "nl": "Begraafplaats Scheldeakker",
+        "en": "Scheldeakker cemetery"
+      },
+      "city": "Zwijnaarde, Gent",
+      "regions": [
+        "FLANDERS"
+      ],
+      "address": "Scheldeakker, 9052 Zwijnaarde",
+      "phones": [],
+      "website": "https://stad.gent",
+      "confirmed": false,
+      "sources": [
+        "flanders-brochure"
+      ]
+    },
+    {
+      "id": "cemetery-genk",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière de Waterschei",
+        "nl": "Begraafplaats Waterschei",
+        "en": "Waterschei cemetery"
+      },
+      "city": "Genk",
+      "regions": [
+        "FLANDERS"
+      ],
+      "address": "Opglabbekerzavel 7, 3600 Genk",
+      "phones": [],
+      "website": "https://www.genk.be",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list"
+      ]
+    },
+    {
+      "id": "cemetery-bruges",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Blauwe Toren",
+        "nl": "Parkbegraafplaats Blauwe Toren",
+        "en": "Blauwe Toren cemetery"
+      },
+      "city": "Brugge",
+      "regions": [
+        "FLANDERS"
+      ],
+      "address": "Zeelaan 2, 8380 Brugge",
+      "phones": [],
+      "website": "https://www.brugge.be",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list"
+      ]
+    },
+    {
+      "id": "cemetery-mechelen",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière de Malines",
+        "nl": "Begraafplaats van Mechelen",
+        "en": "Mechelen cemetery"
+      },
+      "city": "Mechelen",
+      "regions": [
+        "FLANDERS"
+      ],
+      "phones": [],
+      "website": "https://www.mechelen.be",
+      "confirmed": false,
+      "sources": [
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-turnhout",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière Nazareth",
+        "nl": "Begraafplaats Nazareth",
+        "en": "Nazareth cemetery"
+      },
+      "city": "Turnhout",
+      "regions": [
+        "FLANDERS"
+      ],
+      "phones": [],
+      "website": "https://www.turnhout.be",
+      "confirmed": false,
+      "sources": [
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-mol",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière Kruisven",
+        "nl": "Begraafplaats Kruisven",
+        "en": "Kruisven cemetery"
+      },
+      "city": "Mol",
+      "regions": [
+        "FLANDERS"
+      ],
+      "phones": [],
+      "website": "https://www.gemeentemol.be",
+      "confirmed": false,
+      "sources": [
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-beringen",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière de Beringen-Mijn",
+        "nl": "Begraafplaats Beringen-Mijn",
+        "en": "Beringen-Mijn cemetery"
+      },
+      "city": "Beringen",
+      "regions": [
+        "FLANDERS"
+      ],
+      "phones": [],
+      "website": "https://www.beringen.be",
+      "confirmed": false,
+      "sources": [
+        "wikipedia-cemeteries"
+      ]
+    },
+    {
+      "id": "cemetery-charleroi",
+      "category": "CEMETERY",
+      "name": {
+        "fr": "Cimetière de Soleilmont",
+        "nl": "Begraafplaats van Soleilmont",
+        "en": "Soleilmont cemetery"
+      },
+      "city": "Fleurus, Charleroi",
+      "regions": [
+        "WALLONIA"
+      ],
+      "address": "Avenue Gilbert, 6200 Fleurus",
+      "phones": [],
+      "website": "https://www.charleroi.be",
+      "confirmed": false,
+      "sources": [
+        "muslims-executive-list"
+      ]
+    }
+  ]
+}

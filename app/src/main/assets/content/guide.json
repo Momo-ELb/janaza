@@ -1,0 +1,1610 @@
+{
+  "formatVersion": 1,
+  "verifiedOn": "2026-12-24",
+  "sources": [
+    {
+      "id": "belgium-declaration",
+      "label": "belgium.be",
+      "url": "https://www.belgium.be/en/family/declaration_death"
+    },
+    {
+      "id": "brussels-formalities",
+      "label": "be.brussels, formalités de décès",
+      "url": "https://be.brussels/fr/identite-nationalite/deces-et-funerailles/formalites-de-deces-enterrement-et-modes-de-sepulture"
+    },
+    {
+      "id": "brussels-transport",
+      "label": "be.brussels, décès et funérailles",
+      "url": "https://be.brussels/en/identity-nationality/death-and-funerals"
+    },
+    {
+      "id": "flanders-permission",
+      "label": "vlaanderen.be",
+      "url": "https://www.vlaanderen.be/lokaal-bestuur/begraving-en-crematie/aangifte-overlijden-en-toestemming-begraving-of-crematie"
+    },
+    {
+      "id": "flanders-brochure",
+      "label": "Agentschap Integratie en Inburgering, « Begraven in Vlaanderen »",
+      "url": "https://www.integratie-inburgering.be/sites/default/files/2021-04/brochure_begraven_in_vlaanderen_def_lowres.pdf"
+    },
+    {
+      "id": "wallonia-decree",
+      "label": "Wallex, décret wallon du 11/04/2024",
+      "url": "https://wallex.wallonie.be/eli/loi-decret/2024/04/11/2024007152"
+    },
+    {
+      "id": "wallonia-waiting",
+      "label": "Commune de Tubize, règlement des cimetières (art. L1232-17bis)",
+      "url": "https://www.tubize.be/vivre-a-tubize/spiritualite/cimetieres-1/cimetieres/fichiers/reglement-general-des-cimetieres-tubize-version-12-juin-2023.pdf"
+    },
+    {
+      "id": "wallonia-transport",
+      "label": "wallonie.be",
+      "url": "https://wallonie.be/fr/demarches/sinformer-sur-le-rapatriement-dune-depouille-mortelle"
+    },
+    {
+      "id": "notaries-first-steps",
+      "label": "notaire.be",
+      "url": "https://www.notaire.be/heritage/nouveautes/qui-contacter-en-cas-de-deces-dun-proche"
+    },
+    {
+      "id": "wikifin-first-hours",
+      "label": "wikifin.be",
+      "url": "https://www.wikifin.be/fr/famille/deces/que-faire-en-cas-de-deces"
+    },
+    {
+      "id": "turkey-ministry",
+      "label": "mfa.gov.tr",
+      "url": "https://www.mfa.gov.tr/belcika.tr.mfa"
+    },
+    {
+      "id": "turkey-transfer-list",
+      "label": "Consulat général de Turquie à Houston, liste 2026",
+      "url": "https://houston-bk.mfa.gov.tr/Content/assets/consulate/images/localCache/1/17e10c85-a79f-4bc1-afd7-5f1b0be08be5.pdf"
+    },
+    {
+      "id": "turkey-diaspora",
+      "label": "turkdiasporasi.org",
+      "url": "https://turkdiasporasi.org/anvers-baskonsoloslugu/"
+    },
+    {
+      "id": "morocco-directory",
+      "label": "diplomatie.ma",
+      "url": "https://diplomatie.ma/fr/annuaire"
+    },
+    {
+      "id": "belgian-consular-list",
+      "label": "diplomatie.belgium.be, consulats généraux",
+      "url": "https://diplomatie.belgium.be/sites/default/files/2023-03/ReportAdresseConsulatsGeneraux_28032023.pdf"
+    },
+    {
+      "id": "morocco-central-number",
+      "label": "embassypages.com",
+      "url": "https://www.embassypages.com/maroc-consulatgeneral-liege-belgique"
+    },
+    {
+      "id": "evere-cemetery",
+      "label": "cmb.brussels",
+      "url": "https://www.cmb.brussels/"
+    },
+    {
+      "id": "muslims-executive-list",
+      "label": "Exécutif des Musulmans de Belgique, annuaire des cimetières",
+      "url": "https://www.emb-net.be/fr/annuaire-des-cimetieres"
+    },
+    {
+      "id": "wikipedia-cemeteries",
+      "label": "Wikipedia (NL), moslimbegraafplaatsen in België",
+      "url": "https://nl.wikipedia.org/wiki/Lijst_van_moslimbegraafplaatsen_in_Belgi%C3%AB"
+    },
+    {
+      "id": "number-112",
+      "label": "112.be",
+      "url": "https://112.be"
+    },
+    {
+      "id": "number-1733",
+      "label": "1733.be",
+      "url": "https://www.1733.be"
+    },
+    {
+      "id": "number-107",
+      "label": "tele-accueil.be",
+      "url": "https://www.tele-accueil.be"
+    },
+    {
+      "id": "number-106",
+      "label": "tele-onthaal.be",
+      "url": "https://www.tele-onthaal.be"
+    }
+  ],
+  "documents": [
+    {
+      "id": "identity-card",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Carte d’identité de la personne décédée",
+        "nl": "Identiteitskaart van de overledene",
+        "en": "Identity card of the deceased"
+      },
+      "hint": {
+        "fr": "Pour la commune et la pompe funèbre",
+        "nl": "Voor de gemeente en de begrafenisondernemer",
+        "en": "For the municipality and the funeral home"
+      }
+    },
+    {
+      "id": "declarant-identity-card",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Votre carte d’identité",
+        "nl": "Uw identiteitskaart",
+        "en": "Your own identity card"
+      },
+      "hint": {
+        "fr": "Si vous faites vous-même la déclaration",
+        "nl": "Als u zelf de aangifte doet",
+        "en": "If you make the declaration yourself"
+      }
+    },
+    {
+      "id": "marriage-book",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Carnet de mariage",
+        "nl": "Trouwboekje",
+        "en": "Marriage book"
+      },
+      "hint": {
+        "fr": "S’il y en a un",
+        "nl": "Als er een is",
+        "en": "If there is one"
+      }
+    },
+    {
+      "id": "driving-licence",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Permis de conduire",
+        "nl": "Rijbewijs",
+        "en": "Driving licence"
+      },
+      "hint": {
+        "fr": "S’il y en a un",
+        "nl": "Als er een is",
+        "en": "If there is one"
+      }
+    },
+    {
+      "id": "last-wishes",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Dernières volontés écrites",
+        "nl": "Schriftelijke laatste wil",
+        "en": "Written last wishes"
+      },
+      "hint": {
+        "fr": "S’il y en a",
+        "nl": "Als die er zijn",
+        "en": "If there are any"
+      }
+    },
+    {
+      "id": "insurance-contract",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Contrat d’assurance ou carte du fonds funéraire",
+        "nl": "Verzekeringscontract of kaart van het begrafenisfonds",
+        "en": "Insurance contract or funeral fund card"
+      },
+      "hint": {
+        "fr": "Cherchez aussi dans le portefeuille",
+        "nl": "Kijk ook in de portefeuille",
+        "en": "Look in the wallet too"
+      }
+    },
+    {
+      "id": "passport",
+      "kind": "GATHER",
+      "title": {
+        "fr": "Passeport ou carte d’identité du pays d’origine",
+        "nl": "Paspoort of identiteitskaart van het land van herkomst",
+        "en": "Passport or identity card of the country of origin"
+      },
+      "hint": {
+        "fr": "Pour le consulat",
+        "nl": "Voor het consulaat",
+        "en": "For the consulate"
+      }
+    },
+    {
+      "id": "medical-certificate",
+      "kind": "RECEIVE",
+      "title": {
+        "fr": "Certificat de décès",
+        "nl": "Overlijdensattest",
+        "en": "Medical death certificate"
+      },
+      "hint": {
+        "fr": "Remis par le médecin ou l’hôpital",
+        "nl": "Van de arts of het ziekenhuis",
+        "en": "From the doctor or the hospital"
+      }
+    },
+    {
+      "id": "death-record",
+      "kind": "RECEIVE",
+      "title": {
+        "fr": "Acte de décès, en plusieurs extraits",
+        "nl": "Overlijdensakte, in meerdere uittreksels",
+        "en": "Death record, in several copies"
+      },
+      "hint": {
+        "fr": "Remis par la commune",
+        "nl": "Van de gemeente",
+        "en": "From the municipality"
+      }
+    },
+    {
+      "id": "burial-permit",
+      "kind": "RECEIVE",
+      "title": {
+        "fr": "Autorisation d’enterrer",
+        "nl": "Toestemming tot begraven",
+        "en": "Burial permit"
+      },
+      "hint": {
+        "fr": "Remise par la commune",
+        "nl": "Van de gemeente",
+        "en": "From the municipality"
+      }
+    },
+    {
+      "id": "transport-permit",
+      "kind": "RECEIVE",
+      "title": {
+        "fr": "Document de transport du corps",
+        "nl": "Document voor het vervoer van het lichaam",
+        "en": "Document for transporting the body"
+      },
+      "hint": {
+        "fr": "Demandé par la pompe funèbre",
+        "nl": "Aangevraagd door de begrafenisondernemer",
+        "en": "Requested by the funeral home"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "doctor-at-home",
+      "phase": "NOW",
+      "title": {
+        "fr": "Appeler un médecin pour constater le décès",
+        "nl": "Een arts bellen om het overlijden vast te stellen",
+        "en": "Call a doctor to certify the death"
+      },
+      "summary": {
+        "fr": "Le médecin remet le certificat de décès. Sans lui, aucune autre démarche n’est possible.",
+        "nl": "De arts geeft het overlijdensattest. Zonder dat attest kan niets anders beginnen.",
+        "en": "The doctor issues the death certificate. Nothing else can start without it."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Un doute, ou la personne vient de s’effondrer ? Appelez d’abord le 112.",
+            "nl": "Twijfelt u, of is de persoon net ineengezakt? Bel eerst 112.",
+            "en": "Any doubt, or the person has just collapsed? Call 112 first."
+          }
+        },
+        {
+          "text": {
+            "fr": "Appelez le médecin traitant. La nuit et le week-end, appelez le médecin de garde.",
+            "nl": "Bel de huisarts. ’s Nachts en in het weekend belt u de huisarts van wacht.",
+            "en": "Call the family doctor. At night and at weekends, call the doctor on duty."
+          }
+        },
+        {
+          "text": {
+            "fr": "Gardez le certificat : la pompe funèbre et la commune en ont besoin.",
+            "nl": "Bewaar het attest: de begrafenisondernemer en de gemeente hebben het nodig.",
+            "en": "Keep the certificate: the funeral home and the municipality need it."
+          }
+        }
+      ],
+      "when": {
+        "places": [
+          "HOME"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CALL",
+          "contact": "doctor-on-duty"
+        },
+        {
+          "type": "CALL",
+          "contact": "emergency"
+        }
+      ],
+      "documents": [
+        "medical-certificate"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Si le 1733 ne répond pas chez vous, demandez le numéro du médecin de garde à la pharmacie de garde.",
+            "nl": "Werkt 1733 niet bij u? Vraag het nummer van de wachtarts aan de apotheek van wacht.",
+            "en": "If 1733 does not work in your area, ask the pharmacy on duty for the doctor’s number."
+          }
+        }
+      ],
+      "sources": [
+        "belgium-declaration",
+        "notaries-first-steps"
+      ]
+    },
+    {
+      "id": "hospital-certificate",
+      "phase": "NOW",
+      "title": {
+        "fr": "Voir avec l’hôpital pour le certificat de décès",
+        "nl": "Met het ziekenhuis het overlijdensattest regelen",
+        "en": "Arrange the death certificate with the hospital"
+      },
+      "summary": {
+        "fr": "À l’hôpital, l’équipe s’occupe du constat et du certificat.",
+        "nl": "In het ziekenhuis regelt het team de vaststelling en het attest.",
+        "en": "In hospital, the staff handle the certification and the certificate."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez au service qui garde le certificat et quand il sera prêt.",
+            "nl": "Vraag de afdeling wie het attest bewaart en wanneer het klaar is.",
+            "en": "Ask the ward who keeps the certificate and when it will be ready."
+          }
+        },
+        {
+          "text": {
+            "fr": "Dites tout de suite que la famille souhaite une toilette rituelle.",
+            "nl": "Zeg meteen dat de familie een rituele wassing wenst.",
+            "en": "Say right away that the family wants a ritual washing."
+          }
+        },
+        {
+          "text": {
+            "fr": "Reprenez la carte d’identité et les affaires personnelles.",
+            "nl": "Neem de identiteitskaart en de persoonlijke spullen mee.",
+            "en": "Collect the identity card and personal belongings."
+          }
+        }
+      ],
+      "when": {
+        "places": [
+          "HOSPITAL"
+        ]
+      },
+      "documents": [
+        "medical-certificate",
+        "identity-card"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "La personne avait choisi le don d’organes ou de son corps ? Prévenez l’hôpital au plus vite.",
+            "nl": "Had de persoon gekozen voor orgaandonatie of het schenken van het lichaam? Verwittig het ziekenhuis zo snel mogelijk.",
+            "en": "Had the person chosen organ or body donation? Tell the hospital as soon as possible."
+          }
+        }
+      ],
+      "sources": [
+        "belgium-declaration"
+      ]
+    },
+    {
+      "id": "care-home-certificate",
+      "phase": "NOW",
+      "title": {
+        "fr": "Demander à la maison de repos d’appeler le médecin",
+        "nl": "Het rusthuis vragen de arts te bellen",
+        "en": "Ask the care home to call the doctor"
+      },
+      "summary": {
+        "fr": "Le personnel appelle le médecin, qui remet le certificat de décès.",
+        "nl": "Het personeel belt de arts, die het overlijdensattest geeft.",
+        "en": "The staff call the doctor, who issues the death certificate."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez à quelle heure le médecin passe.",
+            "nl": "Vraag wanneer de arts langskomt.",
+            "en": "Ask what time the doctor will come."
+          }
+        },
+        {
+          "text": {
+            "fr": "Dites tout de suite que la famille souhaite une toilette rituelle.",
+            "nl": "Zeg meteen dat de familie een rituele wassing wenst.",
+            "en": "Say right away that the family wants a ritual washing."
+          }
+        },
+        {
+          "text": {
+            "fr": "Reprenez le certificat, la carte d’identité et les affaires personnelles.",
+            "nl": "Neem het attest, de identiteitskaart en de persoonlijke spullen mee.",
+            "en": "Collect the certificate, the identity card and personal belongings."
+          }
+        }
+      ],
+      "when": {
+        "places": [
+          "CARE_HOME"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CALL",
+          "contact": "doctor-on-duty"
+        }
+      ],
+      "documents": [
+        "medical-certificate",
+        "identity-card"
+      ],
+      "sources": [
+        "notaries-first-steps"
+      ]
+    },
+    {
+      "id": "insurance-or-fund",
+      "phase": "NOW",
+      "title": {
+        "fr": "Chercher une assurance ou un fonds funéraire",
+        "nl": "Zoeken naar een verzekering of begrafenisfonds",
+        "en": "Look for insurance or a funeral fund"
+      },
+      "summary": {
+        "fr": "Faites-le avant de signer avec une pompe funèbre : l’assurance ou le fonds impose parfois la sienne.",
+        "nl": "Doe dit voor u tekent bij een begrafenisondernemer: de verzekering of het fonds kiest soms zelf.",
+        "en": "Do this before signing with a funeral home: the insurer or fund sometimes requires its own."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Regardez dans le portefeuille, les papiers et les relevés de banque.",
+            "nl": "Kijk in de portefeuille, de papieren en de bankafschriften.",
+            "en": "Check the wallet, the papers and the bank statements."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez à la mosquée que la personne fréquentait si elle cotisait à un fonds.",
+            "nl": "Vraag de moskee waar de persoon kwam of er een fonds werd betaald.",
+            "en": "Ask the person’s mosque whether they paid into a fund."
+          }
+        },
+        {
+          "text": {
+            "fr": "Appelez le numéro du contrat et notez ce qui est couvert.",
+            "nl": "Bel het nummer op het contract en noteer wat gedekt is.",
+            "en": "Call the number on the contract and note what is covered."
+          }
+        }
+      ],
+      "documents": [
+        "insurance-contract"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "funeral-home",
+      "phase": "NOW",
+      "title": {
+        "fr": "Choisir une pompe funèbre",
+        "nl": "Een begrafenisondernemer kiezen",
+        "en": "Choose a funeral home"
+      },
+      "summary": {
+        "fr": "Elle transporte le corps et fait la plupart des démarches avec vous.",
+        "nl": "Die vervoert het lichaam en doet de meeste formaliteiten samen met u.",
+        "en": "It transports the body and handles most formalities with you."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez si elle a l’habitude des enterrements musulmans.",
+            "nl": "Vraag of ze ervaring heeft met islamitische begrafenissen.",
+            "en": "Ask whether it is used to Muslim burials."
+          },
+          "when": {
+            "burials": [
+              "BELGIUM",
+              "UNDECIDED"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez si elle organise souvent des rapatriements vers ce pays.",
+            "nl": "Vraag of ze vaak repatriëringen naar dat land regelt.",
+            "en": "Ask whether it often arranges repatriation to that country."
+          },
+          "when": {
+            "burials": [
+              "MOROCCO",
+              "TURKEY",
+              "OTHER_COUNTRY"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez un devis écrit, avec ce qui est compris et ce qui ne l’est pas.",
+            "nl": "Vraag een schriftelijke offerte, met wat wel en niet inbegrepen is.",
+            "en": "Ask for a written quote showing what is and is not included."
+          }
+        },
+        {
+          "text": {
+            "fr": "Vérifiez qui déclare le décès à la commune : elle ou vous.",
+            "nl": "Spreek af wie het overlijden aangeeft bij de gemeente: zij of u.",
+            "en": "Agree on who declares the death to the municipality: them or you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "FUNERAL_HOME"
+        }
+      ],
+      "documents": [
+        "medical-certificate",
+        "identity-card",
+        "insurance-contract"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Vous pouvez comparer deux devis, même dans l’urgence. Janaza BE ne recommande aucune entreprise.",
+            "nl": "U mag twee offertes vergelijken, ook als het dringend is. Janaza BE beveelt geen enkel bedrijf aan.",
+            "en": "You may compare two quotes, even in a hurry. Janaza BE does not recommend any company."
+          }
+        }
+      ],
+      "sources": [
+        "belgium-declaration",
+        "wikifin-first-hours"
+      ]
+    },
+    {
+      "id": "declare-death",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Déclarer le décès à la commune",
+        "nl": "Het overlijden aangeven bij de gemeente",
+        "en": "Declare the death to the municipality"
+      },
+      "summary": {
+        "fr": "C’est la commune où le décès a eu lieu, pas celle du domicile. La pompe funèbre s’en charge souvent.",
+        "nl": "Dat is de gemeente van het overlijden, niet die van de woonplaats. De begrafenisondernemer doet het vaak.",
+        "en": "This is the municipality where the death occurred, not the place of residence. The funeral home often does it."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez à la pompe funèbre si elle fait la déclaration.",
+            "nl": "Vraag de begrafenisondernemer of die de aangifte doet.",
+            "en": "Ask the funeral home whether it makes the declaration."
+          }
+        },
+        {
+          "text": {
+            "fr": "Sinon, allez au service de l’état civil avec les documents.",
+            "nl": "Zo niet, ga met de documenten naar de dienst burgerlijke stand.",
+            "en": "If not, take the documents to the civil registry office."
+          },
+          "when": {
+            "regions": [
+              "BRUSSELS",
+              "WALLONIA"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Elle passe par la plateforme en ligne eLys : vous n’avez pas à vous déplacer pour cela.",
+            "nl": "Dat verloopt via het onlineplatform eLys: u hoeft daarvoor niet langs te gaan.",
+            "en": "It goes through the eLys online platform: you do not have to go in person for this."
+          },
+          "when": {
+            "regions": [
+              "FLANDERS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez plusieurs extraits de l’acte de décès.",
+            "nl": "Vraag meerdere uittreksels van de overlijdensakte.",
+            "en": "Ask for several copies of the death record."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "TOWN_HALL"
+        }
+      ],
+      "documents": [
+        "medical-certificate",
+        "identity-card",
+        "declarant-identity-card",
+        "marriage-book",
+        "driving-licence",
+        "last-wishes",
+        "death-record"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "À Bruxelles, deux personnes majeures font la déclaration. La pompe funèbre peut en faire partie.",
+            "nl": "In Brussel doen twee meerderjarigen de aangifte. De begrafenisondernemer mag er een van zijn.",
+            "en": "In Brussels, two adults make the declaration. The funeral home can be one of them."
+          },
+          "when": {
+            "regions": [
+              "BRUSSELS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "En Flandre, toute la procédure est en ligne depuis le 1er janvier 2026.",
+            "nl": "In Vlaanderen verloopt alles online sinds 1 januari 2026.",
+            "en": "In Flanders, the whole procedure has been online since 1 January 2026."
+          },
+          "when": {
+            "regions": [
+              "FLANDERS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Mort violente ou suspecte : la police et le parquet interviennent, et il faut leur accord avant l’enterrement.",
+            "nl": "Bij een gewelddadig of verdacht overlijden komen politie en parket tussen. Hun akkoord is nodig voor de begrafenis.",
+            "en": "If the death is violent or suspicious, the police and the public prosecutor step in, and must agree before the burial."
+          }
+        }
+      ],
+      "sources": [
+        "belgium-declaration",
+        "brussels-formalities",
+        "flanders-permission"
+      ]
+    },
+    {
+      "id": "choose-destination",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Décider où enterrer la personne",
+        "nl": "Beslissen waar de persoon begraven wordt",
+        "en": "Decide where the person will be buried"
+      },
+      "summary": {
+        "fr": "Parlez-en en famille avant de réserver quoi que ce soit. L’app ne conseille aucun choix.",
+        "nl": "Bespreek het in de familie voor u iets vastlegt. De app raadt geen keuze aan.",
+        "en": "Talk it over as a family before booking anything. The app does not favour any choice."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Cherchez si la personne avait exprimé un souhait, par écrit ou à un proche.",
+            "nl": "Ga na of de persoon een wens had, op papier of aan een naaste.",
+            "en": "Find out whether the person expressed a wish, in writing or to a relative."
+          }
+        },
+        {
+          "text": {
+            "fr": "En Belgique : la tombe reste proche. La concession a une durée limitée, souvent renouvelable.",
+            "nl": "In België: het graf blijft dichtbij. De concessie is beperkt in de tijd, vaak verlengbaar.",
+            "en": "In Belgium: the grave stays close. The plot is leased for a limited time, often renewable."
+          }
+        },
+        {
+          "text": {
+            "fr": "À l’étranger : il faut un accord du consulat et un transport. Vérifiez ce que paie l’assurance ou le fonds.",
+            "nl": "In het buitenland: er is een akkoord van het consulaat en vervoer nodig. Kijk wat de verzekering of het fonds betaalt.",
+            "en": "Abroad: you need the consulate’s approval and transport. Check what the insurer or fund pays."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "UNDECIDED"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CHANGE_SITUATION"
+        }
+      ],
+      "documents": [
+        "last-wishes"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "burial-permit",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Obtenir l’autorisation d’enterrer",
+        "nl": "De toestemming tot begraven krijgen",
+        "en": "Get the burial permit"
+      },
+      "summary": {
+        "fr": "La commune du lieu du décès la délivre. L’enterrement ne peut pas avoir lieu avant.",
+        "nl": "De gemeente van het overlijden geeft die. Vroeger begraven kan niet.",
+        "en": "The municipality where the death occurred issues it. The burial cannot take place before."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "La pompe funèbre fait la demande pour vous.",
+            "nl": "De begrafenisondernemer vraagt ze voor u aan.",
+            "en": "The funeral home applies for you."
+          },
+          "when": {
+            "regions": [
+              "FLANDERS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez l’autorisation en même temps que la déclaration de décès.",
+            "nl": "Vraag de toestemming samen met de aangifte van het overlijden.",
+            "en": "Ask for the permit when the death is declared."
+          },
+          "when": {
+            "regions": [
+              "BRUSSELS",
+              "WALLONIA"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Fixez la date avec la commune et le cimetière avant de prévenir tout le monde.",
+            "nl": "Leg de datum vast met de gemeente en de begraafplaats voor u iedereen verwittigt.",
+            "en": "Agree on the date with the municipality and the cemetery before telling everyone."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "BELGIUM"
+        ]
+      },
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "TOWN_HALL"
+        }
+      ],
+      "documents": [
+        "burial-permit"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "À Bruxelles, un délai de 24 heures après le constat doit être respecté.",
+            "nl": "In Brussel moet een termijn van 24 uur na de vaststelling worden nageleefd.",
+            "en": "In Brussels, a period of 24 hours after the certification must be respected."
+          },
+          "when": {
+            "regions": [
+              "BRUSSELS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "En Flandre, l’autorisation arrive au plus tôt 24 heures après la demande.",
+            "nl": "In Vlaanderen komt de toestemming ten vroegste 24 uur na de aanvraag.",
+            "en": "In Flanders, the permit is issued at the earliest 24 hours after the request."
+          },
+          "when": {
+            "regions": [
+              "FLANDERS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "En Wallonie, il faut attendre 24 heures après le décès.",
+            "nl": "In Wallonië moet u 24 uur na het overlijden wachten.",
+            "en": "In Wallonia, you must wait 24 hours after the death."
+          },
+          "when": {
+            "regions": [
+              "WALLONIA"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "Vous souhaitez aller plus vite ? Demandez à la commune si une exception existe.",
+            "nl": "Wilt u sneller begraven? Vraag de gemeente of er een uitzondering bestaat.",
+            "en": "Would you like to go faster? Ask the municipality whether an exception exists."
+          }
+        }
+      ],
+      "sources": [
+        "brussels-formalities",
+        "flanders-permission",
+        "wallonia-waiting"
+      ]
+    },
+    {
+      "id": "choose-cemetery",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Choisir le cimetière",
+        "nl": "De begraafplaats kiezen",
+        "en": "Choose the cemetery"
+      },
+      "summary": {
+        "fr": "Certaines communes ont une parcelle pour les musulmans. Chacune a ses conditions et ses prix.",
+        "nl": "Sommige gemeenten hebben een perceel voor moslims. Elke gemeente heeft eigen voorwaarden en prijzen.",
+        "en": "Some municipalities have a plot for Muslims. Each has its own conditions and prices."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Appelez la commune où la personne habitait : a-t-elle une parcelle musulmane ?",
+            "nl": "Bel de gemeente waar de persoon woonde: is er een islamitisch perceel?",
+            "en": "Call the municipality where the person lived: does it have a Muslim plot?"
+          }
+        },
+        {
+          "text": {
+            "fr": "Sinon, demandez à une autre commune si elle accepte les non-résidents, et à quel prix.",
+            "nl": "Zo niet, vraag een andere gemeente of niet-inwoners welkom zijn, en tegen welke prijs.",
+            "en": "If not, ask another municipality whether it accepts non-residents, and at what price."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez la durée de la concession, son renouvellement et l’orientation des tombes.",
+            "nl": "Vraag de duur van de concessie, de verlenging en de richting van de graven.",
+            "en": "Ask how long the plot is leased, whether it can be renewed and which way the graves face."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez si l’enterrement en linceul, sans cercueil, est accepté.",
+            "nl": "Vraag of begraven in een lijkwade, zonder kist, mag.",
+            "en": "Ask whether burial in a shroud, without a coffin, is accepted."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "BELGIUM"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CONTACTS",
+          "category": "CEMETERY"
+        },
+        {
+          "type": "NEARBY",
+          "place": "TOWN_HALL"
+        }
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "La loi permet le linceul en Flandre. Une concession dure jusqu’à 50 ans et se renouvelle.",
+            "nl": "In Vlaanderen mag een lijkwade volgens de wet. Een concessie duurt tot 50 jaar en is verlengbaar.",
+            "en": "Flemish law allows a shroud. A lease lasts up to 50 years and can be renewed."
+          },
+          "when": {
+            "regions": [
+              "FLANDERS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "À Bruxelles, une règle de 2019 permet l’enterrement sans cercueil.",
+            "nl": "In Brussel laat een regel van 2019 begraven zonder kist toe.",
+            "en": "In Brussels, a 2019 rule allows burial without a coffin."
+          },
+          "when": {
+            "regions": [
+              "BRUSSELS"
+            ]
+          }
+        },
+        {
+          "text": {
+            "fr": "En Wallonie, l’enterrement en linceul est possible depuis 2019.",
+            "nl": "In Wallonië kan begraven in een lijkwade sinds 2019.",
+            "en": "In Wallonia, burial in a shroud has been possible since 2019."
+          },
+          "when": {
+            "regions": [
+              "WALLONIA"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        "flanders-brochure",
+        "wallonia-decree",
+        "brussels-formalities"
+      ]
+    },
+    {
+      "id": "consulate-morocco",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Contacter le consulat du Maroc",
+        "nl": "Contact opnemen met het Marokkaanse consulaat",
+        "en": "Contact the Moroccan consulate"
+      },
+      "summary": {
+        "fr": "Le corps voyage avec l’accord des autorités marocaines. La pompe funèbre connaît la procédure.",
+        "nl": "Het lichaam reist met het akkoord van de Marokkaanse overheid. De begrafenisondernemer kent de procedure.",
+        "en": "The body travels with the approval of the Moroccan authorities. The funeral home knows the procedure."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez à la pompe funèbre si elle fait la demande au consulat.",
+            "nl": "Vraag de begrafenisondernemer of die de aanvraag bij het consulaat doet.",
+            "en": "Ask the funeral home whether it applies to the consulate."
+          }
+        },
+        {
+          "text": {
+            "fr": "Appelez le consulat pour connaître la liste exacte des documents.",
+            "nl": "Bel het consulaat voor de juiste lijst van documenten.",
+            "en": "Call the consulate for the exact list of documents."
+          }
+        },
+        {
+          "text": {
+            "fr": "Gardez une photo de chaque document sur votre téléphone.",
+            "nl": "Bewaar een foto van elk document op uw telefoon.",
+            "en": "Keep a photo of each document on your phone."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "MOROCCO"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CONTACTS",
+          "category": "CONSULATE",
+          "country": "MA"
+        }
+      ],
+      "documents": [
+        "passport",
+        "death-record"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Nous n’avons pas pu lire la liste officielle sur le site du consulat. Confirmez tout par téléphone.",
+            "nl": "We konden de officiële lijst op de site van het consulaat niet lezen. Bevestig alles telefonisch.",
+            "en": "We could not read the official list on the consulate’s website. Confirm everything by phone."
+          }
+        }
+      ],
+      "sources": [
+        "morocco-directory"
+      ]
+    },
+    {
+      "id": "consulate-turkey",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Demander l’accord du consulat de Turquie",
+        "nl": "De toestemming van het Turkse consulaat vragen",
+        "en": "Get the approval of the Turkish consulate"
+      },
+      "summary": {
+        "fr": "Le consulat remet un document de transfert, le « cenaze nakil belgesi ».",
+        "nl": "Het consulaat geeft een overbrengingsdocument, de « cenaze nakil belgesi ».",
+        "en": "The consulate issues a transfer document, the “cenaze nakil belgesi”."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez à la pompe funèbre si elle fait la demande.",
+            "nl": "Vraag de begrafenisondernemer of die de aanvraag doet.",
+            "en": "Ask the funeral home whether it applies."
+          }
+        },
+        {
+          "text": {
+            "fr": "Appelez le consulat pour la liste exacte. S’il est fermé, essayez sa ligne d’urgence.",
+            "nl": "Bel het consulaat voor de juiste lijst. Is het gesloten, probeer dan de noodlijn.",
+            "en": "Call the consulate for the exact list. If it is closed, try its emergency line."
+          }
+        },
+        {
+          "text": {
+            "fr": "Préparez l’acte de décès, le passeport ou la « kimlik » et la réservation du vol.",
+            "nl": "Houd de overlijdensakte, het paspoort of de « kimlik » en de vluchtreservatie klaar.",
+            "en": "Have the death record, the passport or “kimlik” and the flight booking ready."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "TURKEY"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CONTACTS",
+          "category": "CONSULATE",
+          "country": "TR"
+        }
+      ],
+      "documents": [
+        "passport",
+        "death-record"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Cette liste vient d’un autre consulat turc. Celui de Belgique peut demander autre chose.",
+            "nl": "Deze lijst komt van een ander Turks consulaat. Dat in België kan iets anders vragen.",
+            "en": "This list comes from another Turkish consulate. The one in Belgium may ask for something else."
+          }
+        }
+      ],
+      "sources": [
+        "turkey-ministry",
+        "turkey-transfer-list"
+      ]
+    },
+    {
+      "id": "consulate-other",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Contacter le consulat du pays",
+        "nl": "Contact opnemen met het consulaat van het land",
+        "en": "Contact the country’s consulate"
+      },
+      "summary": {
+        "fr": "Chaque pays a ses propres documents et ses propres délais.",
+        "nl": "Elk land heeft eigen documenten en termijnen.",
+        "en": "Each country has its own documents and timing."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Cherchez l’ambassade ou le consulat du pays en Belgique.",
+            "nl": "Zoek de ambassade of het consulaat van het land in België.",
+            "en": "Find the country’s embassy or consulate in Belgium."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez la liste des documents, le délai et le prix.",
+            "nl": "Vraag de lijst van documenten, de termijn en de prijs.",
+            "en": "Ask for the list of documents, the timing and the price."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez s’il faut des traductions officielles.",
+            "nl": "Vraag of er officiële vertalingen nodig zijn.",
+            "en": "Ask whether official translations are needed."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "OTHER_COUNTRY"
+        ]
+      },
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "CONSULATE"
+        }
+      ],
+      "documents": [
+        "passport",
+        "death-record"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "transport-permit",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Obtenir le document de transport du corps",
+        "nl": "Het document voor het vervoer van het lichaam krijgen",
+        "en": "Get the document for transporting the body"
+      },
+      "summary": {
+        "fr": "Le corps ne quitte pas la Belgique sans document officiel. La pompe funèbre le demande.",
+        "nl": "Het lichaam verlaat België niet zonder officieel document. De begrafenisondernemer vraagt het aan.",
+        "en": "The body does not leave Belgium without an official document. The funeral home applies for it."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez à la pompe funèbre quand le document sera prêt.",
+            "nl": "Vraag de begrafenisondernemer wanneer het document klaar is.",
+            "en": "Ask the funeral home when the document will be ready."
+          }
+        },
+        {
+          "text": {
+            "fr": "Attendez sa confirmation avant d’acheter les billets de la famille.",
+            "nl": "Wacht op bevestiging voor u tickets koopt voor de familie.",
+            "en": "Wait for confirmation before buying tickets for the family."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "MOROCCO",
+          "TURKEY",
+          "OTHER_COUNTRY"
+        ]
+      },
+      "documents": [
+        "transport-permit"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Les règles changent selon la région du décès et le pays d’arrivée.",
+            "nl": "De regels verschillen per gewest van overlijden en per land van aankomst.",
+            "en": "The rules depend on the region of death and the country of arrival."
+          }
+        }
+      ],
+      "sources": [
+        "wallonia-transport",
+        "brussels-transport"
+      ]
+    },
+    {
+      "id": "tell-employer",
+      "phase": "FIRST_DAY",
+      "title": {
+        "fr": "Prévenir votre employeur",
+        "nl": "Uw werkgever verwittigen",
+        "en": "Tell your employer"
+      },
+      "summary": {
+        "fr": "La loi prévoit un congé quand on perd un proche. Sa durée dépend du lien de parenté.",
+        "nl": "De wet voorziet verlof bij het verlies van een naaste. De duur hangt af van de verwantschap.",
+        "en": "The law provides leave when you lose a close relative. Its length depends on the relationship."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Un message court suffit : le décès, votre lien avec la personne, votre absence.",
+            "nl": "Een kort bericht volstaat: het overlijden, uw band met de persoon, uw afwezigheid.",
+            "en": "A short message is enough: the death, your relationship, your absence."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez à combien de jours vous avez droit.",
+            "nl": "Vraag op hoeveel dagen u recht hebt.",
+            "en": "Ask how many days you are entitled to."
+          }
+        },
+        {
+          "text": {
+            "fr": "Gardez un extrait de l’acte de décès comme preuve.",
+            "nl": "Bewaar een uittreksel van de overlijdensakte als bewijs.",
+            "en": "Keep a copy of the death record as proof."
+          }
+        }
+      ],
+      "documents": [
+        "death-record"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "washing-and-shroud",
+      "phase": "BEFORE_BURIAL",
+      "title": {
+        "fr": "Organiser la toilette et le linceul",
+        "nl": "De wassing en de lijkwade regelen",
+        "en": "Arrange the washing and the shroud"
+      },
+      "summary": {
+        "fr": "La mosquée ou la pompe funèbre vous dit où et quand la toilette rituelle (ghusl) peut avoir lieu.",
+        "nl": "De moskee of de begrafenisondernemer zegt waar en wanneer de rituele wassing (ghusl) kan plaatsvinden.",
+        "en": "The mosque or the funeral home tells you where and when the ritual washing (ghusl) can take place."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez qui fait la toilette et si des proches peuvent y participer.",
+            "nl": "Vraag wie de wassing doet en of naasten mogen helpen.",
+            "en": "Ask who performs the washing and whether relatives can take part."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez qui apporte le linceul (kafan).",
+            "nl": "Vraag wie voor de lijkwade (kafan) zorgt.",
+            "en": "Ask who provides the shroud (kafan)."
+          }
+        },
+        {
+          "text": {
+            "fr": "Posez vos questions religieuses à l’imam : l’app n’y répond pas.",
+            "nl": "Stel religieuze vragen aan de imam: de app beantwoordt ze niet.",
+            "en": "Ask the imam your religious questions: the app does not answer them."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "MOSQUE"
+        }
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "funeral-prayer",
+      "phase": "BEFORE_BURIAL",
+      "title": {
+        "fr": "Fixer la prière funéraire",
+        "nl": "Het dodengebed vastleggen",
+        "en": "Set the funeral prayer"
+      },
+      "summary": {
+        "fr": "La prière (salat al-janaza) se décide avec la mosquée, une fois la date connue.",
+        "nl": "Het gebed (salat al-janaza) spreekt u af met de moskee, zodra de datum vaststaat.",
+        "en": "The prayer (salat al-janaza) is agreed with the mosque once the date is known."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Appelez la mosquée avec la date et l’heure possibles.",
+            "nl": "Bel de moskee met de mogelijke datum en het uur.",
+            "en": "Call the mosque with the possible date and time."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez si le corps peut y être amené, et par quelle entrée.",
+            "nl": "Vraag of het lichaam naar daar mag komen, en via welke ingang.",
+            "en": "Ask whether the body can be brought there, and through which entrance."
+          }
+        },
+        {
+          "text": {
+            "fr": "Envoyez le lieu et l’heure à la famille en un seul message.",
+            "nl": "Stuur plaats en uur in één bericht naar de familie.",
+            "en": "Send the place and time to the family in a single message."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "NEARBY",
+          "place": "MOSQUE"
+        }
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "burial-day",
+      "phase": "BEFORE_BURIAL",
+      "title": {
+        "fr": "Préparer le jour de l’enterrement",
+        "nl": "De dag van de begrafenis voorbereiden",
+        "en": "Prepare the day of the burial"
+      },
+      "summary": {
+        "fr": "Confirmez tout la veille, puis confiez le téléphone à quelqu’un d’autre.",
+        "nl": "Bevestig alles de dag ervoor en geef de telefoon dan aan iemand anders.",
+        "en": "Confirm everything the day before, then let someone else handle the phone."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Confirmez l’heure avec le cimetière et la pompe funèbre.",
+            "nl": "Bevestig het uur met de begraafplaats en de begrafenisondernemer.",
+            "en": "Confirm the time with the cemetery and the funeral home."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez si la famille peut descendre le corps et refermer la tombe.",
+            "nl": "Vraag of de familie het lichaam mag laten zakken en het graf mag dichten.",
+            "en": "Ask whether the family can lower the body and fill the grave."
+          }
+        },
+        {
+          "text": {
+            "fr": "Prévoyez des places dans les voitures pour les personnes âgées.",
+            "nl": "Voorzie plaats in de auto’s voor oudere mensen.",
+            "en": "Plan seats in the cars for elderly people."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "BELGIUM",
+          "UNDECIDED"
+        ]
+      },
+      "actions": [
+        {
+          "type": "CONTACTS",
+          "category": "CEMETERY"
+        }
+      ],
+      "documents": [
+        "burial-permit"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "departure-day",
+      "phase": "BEFORE_BURIAL",
+      "title": {
+        "fr": "Préparer le départ",
+        "nl": "Het vertrek voorbereiden",
+        "en": "Prepare the departure"
+      },
+      "summary": {
+        "fr": "Décidez qui accompagne la personne et qui l’attend à l’arrivée.",
+        "nl": "Beslis wie de persoon vergezelt en wie bij aankomst wacht.",
+        "en": "Decide who travels with the person and who will be waiting on arrival."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Vérifiez la validité des passeports de ceux qui partent.",
+            "nl": "Kijk of de paspoorten van de reizigers geldig zijn.",
+            "en": "Check that the travellers’ passports are valid."
+          }
+        },
+        {
+          "text": {
+            "fr": "Donnez à la famille sur place le numéro du vol et le contact de la pompe funèbre.",
+            "nl": "Geef de familie ter plaatse het vluchtnummer en het contact van de begrafenisondernemer.",
+            "en": "Give the family there the flight number and the funeral home’s contact."
+          }
+        },
+        {
+          "text": {
+            "fr": "Emportez les documents originaux en bagage à main.",
+            "nl": "Neem de originele documenten mee in de handbagage.",
+            "en": "Carry the original documents in your hand luggage."
+          }
+        }
+      ],
+      "when": {
+        "burials": [
+          "MOROCCO",
+          "TURKEY",
+          "OTHER_COUNTRY"
+        ]
+      },
+      "documents": [
+        "passport",
+        "transport-permit",
+        "death-record"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "notify-organisations",
+      "phase": "AFTER",
+      "title": {
+        "fr": "Prévenir les organismes",
+        "nl": "De instanties verwittigen",
+        "en": "Notify organisations"
+      },
+      "summary": {
+        "fr": "Rien ne presse le jour même. Avancez à votre rythme, avec des extraits de l’acte de décès.",
+        "nl": "Dit moet niet dezelfde dag. Doe het op uw tempo, met uittreksels van de overlijdensakte.",
+        "en": "None of this is needed on the day itself. Go at your own pace, with copies of the death record."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Banque, assurances et mutuelle.",
+            "nl": "Bank, verzekeringen en ziekenfonds.",
+            "en": "Bank, insurers and health insurance fund."
+          }
+        },
+        {
+          "text": {
+            "fr": "Service des pensions et administration fiscale.",
+            "nl": "Pensioendienst en belastingdienst.",
+            "en": "Pension service and tax office."
+          }
+        },
+        {
+          "text": {
+            "fr": "Propriétaire du logement, eau, gaz et électricité.",
+            "nl": "Eigenaar van de woning, water, gas en elektriciteit.",
+            "en": "Landlord, water, gas and electricity."
+          }
+        }
+      ],
+      "documents": [
+        "death-record"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "Un extrait de l’acte de décès est gratuit ou coûte 10 € au plus.",
+            "nl": "Een uittreksel van de overlijdensakte is gratis of kost hoogstens 10 euro.",
+            "en": "A copy of the death record is free or costs 10 euros at most."
+          }
+        }
+      ],
+      "sources": [
+        "belgium-declaration",
+        "wikifin-first-hours"
+      ]
+    },
+    {
+      "id": "inheritance",
+      "phase": "AFTER",
+      "title": {
+        "fr": "Déclarer la succession",
+        "nl": "De nalatenschap aangeven",
+        "en": "Declare the inheritance"
+      },
+      "summary": {
+        "fr": "Les héritiers ont 4 mois quand le décès a eu lieu en Belgique.",
+        "nl": "De erfgenamen hebben 4 maanden als het overlijden in België was.",
+        "en": "Heirs have 4 months when the death occurred in Belgium."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Prenez rendez-vous avec un notaire si la personne avait un logement, un testament ou des dettes.",
+            "nl": "Maak een afspraak met een notaris als er een woning, een testament of schulden zijn.",
+            "en": "See a notary if the person had a home, a will or debts."
+          }
+        },
+        {
+          "text": {
+            "fr": "Gardez les factures des funérailles : elles peuvent compter dans la déclaration.",
+            "nl": "Bewaar de facturen van de uitvaart: ze kunnen meetellen in de aangifte.",
+            "en": "Keep the funeral invoices: they may count in the declaration."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "WEBSITE",
+          "source": "notaries-first-steps"
+        }
+      ],
+      "documents": [
+        "death-record"
+      ],
+      "goodToKnow": [
+        {
+          "text": {
+            "fr": "L’app ne donne pas de conseil juridique.",
+            "nl": "De app geeft geen juridisch advies.",
+            "en": "The app does not give legal advice."
+          }
+        }
+      ],
+      "sources": [
+        "notaries-first-steps"
+      ]
+    },
+    {
+      "id": "home-country-registration",
+      "phase": "AFTER",
+      "title": {
+        "fr": "Enregistrer le décès dans le pays d’origine",
+        "nl": "Het overlijden registreren in het land van herkomst",
+        "en": "Register the death in the country of origin"
+      },
+      "summary": {
+        "fr": "Utile si la personne avait une autre nationalité : pension, biens, état civil.",
+        "nl": "Nuttig als de persoon een andere nationaliteit had: pensioen, bezittingen, burgerlijke stand.",
+        "en": "Useful if the person had another nationality: pension, property, civil records."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Demandez au consulat quels documents apporter.",
+            "nl": "Vraag het consulaat welke documenten u moet meebrengen.",
+            "en": "Ask the consulate which documents to bring."
+          }
+        },
+        {
+          "text": {
+            "fr": "Demandez à la commune un extrait international de l’acte de décès.",
+            "nl": "Vraag de gemeente een internationaal uittreksel van de overlijdensakte.",
+            "en": "Ask the municipality for an international copy of the death record."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "CONTACTS",
+          "category": "CONSULATE"
+        }
+      ],
+      "documents": [
+        "passport",
+        "death-record"
+      ],
+      "practicalAdvice": true
+    },
+    {
+      "id": "support",
+      "phase": "AFTER",
+      "title": {
+        "fr": "Parler à quelqu’un",
+        "nl": "Met iemand praten",
+        "en": "Talk to someone"
+      },
+      "summary": {
+        "fr": "Le deuil est lourd, parfois des semaines après. Vous pouvez appeler, même la nuit.",
+        "nl": "Rouw weegt zwaar, soms pas weken later. U kunt bellen, ook ’s nachts.",
+        "en": "Grief is heavy, sometimes weeks later. You can call, even at night."
+      },
+      "howTo": [
+        {
+          "text": {
+            "fr": "Un bénévole vous écoute sans juger. Vous n’avez pas à donner votre nom.",
+            "nl": "Een vrijwilliger luistert zonder te oordelen. U hoeft uw naam niet te geven.",
+            "en": "A volunteer listens without judging. You do not have to give your name."
+          }
+        },
+        {
+          "text": {
+            "fr": "Votre médecin peut aussi vous orienter.",
+            "nl": "Uw huisarts kan u ook doorverwijzen.",
+            "en": "Your doctor can also refer you."
+          }
+        }
+      ],
+      "actions": [
+        {
+          "type": "CALL",
+          "contact": "tele-accueil"
+        },
+        {
+          "type": "CALL",
+          "contact": "tele-onthaal"
+        }
+      ],
+      "practicalAdvice": true
+    }
+  ]
+}
