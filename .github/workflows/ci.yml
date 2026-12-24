@@ -1,0 +1,147 @@
+name: CI
+
+# Chaque push : tests JVM (unitaires, intégration, scénarios, accessibilité), captures des écrans, Android Lint,
+# SonarQube et compilation de la release avec R8.
+# Sur main, à la demande, ou si le message de commit contient [e2e] : émulateur en plus.
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Tests, SonarQube et compilation
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SONAR_HOST_URL: http://127.0.0.1:9000
+      JANAZA_KEYSTORE_B64: ${{ secrets.JANAZA_KEYSTORE_B64 }}
+      JANAZA_STORE_PASSWORD: ${{ secrets.JANAZA_STORE_PASSWORD }}
+      JANAZA_KEY_ALIAS: ${{ secrets.JANAZA_KEY_ALIAS }}
+      JANAZA_KEY_PASSWORD: ${{ secrets.JANAZA_KEY_PASSWORD }}
+      GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # SonarQube date chaque ligne avec l'historique git
+          persist-credentials: false
+
+      # JDK 21 : demandé par Robolectric pour Android 16.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+      # Facultatifs. Sans eux : release signée avec la clé de debug, Crashlytics absent.
+      - name: Clé de signature et configuration Firebase
+        run: |
+          if [ -n "$JANAZA_KEYSTORE_B64" ]; then echo "$JANAZA_KEYSTORE_B64" | base64 -d > app/release.keystore; fi
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json; fi
+
+      - name: Tests JVM, captures, couverture et Android Lint
+        run: ./gradlew createDebugUnitTestCoverageReport lintDebug -Proborazzi.test.record=true --stacktrace
+
+      - name: SonarQube
+        run: |
+          token=$(.github/scripts/sonar_server.sh)
+          echo "::add-mask::$token"
+          export SONAR_TOKEN="$token"
+          ./gradlew sonar -Dsonar.qualitygate.wait=true --stacktrace
+          python3 .github/scripts/sonar_report.py sonarqube.md
+
+      - name: Release (R8), App Bundle et tests E2E compilés
+        run: ./gradlew assembleDebug assembleRelease bundleRelease compileDebugAndroidTestKotlin --stacktrace
+
+      - name: Résumé
+        if: always()
+        run: if [ -f sonarqube.md ]; then cat sonarqube.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Rapports et captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports
+          retention-days: 14
+          path: |
+            sonarqube.md
+            app/build/outputs/roborazzi/
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+
+      - name: APK et App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: janaza-apk
+          retention-days: 14
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+
+  e2e:
+    name: Émulateur
+    needs: verify
+    if: >-
+      github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[e2e]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # L'APK de release contrôlé est celui de l'artefact, pas une nouvelle compilation.
+      - uses: actions/download-artifact@v5
+        with:
+          name: janaza-apk
+          path: apk
+
+      - name: Accès à KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+      - name: Compiler avant de lancer l'émulateur
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
+
+      - name: Parcours E2E et contrôle de la release sur Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/emulator_tests.sh
+
+      - name: Nombre de tests
+        if: always()
+        run: grep -rhoE '<testsuite [^>]*' app/build/outputs/androidTest-results/connected --include='*.xml' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-e2e
+          retention-days: 14
+          path: app/build/reports/androidTests/connected/

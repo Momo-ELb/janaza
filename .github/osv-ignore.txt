@@ -1,0 +1,1 @@
+# Identifiants OSV / GHSA / CVE à ignorer dans osv_check.py, un par ligne, avec la raison.

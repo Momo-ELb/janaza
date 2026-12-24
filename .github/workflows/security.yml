@@ -1,0 +1,56 @@
+name: Sécurité
+
+# Secrets dans l'historique (gitleaks) et vulnérabilités connues des dépendances (OSV).
+# Sur main, puis chaque lundi : une faille peut être publiée sans que le code ait changé.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # gitleaks 8.30.1, épinglé par empreinte. --redact : rien en clair dans les logs.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact --no-banner --log-opts=HEAD
+
+  dependencies:
+    name: Dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      # Écrit la liste des dépendances de la release dans dependency-graph-reports/, sans rien envoyer.
+      - name: Lister les dépendances
+        uses: gradle/actions/dependency-submission@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          dependency-graph: generate
+          dependency-graph-include-configurations: ".*[rR]eleaseRuntimeClasspath"
+      - name: Vérification OSV
+        run: python3 .github/scripts/osv_check.py dependency-graph-reports/*.json

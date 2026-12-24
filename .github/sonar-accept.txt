@@ -1,0 +1,4 @@
+# Points SonarQube examinés et acceptés : « règle fichier # raison » (lu par .github/scripts/sonar_report.py).
+# Tout autre bug, vulnérabilité ou point de sécurité fait échouer la CI.
+
+kotlin:S6474 projet # Dépendances contrôlées par le scan OSV de security.yml ; pas de verification-metadata.xml à refaire à chaque mise à jour.
